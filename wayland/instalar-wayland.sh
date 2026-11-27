@@ -23,23 +23,23 @@ echo "CarinaeOS Wayland — a preparar"
 # --- 0) o que falta, pelo gestor de pacotes da distribuição ------------------------------------
 . /etc/os-release 2>/dev/null || true
 fam="$ID ${ID_LIKE:-}"
-quero_apt="build-essential cmake pkg-config meson ninja-build git wayland-protocols libwayland-dev libxkbcommon-dev
+quero_apt="ca-certificates xwayland libxcb-xfixes0-dev libxcb-render0-dev build-essential cmake pkg-config meson ninja-build git wayland-protocols libwayland-dev libxkbcommon-dev
     libcairo2-dev libdrm-dev libxcb1-dev libxcb-res0-dev libxcb-ewmh-dev libinput-dev libudev-dev libseat-dev
     libpixman-1-dev hwdata qt6-base-dev qt6-base-private-dev qt6-declarative-dev qt6-declarative-private-dev
     qt6-wayland qt6-wayland-dev qt6-wayland-dev-tools libpam0g-dev libgbm-dev libegl-dev libgles-dev
     libdisplay-info-dev libliftoff-dev libvulkan-dev glslang-tools libxcb-composite0-dev libxcb-icccm4-dev
     libxcb-render-util0-dev libxcb-xinput-dev libxcb-dri3-dev libxcb-present-dev libxcb-shm0-dev
     libxcb-errors-dev seatd"
-quero_dnf="gcc gcc-c++ cmake pkgconf-pkg-config meson ninja-build git wayland-devel wayland-protocols-devel
+quero_dnf="ca-certificates xorg-x11-server-Xwayland xorg-x11-server-Xwayland-devel gcc gcc-c++ cmake pkgconf-pkg-config meson ninja-build git wayland-devel wayland-protocols-devel
     libxkbcommon-devel cairo-devel libdrm-devel libxcb-devel xcb-util-wm-devel libinput-devel systemd-devel
     libseat-devel pixman-devel hwdata qt6-qtbase-devel qt6-qtbase-private-devel qt6-qtdeclarative-devel
     qt6-qtwayland qt6-qtwayland-devel pam-devel mesa-libgbm-devel mesa-libEGL-devel mesa-libGLES-devel
     libdisplay-info-devel libliftoff-devel vulkan-loader-devel glslang xcb-util-renderutil-devel
     xcb-util-errors-devel"
-quero_pacman="base-devel cmake pkgconf meson ninja git wayland wayland-protocols libxkbcommon cairo libdrm libxcb
+quero_pacman="ca-certificates xorg-xwayland base-devel cmake pkgconf meson ninja git wayland wayland-protocols libxkbcommon cairo libdrm libxcb
     xcb-util-wm libinput seatd pixman hwdata qt6-base qt6-declarative qt6-wayland pam libdisplay-info
     libliftoff vulkan-headers vulkan-icd-loader glslang xcb-util-renderutil xcb-util-errors"
-quero_zypper="gcc gcc-c++ cmake pkgconf meson ninja git wayland-devel wayland-protocols-devel libxkbcommon-devel
+quero_zypper="ca-certificates xwayland xwayland-devel gcc gcc-c++ cmake pkgconf meson ninja git wayland-devel wayland-protocols-devel libxkbcommon-devel
     cairo-devel libdrm-devel libxcb-devel xcb-util-wm-devel libinput-devel systemd-devel libseat-devel
     pixman-devel hwdata qt6-base-devel qt6-base-private-devel qt6-declarative-devel qt6-declarative-private-devel
     qt6-wayland qt6-wayland-devel qt6-wayland-private-devel pam-devel Mesa-libgbm-devel Mesa-libEGL-devel
@@ -77,7 +77,7 @@ if ! pkg-config --exists wlroots-0.19; then
         rm -rf wlroots
         git clone -q --depth 1 --branch 0.19.3 https://gitlab.freedesktop.org/wlroots/wlroots.git wlroots
         cd wlroots
-        meson setup build --prefix=/usr/local --buildtype=release -Dexamples=false -Dxwayland=disabled \
+        meson setup build --prefix=/usr/local --buildtype=release -Dexamples=false -Dxwayland=enabled \
             -Dbackends=drm,libinput -Drenderers=gles2,vulkan
         ninja -C build
         $SUDO ninja -C build install
