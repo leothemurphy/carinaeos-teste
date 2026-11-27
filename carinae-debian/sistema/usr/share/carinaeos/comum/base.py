@@ -5,7 +5,7 @@ import subprocess
 import sys
 
 from PySide6.QtCore import QObject, QProcess, QSize, Qt, Signal, Slot
-from PySide6.QtGui import QGuiApplication, QIcon, QPixmap
+from PySide6.QtGui import QColor, QGuiApplication, QIcon, QPalette, QPixmap
 from PySide6.QtQml import QQmlApplicationEngine
 from PySide6.QtQuick import QQuickImageProvider
 from PySide6.QtQuickControls2 import QQuickStyle
@@ -45,9 +45,34 @@ def correr(cmd, espera=True):
         return 1, str(e)
 
 
+def paleta_carinae():
+    """As apps Carinae são desenhadas em escuro: os menus, as listas e as caixas dos controlos (que vêm
+    da paleta do sistema) ficam escuros também no modo claro, senão o texto claro delas ficava em branco
+    sobre branco (o menu do botão direito parecia todo desativado)."""
+    p = QPalette()
+    cores = {
+        QPalette.ColorRole.Window: '#1d1a29', QPalette.ColorRole.WindowText: '#f2f0f6',
+        QPalette.ColorRole.Base: '#16131f', QPalette.ColorRole.AlternateBase: '#221e30',
+        QPalette.ColorRole.Text: '#f2f0f6', QPalette.ColorRole.PlaceholderText: '#8f87a3',
+        QPalette.ColorRole.Button: '#2a2438', QPalette.ColorRole.ButtonText: '#f2f0f6',
+        QPalette.ColorRole.BrightText: '#ffffff', QPalette.ColorRole.ToolTipBase: '#2a2438',
+        QPalette.ColorRole.ToolTipText: '#f2f0f6', QPalette.ColorRole.Highlight: '#4a3d63',
+        QPalette.ColorRole.HighlightedText: '#ffffff', QPalette.ColorRole.Link: '#ffb46e',
+        QPalette.ColorRole.Light: '#3a3350', QPalette.ColorRole.Midlight: '#302a42',
+        QPalette.ColorRole.Mid: '#26213a', QPalette.ColorRole.Dark: '#100e18',
+        QPalette.ColorRole.Shadow: '#000000',
+    }
+    for papel, cor in cores.items():
+        p.setColor(papel, QColor(cor))
+    for papel in (QPalette.ColorRole.WindowText, QPalette.ColorRole.Text, QPalette.ColorRole.ButtonText):
+        p.setColor(QPalette.ColorGroup.Disabled, papel, QColor('#77737f'))
+    return p
+
+
 def iniciar(nome_app, titulo, icone, qml, contexto):
     QQuickStyle.setStyle('Basic')
     app = QGuiApplication(sys.argv)
+    app.setPalette(paleta_carinae())
     app.setApplicationName(nome_app)
     app.setApplicationDisplayName(titulo)
     app.setDesktopFileName(nome_app)

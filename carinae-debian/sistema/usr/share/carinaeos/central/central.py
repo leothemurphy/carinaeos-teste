@@ -9,15 +9,40 @@ import shutil
 import subprocess
 import sys
 import threading
+import time
 
-sys.path.insert(0, '/usr/share/carinaeos/comum')
+# as peças comuns: as do ambiente CarinaeOS (/usr/local) primeiro; as antigas (/usr/share) só se não houver
+for _c in ('/usr/share/carinaeos/comum', '/usr/local/share/carinaeos/comum'):
+    if os.path.isdir(_c):
+        sys.path.insert(0, _c)
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from base import correr, iniciar  # noqa: E402
+import agenda_ical  # noqa: E402
 
 from PySide6.QtCore import Property, QObject, Signal, Slot  # noqa: E402
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
 HOME = os.path.expanduser('~')
 CFG = os.path.join(HOME, '.config')
+
+# Na sessão CarinaeOS (Gravidade + Aurora) não há KWin, Klipper nem Plasma: o que a Central pedia ao KDE
+# vai para as peças nossas (o mesmo que o carinae_compat.py faz no Comando).
+CARINAE = os.environ.get('XDG_CURRENT_DESKTOP', '').startswith('CarinaeOS')
+
+# comandos do KDE usados pela Central -> o equivalente na sessão CarinaeOS
+TRADUZIR = {
+    'qdbus6 org.kde.LogoutPrompt /LogoutPrompt promptReboot': 'carinae-sessao reiniciar',
+    'qdbus6 org.kde.LogoutPrompt /LogoutPrompt promptShutDown': 'carinae-sessao desligar',
+    'qdbus6 org.kde.LogoutPrompt /LogoutPrompt promptLogout': 'carinae-sessao sair',
+    'kinfocenter': 'carinaeos-configuracoes sistema',
+    'kcmshell6 kcm_plasmavault 2>/dev/null || plasma-vault': 'carinaeos-cadeado',
+    'systemsettings kcm_firewall': 'pkexec gufw',
+    'merkuro-calendar': 'merkuro-calendar || kalendar',
+}
+
+
+def traduzir(cmd):
+    return TRADUZIR.get(cmd, cmd) if CARINAE else cmd
 
 FERRAMENTAS = [
     dict(id='supernova', nome='Supernova', desc='Personalizar: Dock, janelas, efeitos, perfis', icone='carinaeos-supernova', cmd='carinaeos-supernova'),
@@ -42,6 +67,12 @@ FERRAMENTAS = [
     dict(id='manual', nome='Manual do CarinaeOS', desc='Tudo: rede, discos, programas, música, terminal', icone='help-contents', cmd='carinaeos-manual'),
     dict(id='sobre', nome='Sobre este computador', desc='Processador, memória, sistema', icone='carinaeos', cmd='kinfocenter'),
 ]
+if CARINAE:
+    for _f in FERRAMENTAS:
+        if _f['id'] == 'janelas':
+            _f['desc'] = 'Metades, zonas 25/50/25 e as 4 áreas de trabalho'
+        elif _f['id'] == 'sobre':
+            _f['cmd'] = traduzir(_f['cmd'])
 
 
 def qdbus(*args, timeout=20):
@@ -69,8 +100,20 @@ def calendarios():
         except Exception:
             nome = i
         tipo = 'Google' if 'google' in i else 'CalDAV (iCloud, Nextcloud…)' if 'dav' in i else 'Endereço iCal'
-        res.append(dict(id=i, nome=nome, tipo=tipo))
+        res.append(dict(id=i, nome=nome, tipo=tipo + (' · no app Calendário' if CARINAE else '')))
     return res
+
+
+def calendarios_todos():
+    if CARINAE:
+        # na sessão CarinaeOS só contam os da agenda da barra (o Akonadi do KDE nem arranca aqui)
+        r = []
+        for c in agenda_ical.lista():
+            quando = time.strftime('%d/%m %H:%M', time.localtime(c['ultima'])) if c.get('ultima') else 'nunca'
+            r.append(dict(id='barra:' + c['id'], nome=c['nome'], cor=c.get('cor', ''),
+                          tipo='%d eventos · atualizado %s' % (c.get('eventos', 0), quando)))
+        return r
+    return calendarios()
 
 
 def criar_recurso(tipo):
@@ -79,7 +122,11 @@ def criar_recurso(tipo):
 
 
 def lembretes_calendario():
-    """Os lembretes do calendário (e o Akonadi por trás deles) só iniciam com a sessão depois de haver calendários."""
+    """Os lembretes do calendário (e o Akonadi por trás deles) só iniciam com a sessão depois de haver calendários.
+    Na sessão CarinaeOS não: os lembretes são os da Agenda da barra (o carinae-autostart desliga o kalendarac
+    de propósito; ligá-lo aqui dava lembretes a dobrar)."""
+    if CARINAE:
+        return
     subprocess.run(['kwriteconfig6', '--file', 'kalendaracrc', '--group', 'General', '--key', 'Autostart', 'true'], capture_output=True)
     if subprocess.run(['pgrep', '-x', 'kalendarac'], capture_output=True).returncode != 0:
         subprocess.Popen(['kalendarac'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
@@ -140,6 +187,9 @@ def configurar_conta(tipo):
 
 
 def remover_calendario(ident):
+    if ident.startswith('barra:'):
+        agenda_ical.remover(ident[6:])
+        return
     qdbus('org.freedesktop.Akonadi.Control', '/AgentManager',
           'org.freedesktop.Akonadi.AgentManager.removeAgentInstance', ident)
 
@@ -199,6 +249,16 @@ def geracao_nvidia(nome):
     return 'atual'
 
 
+def intel_antiga(linha):
+    """Gráficos Intel até ao Haswell (Gen 7.5), pelo número do dispositivo no lspci -nn ([8086:0412]).
+    Sandy/Ivy Bridge 01xx, Haswell 04xx/0Axx/0Cxx/0Dxx, Bay Trail 0F3x, Ironlake 004x e os GMA 2xxx."""
+    m = re.search(r'\[8086:([0-9a-f]{4})\]', linha, re.I)
+    if not m:
+        return bool(re.search(r'Haswell|Ivy ?Bridge|Sandy ?Bridge|4th Gen Core|3rd Gen Core|2nd Gen Core', linha, re.I))
+    d = int(m.group(1), 16)
+    return (d >> 8) in (0x01, 0x04, 0x0a, 0x0c, 0x0d, 0x29, 0x2a, 0x2e) or 0x0f30 <= d <= 0x0f33 or d in (0x0042, 0x0046)
+
+
 def instalado(pac):
     r = subprocess.run(['dpkg-query', '-W', '-f=${Status}', pac], capture_output=True, text=True)
     return 'install ok installed' in r.stdout
@@ -234,11 +294,15 @@ def hardware():
                      'Reinicie depois de instalar.' + (' Com gráficos Intel/AMD também (notebook), as janelas usam a placa '
                                                         'integrada e os jogos a NVIDIA.' if len(gpus) > 1 else ''))
                 itens[-1]['script'] = 'atual'
-        elif re.search(r'\bIntel\b', g, re.I):
-            # (antes do AMD: "Intel CorporATIon" fazia-a passar por placa ATI)
-            item('intel', 'Gráficos Intel', g_curto, ['intel-media-va-driver-non-free', 'mesa-vulkan-drivers'], 'video-display')
-        elif re.search(r'\b(AMD|ATI)\b|Advanced Micro Devices|Radeon', g, re.I):
+        elif re.search(r'AMD|ATI', g, re.I):
             item('amd', 'Placa de vídeo AMD', g_curto, ['firmware-amd-graphics', 'mesa-vulkan-drivers'], 'video-display')
+        elif re.search(r'Intel', g, re.I):
+            if intel_antiga(g):
+                # Haswell (4.ª geração) e anteriores: o controlador de vídeo é o i965; o iHD só funciona do Broadwell em diante
+                item('intel', 'Gráficos Intel', g_curto, ['i965-va-driver-shaders', 'mesa-vulkan-drivers'], 'video-display',
+                     'Gráficos até à 4.ª geração (Haswell): aceleração de vídeo pelo controlador i965.')
+            else:
+                item('intel', 'Gráficos Intel', g_curto, ['intel-media-va-driver-non-free', 'mesa-vulkan-drivers'], 'video-display')
         else:
             item('video', 'Placa de vídeo', g_curto, [], 'video-display')
     # Secure Boot: o controlador NVIDIA (DKMS) só carrega com a chave deste computador registada no firmware
@@ -492,6 +556,99 @@ def celulares():
     return r
 
 
+def montar_celular(ident):
+    """Monta os arquivos do celular (SFTP do KDE Connect) e devolve a pasta. Fora do Plasma não há o
+    kdeconnect:// do Dolphin, por isso pede-se a montagem ao próprio KDE Connect."""
+    caminho = '/modules/kdeconnect/devices/%s/sftp' % ident
+    qdbus(KDC, caminho, 'org.kde.kdeconnect.device.sftp.mountAndWait', timeout=40)
+    pasta = qdbus(KDC, caminho, 'org.kde.kdeconnect.device.sftp.mountPoint', timeout=10)
+    if not pasta or not os.path.isdir(pasta):
+        raise RuntimeError('o celular não deixou montar os arquivos')
+    # dentro do ponto de montagem ficam as pastas que o celular partilha; a primeira é o armazenamento
+    try:
+        sub = qdbus(KDC, caminho, 'org.kde.kdeconnect.device.sftp.getDirectories', timeout=10).splitlines()
+        sub = [s.split(':', 1)[0].strip() for s in sub if s.strip()]
+        if sub and os.path.isdir(sub[0]):
+            return sub[0]
+    except Exception:
+        pass
+    return pasta
+
+
+# ---- histórico do Ctrl+C (Klipper no Plasma; a Aurora responde no mesmo endereço D-Bus) ----------------
+HIST_AURORA = os.path.join(HOME, '.local/share/carinaeos/area-transferencia.json')
+ATALHOS = os.path.join(CFG, 'carinaeos', 'atalhos.conf')
+
+
+def _klipper():
+    import dbus
+    return dbus.Interface(dbus.SessionBus().get_object('org.kde.klipper', '/klipper'), 'org.kde.klipper.klipper')
+
+
+def historico_clip():
+    try:
+        return [str(x) for x in _klipper().getClipboardHistoryMenu()]
+    except Exception:
+        pass
+    try:
+        return [str(x) for x in json.load(open(HIST_AURORA, encoding='utf-8'))]
+    except (OSError, ValueError):
+        return []
+
+
+def copiar_clip(texto):
+    try:
+        _klipper().setClipboardContents(texto)
+        return
+    except Exception:
+        pass
+    # sem D-Bus: o xclip (X11) ou o wl-copy (Wayland)
+    for cmd in (['xclip', '-selection', 'clipboard'], ['wl-copy']):
+        if shutil.which(cmd[0]):
+            subprocess.run(cmd, input=texto, text=True, timeout=5)
+            return
+    raise RuntimeError('não encontrei a área de transferência')
+
+
+def limpar_clip():
+    try:
+        _klipper().clearClipboardHistory()
+    except Exception:
+        try:
+            os.remove(HIST_AURORA)
+        except OSError:
+            pass
+
+
+def atalho_historico():
+    """A linha 'Super+V = ...' no atalhos.conf da Gravidade (a do utilizador, senão a do sistema)."""
+    for f in (ATALHOS, '/usr/local/share/carinaeos/atalhos.conf', '/usr/share/carinaeos/atalhos.conf'):
+        try:
+            txt = open(f, encoding='utf-8').read()
+        except OSError:
+            continue
+        return bool(re.search(r'^\s*Super\+V\s*=', txt, re.M | re.I))
+    return False
+
+
+def ativar_atalho_historico():
+    if not os.path.exists(ATALHOS):
+        # a Gravidade lê só o primeiro atalhos.conf que encontra: começa-se de uma cópia do do sistema
+        base = next((f for f in ('/usr/local/share/carinaeos/atalhos.conf', '/usr/share/carinaeos/atalhos.conf')
+                     if os.path.exists(f)), None)
+        if not base:
+            raise RuntimeError('não encontrei o atalhos.conf da Gravidade')
+        os.makedirs(os.path.dirname(ATALHOS), exist_ok=True)
+        shutil.copy(base, ATALHOS)
+    txt = open(ATALHOS, encoding='utf-8').read()
+    if not re.search(r'^\s*Super\+V\s*=', txt, re.M | re.I):
+        with open(ATALHOS, 'a', encoding='utf-8') as f:
+            f.write(('' if txt.endswith('\n') else '\n') + '# histórico do Ctrl+C (Central)\nSuper+V = carinaeos-central clipboard\n')
+    # a Gravidade relê os atalhos com SIGHUP (o nome antigo é carinae-wm)
+    subprocess.run(['pkill', '-HUP', '-u', str(os.getuid()), '-x', 'gravidade'], capture_output=True)
+    subprocess.run(['pkill', '-HUP', '-u', str(os.getuid()), '-x', 'carinae-wm'], capture_output=True)
+
+
 def samba_ligado():
     try:
         return subprocess.run(['systemctl', 'is-active', 'smbd'], capture_output=True, text=True, timeout=5).stdout.strip() == 'active'
@@ -593,6 +750,7 @@ class Central(QObject):
         self._jogos = {}
         self._celular = {}
         self._windows = {}
+        self._clip = []
         self._passo.connect(self._mostrar_passo)
 
     ferramentas = Property('QVariantList', lambda s: FERRAMENTAS, constant=True)
@@ -613,6 +771,10 @@ class Central(QObject):
     sshEnderecos = Property('QVariantList', lambda s: enderecos(), notify=mudou)
     usuario = Property(str, lambda s: os.environ.get('USER') or os.path.basename(HOME), constant=True)
     plasma = Property(bool, lambda s: 'KDE' in os.environ.get('XDG_CURRENT_DESKTOP', 'KDE'), constant=True)
+    carinae = Property(bool, lambda s: CARINAE, constant=True)
+    temGufw = Property(bool, lambda s: bool(shutil.which('gufw')), constant=True)
+    historicoClip = Property('QVariantList', lambda s: s._clip, notify=mudou)
+    atalhoHistorico = Property(bool, lambda s: atalho_historico(), notify=mudou)
 
     def _fundo(self, trabalho, depois, aviso=''):
         self._ocupado = True
@@ -636,24 +798,37 @@ class Central(QObject):
 
     @Slot(str)
     def abrir(self, cmd):
-        correr(['bash', '-lc', cmd], espera=False)
+        correr(['bash', '-lc', traduzir(cmd)], espera=False)
 
     # calendarios
     @Slot()
     def lerCalendarios(self):
+        self._ler_cals(manter=False)
+
+    def _ler_cals(self, manter=True):
+        """Relê a lista. Depois de adicionar/remover (manter=True), a mensagem do resultado fica no ecrã
+        (antes era apagada logo a seguir e nunca se via se tinha funcionado)."""
+        msg = self._msg if manter else ''
+
         def depois(r):
             self._ocupado = False
-            self._msg = ''
+            self._msg = msg
             self._cals = r if isinstance(r, list) else []
             self.mudou.emit()
-        self._fundo(calendarios, depois)
+        self._fundo(calendarios_todos, depois, msg)
 
     @Slot(str, str)
     def adicionarIcal(self, url, nome):
+        onde = 'na agenda do relógio da barra' if CARINAE else 'no Calendário e no relógio da barra'
+
         def depois(r):
-            self._fim(lambda n: 'Calendário “%s” adicionado ✓ %d eventos. Aparece no Calendário e no relógio da barra; atualiza a cada 30 min.' % (nome or 'novo', n))(r)
-            self.lerCalendarios()
-        self._fundo(lambda: adicionar_ical(url, nome.strip() or 'Calendário'), depois, 'Adicionando o calendário…')
+            self._fim(lambda n: 'Calendário “%s” adicionado ✓ %d eventos. Aparece %s; atualiza a cada 30 min.' % (nome or 'novo', n, onde))(r)
+            self._ler_cals()
+        if CARINAE:
+            adicionar = lambda: agenda_ical.adicionar(url, nome.strip() or 'Calendário')  # noqa: E731
+        else:
+            adicionar = lambda: adicionar_ical(url, nome.strip() or 'Calendário')  # noqa: E731
+        self._fundo(adicionar, depois, 'Adicionando o calendário…')
 
     @Slot(str)
     def conta(self, tipo):
@@ -661,37 +836,109 @@ class Central(QObject):
 
         def depois(r):
             self._fim('Abri a janela da conta: siga os passos para entrar e autorizar.')(r)
-            self.lerCalendarios()
+            self._ler_cals()
         self._fundo(lambda: configurar_conta(recurso), depois, 'Preparando a conta…')
+
+    coresCalendario = Property('QVariantList', lambda s: agenda_ical.CORES, constant=True)
+
+    @Slot(str, str)
+    def corCalendario(self, ident, cor):
+        if not ident.startswith('barra:'):
+            return
+        self._fundo(lambda: agenda_ical.definir_cor(ident[6:], cor), lambda r: (self._fim('Cor mudada ✓')(r), self._ler_cals()))
+
+    @Slot()
+    def abrirAgenda(self):
+        # a janela do Calendário; sem ela, o calendário do relógio da barra (a Aurora vigia o carinaeos-shell.json)
+        if shutil.which('carinaeos-calendario'):
+            correr(['carinaeos-calendario'], espera=False)
+            return
+        try:
+            agenda_ical.avisar_aurora('abrirAgenda')
+        except OSError:
+            pass
+
+    @Slot()
+    def sincronizarAgora(self):
+        def depois(r):
+            self._fim(lambda e: ('Atualizado ✓' if not e else 'Alguns não atualizaram: ' + '; '.join(e)))(r)
+            self._ler_cals()
+        self._fundo(agenda_ical.sincronizar_todos, depois, 'Atualizando os calendários…')
 
     @Slot(str)
     def removerCalendario(self, ident):
-        self._fundo(lambda: remover_calendario(ident), lambda r: (self._fim('Calendário removido.')(r), self.lerCalendarios()))
+        self._fundo(lambda: remover_calendario(ident), lambda r: (self._fim('Calendário removido.')(r), self._ler_cals()))
 
     # janelas
+    def _so_plasma(self):
+        """Zonas desenhadas, número de áreas e vista geral são do KWin: a Gravidade não os tem."""
+        if CARINAE:
+            self._msg = 'Isto é do KWin (Plasma). Na sessão CarinaeOS use os atalhos desta página.'
+            self.mudou.emit()
+        return CARINAE
+
     @Slot(str)
     def aplicarZonas(self, ident):
+        if self._so_plasma():
+            return
         self._fundo(lambda: aplicar_zonas(ident), self._fim(
             lambda n: 'Zonas “%s” prontas ✓ Arraste uma janela com Shift carregado para a encaixar numa zona.' % ZONAS[ident]['nome']))
 
     @Slot()
     def editarZonas(self):
+        if self._so_plasma():
+            return
         correr(['qdbus6', 'org.kde.kglobalaccel', '/component/kwin', 'org.kde.kglobalaccel.Component.invokeShortcut',
                 'Edit Tiles'], espera=False)
 
     @Slot(int)
     def areas(self, n):
+        if self._so_plasma():
+            return
         self._fundo(lambda: areas_de_trabalho(n), self._fim('%d áreas de trabalho ✓ Ctrl+Meta+← → para mudar, Meta+W para ver todas.' % n))
 
     @Slot()
     def verAreas(self):
+        if self._so_plasma():
+            return
         correr(['qdbus6', 'org.kde.kglobalaccel', '/component/kwin', 'org.kde.kglobalaccel.Component.invokeShortcut',
                 'Overview'], espera=False)
 
-    # area de transferencia
+    # area de transferencia: a lista fica na própria página (o menu do Klipper não existe na Aurora)
     @Slot()
     def historico(self):
+        if CARINAE:
+            self.lerHistorico()
+            return
         correr(['qdbus6', 'org.kde.klipper', '/klipper', 'org.kde.klipper.klipper.showKlipperPopupMenu'], espera=False)
+
+    @Slot()
+    def lerHistorico(self):
+        def depois(r):
+            self._ocupado = False
+            self._clip = r if isinstance(r, list) else []
+            self.mudou.emit()
+        self._fundo(historico_clip, depois)
+
+    @Slot(int)
+    def copiarHistorico(self, i):
+        if not 0 <= i < len(self._clip):
+            return
+        texto = self._clip[i]
+        self._fundo(lambda: (copiar_clip(texto), historico_clip())[1],
+                    lambda r: (self._fim('Copiado ✓ Cole com Ctrl+V.')(r),
+                               setattr(self, '_clip', r) if isinstance(r, list) else None, self.mudou.emit()))
+
+    @Slot()
+    def limparHistorico(self):
+        def depois(r):
+            self._clip = []
+            self._fim('Histórico apagado ✓')(r)
+        self._fundo(limpar_clip, depois)
+
+    @Slot()
+    def ativarAtalhoHistorico(self):
+        self._fundo(ativar_atalho_historico, self._fim('Atalho Meta+V ligado ✓ Abre esta página em qualquer lado.'))
 
     # drivers
     @Slot()
@@ -750,6 +997,14 @@ class Central(QObject):
         """Janela de escolha do proprio sistema (Meus documentos), em vez da do Qt."""
         titulo = 'Escolha a sua foto' if para == 'foto' else 'Escolha a imagem da tela de entrada'
         pasta = os.path.join(HOME, 'Imagens') if os.path.isdir(os.path.join(HOME, 'Imagens')) else HOME
+        if para != 'foto':
+            # o fundo do login abre na pasta dos papéis de parede do sistema (dá para ir a qualquer outra)
+            try:
+                p = subprocess.run(['carinae-papeis', '--pasta'], capture_output=True, text=True, timeout=5).stdout.strip()
+                if os.path.isdir(p):
+                    pasta = p
+            except (OSError, subprocess.SubprocessError):
+                pass
 
         def trabalho():
             return subprocess.run(['carinae-escolher', 'ficheiro', titulo, pasta, 'Imagens',
@@ -764,6 +1019,21 @@ class Central(QObject):
             url = 'file://' + r.stdout.strip()
             (self.definirFoto if para == 'foto' else self.definirFundoEntrada)(url)
         self._fundo(trabalho, depois)
+
+    # os papéis de parede do sistema (a pasta do carinae-papeis), para escolher o fundo do login com um clique
+    papeisSistema = Property('QVariantList', lambda s: getattr(s, '_papeis', []), notify=mudou)
+
+    @Slot()
+    def lerPapeis(self):
+        def ler():
+            subprocess.run(['carinae-papeis'], capture_output=True, timeout=20)
+            return json.loads(subprocess.run(['carinae-papeis', '--json'], capture_output=True, text=True, timeout=20).stdout or '[]')
+
+        def depois(r):
+            self._ocupado = False
+            self._papeis = r if isinstance(r, list) else []
+            self.mudou.emit()
+        self._fundo(ler, depois)
 
     @Slot(str)
     def definirFoto(self, url):
@@ -1025,7 +1295,14 @@ class Central(QObject):
                     subprocess.run(base + ['--share', a], check=True, capture_output=True, timeout=60)
                 return '%d arquivo(s) enviados para o %s ✓' % (len(arqs), nome)
             if acao == 'ver':
-                subprocess.Popen(['dolphin', '--new-window', 'kdeconnect://' + ident], start_new_session=True)
+                if CARINAE:
+                    # sem o KIO do Plasma: monta-se pelo KDE Connect e abre-se a pasta nos Arquivos
+                    self._passo.emit('Abrindo os arquivos do %s…' % nome)
+                    pasta = montar_celular(ident)
+                    subprocess.Popen(['carinaeos-arquivos', pasta], start_new_session=True,
+                                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                else:
+                    subprocess.Popen(['dolphin', '--new-window', 'kdeconnect://' + ident], start_new_session=True)
                 return ''
             if acao == 'parear':
                 subprocess.Popen(['kdeconnect-app'], start_new_session=True)
@@ -1051,6 +1328,12 @@ class Central(QObject):
 
 
 if __name__ == '__main__':
+    if sys.argv[1:2] == ['--sincronizar']:
+        # o temporizador carinaeos-agenda-ical.timer: relê os calendários iCal, sem janela
+        erros = agenda_ical.sincronizar_todos()
+        for e in erros:
+            print('calendário', e, file=sys.stderr)
+        sys.exit(0)
     pag = sys.argv[1] if len(sys.argv) > 1 else ''
     sys.exit(iniciar('carinaeos-central', 'Central CarinaeOS', 'carinaeos', os.path.join(AQUI, 'Main.qml'),
                      {'central': Central(pag)}))

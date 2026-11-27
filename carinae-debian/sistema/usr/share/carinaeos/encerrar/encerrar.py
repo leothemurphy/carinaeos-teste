@@ -12,16 +12,25 @@ import glob
 import json
 import os
 import re
+import shutil
 import signal
 import subprocess
 import sys
 import time
 
-sys.path.insert(0, '/usr/share/carinaeos/comum')
+# as peças comuns: as do ambiente CarinaeOS (/usr/local) primeiro, as antigas só se não houver
+for _c in ('/usr/share/carinaeos/comum', '/usr/local/share/carinaeos/comum'):
+    if os.path.isdir(_c):
+        sys.path.insert(0, _c)
+CARINAE = os.environ.get('XDG_CURRENT_DESKTOP', '').startswith('CarinaeOS')
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
 EU = os.getuid()
-IGNORAR = {'plasmashell', 'kwin_x11', 'kwin_wayland', 'xembedsniproxy', 'krunner', 'carinaeos-encerrar'}
+# o próprio ambiente nunca aparece na lista: encerrar a Aurora tirava a Dock e a barra do ecrã
+# (/proc/N/comm só tem 15 caracteres: 'carinae-vigia-bandeja' aparece como 'carinae-vigia-b')
+IGNORAR = {'plasmashell', 'kwin_x11', 'kwin_wayland', 'xembedsniproxy', 'krunner', 'carinaeos-encerrar',
+           'aurora', 'carinae-shell', 'gravidade', 'carinae-wm', 'picom', 'carinae-senha', 'carinae-bloquei',
+           'carinae-energia', 'carinae-vigia-b', 'startcarinae'}
 
 
 def _cmd(args, timeout=5):
@@ -229,10 +238,17 @@ if __name__ == '__main__':
 
         @Slot(str)
         def acao(self, qual):
-            cmd = {'bloquear': ['loginctl', 'lock-session'],
-                   'sair': ['qdbus6', 'org.kde.LogoutPrompt', '/LogoutPrompt', 'org.kde.LogoutPrompt.promptLogout'],
-                   'desligar': ['qdbus6', 'org.kde.LogoutPrompt', '/LogoutPrompt', 'org.kde.LogoutPrompt.promptShutDown'],
-                   'monitor': ['plasma-systemmonitor']}.get(qual)
+            if CARINAE:
+                # sem o Plasma: o diálogo de sair/desligar é o da Aurora (carinae-sessao), o monitor é o nosso
+                cmd = {'bloquear': ['carinae-sessao', 'bloquear'],
+                       'sair': ['carinae-sessao', 'sair'],
+                       'desligar': ['carinae-sessao', 'desligar'],
+                       'monitor': ['carinaeos-monitor'] if shutil.which('carinaeos-monitor') else ['plasma-systemmonitor']}.get(qual)
+            else:
+                cmd = {'bloquear': ['loginctl', 'lock-session'],
+                       'sair': ['qdbus6', 'org.kde.LogoutPrompt', '/LogoutPrompt', 'org.kde.LogoutPrompt.promptLogout'],
+                       'desligar': ['qdbus6', 'org.kde.LogoutPrompt', '/LogoutPrompt', 'org.kde.LogoutPrompt.promptShutDown'],
+                       'monitor': ['plasma-systemmonitor']}.get(qual)
             if cmd:
                 subprocess.Popen(cmd, start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 

@@ -179,7 +179,7 @@ ApplicationWindow {
                         }
                         MouseArea {
                             id: chipRato; anchors.fill: parent; hoverEnabled: true
-                            enabled: c.mod.disponivel
+                            enabled: c.mod.disponivel && supernova.ocupado === ""
                             cursorShape: Qt.PointingHandCursor
                             onClicked: supernova.escolher(c.mod.id, chip.modelData.id)
                         }
@@ -269,6 +269,40 @@ ApplicationWindow {
         }
     }
 
+    // ---- o resultado de cada escolha (antes a Supernova ficava calada quando algo falhava) ------
+    Rectangle {
+        id: aviso
+        z: 10
+        visible: supernova.mensagem !== "" || supernova.ocupado !== ""
+        readonly property bool problema: supernova.mensagem !== "" && supernova.mensagem.indexOf("✓") === -1
+        x: lateral.width + (parent.width - lateral.width - width) / 2
+        anchors.bottom: parent.bottom; anchors.bottomMargin: 18
+        width: Math.min(parent.width - lateral.width - 60, avisoMsg.implicitWidth + 64)
+        height: Math.max(44, avisoMsg.implicitHeight + 22); radius: 22
+        color: "#2a2140"
+        border.color: problema ? Qt.rgba(1, 0.44, 0.57, 0.6) : Qt.rgba(1, 0.7, 0.45, 0.4)
+        Text {
+            id: avisoMsg
+            anchors.centerIn: parent
+            width: Math.min(implicitWidth, aviso.parent.width - lateral.width - 124)
+            text: supernova.ocupado !== "" ? supernova.ocupado : supernova.mensagem
+            color: aviso.problema ? janela.rosa : janela.texto
+            font.pixelSize: 13; wrapMode: Text.WordWrap; horizontalAlignment: Text.AlignHCenter
+        }
+        Text {
+            anchors.right: parent.right; anchors.rightMargin: 16; anchors.verticalCenter: parent.verticalCenter
+            visible: supernova.ocupado === ""
+            text: "✕"; color: janela.textoSuave
+            MouseArea { anchors.fill: parent; anchors.margins: -8; cursorShape: Qt.PointingHandCursor; onClicked: supernova.esquecerMensagem() }
+        }
+        // as boas notícias saem sozinhas; os problemas ficam até se fechar
+        Timer {
+            running: supernova.mensagem !== "" && !aviso.problema && supernova.ocupado === ""
+            interval: 3500
+            onTriggered: supernova.esquecerMensagem()
+        }
+    }
+
     // ---- conteúdo ------------------------------------------------------------
     ScrollView {
         id: area
@@ -285,7 +319,7 @@ ApplicationWindow {
             readonly property var titulos: ({
                 perfis: ["Perfis", "Mude o visual inteiro com um clique."],
                 dock: ["Dock", "Estilo, tamanho, lupa e o que faz o mouse na Dock."],
-                janelas: ["Janelas", "Animações, Alt+Tab, botões, sombras e transparência."],
+                janelas: ["Janelas", supernova.ambiente === "carinae" ? "Animações, botões, sombras e transparência." : "Animações, Alt+Tab, botões, sombras e transparência."],
                 mesa: ["Área de trabalho", "Papel de parede, cantos, cursor, luz noturna e velocidade."],
                 ambiente: ["Ambiente de trabalho", "Use o CarinaeOS com KDE Plasma, GNOME ou XFCE."]
             })
@@ -298,7 +332,7 @@ ApplicationWindow {
 
             // aviso fora do Plasma
             Rectangle {
-                visible: supernova.ambiente !== "plasma" && janela.secao !== "ambiente"
+                visible: supernova.ambiente !== "plasma" && supernova.ambiente !== "carinae" && janela.secao !== "ambiente"
                 width: area.availableWidth - 72; height: avisoTxt.implicitHeight + 28; radius: 14
                 color: Qt.rgba(1, 0.7, 0.43, 0.12); border.color: Qt.rgba(1, 0.7, 0.43, 0.4)
                 Text {
@@ -377,9 +411,9 @@ ApplicationWindow {
                 }
             }
 
-            // Dock: tamanho e lupa (só na Dock do Plasma)
+            // Dock: tamanho e lupa (a Dock do Plasma e a da Aurora leem os dois do carinaeos-dock.json)
             Column {
-                visible: janela.secao === "dock" && supernova.ambiente === "plasma"
+                visible: janela.secao === "dock" && (supernova.ambiente === "plasma" || supernova.ambiente === "carinae")
                 width: area.availableWidth - 72
                 spacing: 16
                 Repeater {

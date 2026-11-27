@@ -5,7 +5,8 @@
 #   curl -fsSL https://raw.githubusercontent.com/leothemurphy/carinaeos-teste/main/instalar-ambiente.sh | bash
 #
 # Descarrega a versão mais recente deste repositório para ~/carinaeos-teste, instala o que falta (pede a
-# senha), compila e instala em /usr/local. O ambiente que já tem fica onde está: no ecrã de entrada passa a
+# senha), compila e instala em /usr/local, e põe por cima a "camada Carinae" (instalar-camada.sh: ícones,
+# Central, Boas-vindas, Supernova, Música, papéis de parede…). O ambiente que já tem fica onde está: no ecrã de entrada passa a
 # haver também a sessão "CarinaeOS (Gravidade)".
 set -e
 DEST="$HOME/carinaeos-teste"
@@ -15,5 +16,10 @@ rm -rf "$DEST.novo" && mkdir -p "$DEST.novo"
 curl -fsSL "$URL" | tar -xz -C "$DEST.novo" --strip-components=1
 rm -rf "$DEST" && mv "$DEST.novo" "$DEST"
 cd "$DEST/ambiente"
-# o script lê o teclado do utilizador (senha do sudo) mesmo quando este ficheiro chega por um "| bash"
-exec ./instalar-universal.sh "$@" < /dev/tty
+# os scripts leem o teclado do utilizador (senha do sudo) mesmo quando este ficheiro chega por um "| bash"
+./instalar-universal.sh "$@" < /dev/tty
+# por cima: os ícones (a estrela da Dock), a Central, Boas-vindas, Supernova, Música, papéis de parede…
+sudo bash "$DEST/instalar-camada.sh" "$DEST" < /dev/tty
+echo
+echo "Pronto. Termine a sessão e, no ecrã de entrada, escolha \"CarinaeOS (Gravidade)\"."
+echo "As áreas de trabalho criam-se com Windows+Seta para baixo (e mudam com Windows+Setas)."

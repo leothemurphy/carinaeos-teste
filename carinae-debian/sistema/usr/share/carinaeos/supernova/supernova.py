@@ -7,7 +7,10 @@ import os
 import sys
 import threading
 
-sys.path.insert(0, '/usr/share/carinaeos/comum')
+# as peças comuns: as do ambiente CarinaeOS (/usr/local) primeiro; as antigas (/usr/share) só se não houver
+for _c in ('/usr/share/carinaeos/comum', '/usr/local/share/carinaeos/comum'):
+    if os.path.isdir(_c):
+        sys.path.insert(0, _c)
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from base import correr, iniciar  # noqa: E402
 import mods as M  # noqa: E402
@@ -34,6 +37,7 @@ class Supernova(QObject):
         super().__init__()
         self._mods = M.lista()
         self._ocupado = ''
+        self._msg = ''
         self._feito.connect(self._recarregar)
 
     def _recarregar(self):
@@ -41,19 +45,42 @@ class Supernova(QObject):
         self._ocupado = ''
         self.mudou.emit()
 
-    def _em_fundo(self, rotulo, f):
+    def _em_fundo(self, rotulo, f, ok='Aplicado ✓'):
+        if self._ocupado:          # um de cada vez (o picom é reiniciado a cada escolha)
+            return
         self._ocupado = rotulo
+        self._msg = ''
         self.mudou.emit()
 
         def t():
+            del M.AVISOS[:]
             try:
-                f()
+                r = f()
+                if M.AVISOS:
+                    self._msg = M.AVISOS[-1]
+                elif r is False:
+                    self._msg = 'Esta opção não existe neste ambiente.'
+                else:
+                    self._msg = ok
+            except Exception as e:     # nunca mais calado: o erro aparece na janela
+                import traceback
+                traceback.print_exc()
+                self._msg = 'Não funcionou: %s' % (e or e.__class__.__name__)
             finally:
                 self._feito.emit()
         threading.Thread(target=t, daemon=True).start()
 
+    mensagem = Property(str, lambda s: s._msg, notify=mudou)
+
+    @Slot()
+    def esquecerMensagem(self):
+        self._msg = ''
+        self.mudou.emit()
+
     mods = Property('QVariantList', lambda s: s._mods, notify=mudou)
-    perfis = Property('QVariantList', lambda s: [{k: v for k, v in p.items() if k != 'escolhas'} for p in M.PERFIS], constant=True)
+    perfis = Property('QVariantList', lambda s: [
+        dict({k: v for k, v in p.items() if k not in ('escolhas', 'desc_carinae')},
+             desc=p.get('desc_carinae', p['desc']) if M.AMB == 'carinae' else p['desc']) for p in M.PERFIS], constant=True)
     ambiente = Property(str, lambda s: M.AMB, constant=True)
     nomeAmbiente = Property(str, lambda s: M.NOME_AMB[M.AMB], constant=True)
     ocupado = Property(str, lambda s: s._ocupado, notify=mudou)
@@ -67,11 +94,11 @@ class Supernova(QObject):
 
     @Slot(str)
     def aplicarPerfil(self, ident):
-        self._em_fundo('Aplicando o perfil…', lambda: M.aplicar_perfil(ident))
+        self._em_fundo('Aplicando o perfil…', lambda: M.aplicar_perfil(ident), 'Perfil aplicado ✓')
 
     @Slot()
     def restaurar(self):
-        self._em_fundo('A restaurar…', M.restaurar)
+        self._em_fundo('Restaurando…', M.restaurar, 'Tudo de volta ao padrão ✓')
 
     @Slot(float)
     def mudarZoom(self, z):
@@ -85,6 +112,8 @@ class Supernova(QObject):
 
     @Slot()
     def experimentarTroca(self):
+        if M.AMB == 'carinae':
+            return
         correr(['qdbus6', 'org.kde.kglobalaccel', '/component/kwin',
                 'org.kde.kglobalaccel.Component.invokeShortcut', 'Walk Through Windows'], espera=False)
 

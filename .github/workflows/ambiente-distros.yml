@@ -11,7 +11,7 @@ on:
         default: true
   push:
     branches: [main, ambiente-proprio]
-    paths: ['ambiente/**', '.github/workflows/ambiente-distros.yml']
+    paths: ['ambiente/**', 'instalar-camada.sh', 'carinae-debian/sistema/**', '.github/workflows/ambiente-distros.yml']
 
 permissions:
   contents: write
@@ -36,8 +36,12 @@ jobs:
             esac
             cp -r /src/ambiente /tmp/amb && cd /tmp/amb
             ./instalar-universal.sh
+            bash /src/instalar-camada.sh /src
             echo "== verificação"
             falta=0
+            for f in /usr/share/icons/hicolor/scalable/apps/carinaeos-estrela.svg /usr/bin/carinaeos-central /usr/share/carinaeos/central/central.py /usr/share/carinaeos/supernova/supernova.py; do
+              [ -e $f ] && echo "  ok  $f" || { echo "  FALTA  $f"; falta=1; }
+            done
             for b in gravidade aurora carinae-terminal carinae-bloqueio carinae-senha startcarinae carinaeos-configuracoes carinaeos-arquivos; do
               if [ -x /usr/local/bin/$b ]; then echo "  ok  $b"; else echo "  FALTA  $b"; falta=1; fi
             done

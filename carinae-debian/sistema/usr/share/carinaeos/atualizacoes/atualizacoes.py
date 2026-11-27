@@ -200,7 +200,7 @@ def janela():
 
         @Slot()
         def reiniciarAgora(self):
-            subprocess.Popen(['qdbus6', 'org.kde.LogoutPrompt', '/LogoutPrompt', 'promptReboot'], start_new_session=True)
+            subprocess.Popen(['carinae-sessao', 'reiniciar'], start_new_session=True)
 
     return iniciar('carinaeos-atualizacoes', 'Atualizações', 'system-software-update',
                    os.path.join(AQUI, 'Main.qml'), {'atu': Atualizacoes})

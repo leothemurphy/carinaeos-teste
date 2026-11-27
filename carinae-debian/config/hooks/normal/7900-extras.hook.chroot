@@ -1,0 +1,25 @@
+#!/bin/sh
+# CarinaeOS (teste) - pacotes que não podem faltar para a ISO arrancar em qualquer computador, mas cujo nome
+# pode não existir em todas as versões do Debian: só se instala o que o apt conhece (a construção não pára).
+#  - gráficos livres (mesa) e o glxinfo, que a sessão usa para saber se há aceleração 3D
+#  - os ajudantes das máquinas virtuais (o ecrã acompanha a janela, área de transferência partilhada):
+#    VirtualBox, VMware e QEMU/KVM (só arrancam dentro da máquina certa)
+#  - o teclado virtual do Qt (ecrã de entrada e acessibilidade)
+#  - o QtWebEngine do PySide6 (Carinae Tube)
+# Nada de controlador NVIDIA aqui: a Central oferece-o depois a quem precisar.
+set -e
+QUERO="libgl1-mesa-dri libglx-mesa0 libegl-mesa0 mesa-vulkan-drivers mesa-utils xserver-xorg-video-all
+       firmware-linux firmware-linux-nonfree firmware-misc-nonfree
+       virtualbox-guest-x11 virtualbox-guest-utils open-vm-tools-desktop qemu-guest-agent spice-vdagent
+       qt6-virtualkeyboard-plugin qml6-module-qtquick-virtualkeyboard
+       python3-pyside6.qtwebenginewidgets python3-pyside6.qtwebenginecore python3-pyside6.qtwebchannel
+       python3-pyside6.qtwidgets"
+LISTA=""
+for p in $QUERO; do
+    if apt-cache show "$p" >/dev/null 2>&1; then LISTA="$LISTA $p"; else echo "  (não existe neste Debian: $p)"; fi
+done
+DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends $LISTA
+# nada pode fixar a placa ou o controlador (a ISO tem de arrancar em qualquer computador)
+rm -f /etc/X11/xorg.conf
+find /etc/X11/xorg.conf.d -name '*nvidia*' -delete 2>/dev/null || true
+echo "extras instalados:$LISTA"

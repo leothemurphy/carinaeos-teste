@@ -35,6 +35,8 @@ ApplicationWindow {
         if (pagina === "jogos") central.lerJogos()
         if (pagina === "celular") central.lerCelular()
         if (pagina === "windows") central.lerWindows()
+        if (pagina === "clipboard") central.lerHistorico()
+        if (pagina === "entrada") central.lerPapeis()
     }
     onPaginaChanged: carregar()
     Component.onCompleted: carregar()
@@ -197,8 +199,11 @@ ApplicationWindow {
                 width: conteudo.largura; spacing: 16
                 Text { text: "Calendários"; color: janela.texto; font.pixelSize: 30; font.weight: Font.Bold }
                 Text { width: parent.width; wrapMode: Text.WordWrap; color: janela.suave
-                       text: "Os eventos aparecem no Calendário e ao clicar no relógio da barra de cima." }
+                       text: central.carinae
+                             ? "Os eventos dos calendários que adicionar aqui aparecem na agenda do relógio da barra de cima, com os lembretes que tinham no calendário original, e são atualizados de 30 em 30 minutos. São só para ver: para criar um evento, clique no relógio da barra."
+                             : "Os eventos aparecem no Calendário e ao clicar no relógio da barra de cima." }
                 Row {
+                    visible: !central.carinae      // contas pelo Akonadi do KDE: só no Plasma
                     spacing: 14
                     Repeater {
                         model: [
@@ -227,18 +232,24 @@ ApplicationWindow {
                     Column {
                         id: icalCol
                         x: 18; y: 16; width: parent.width - 36; spacing: 10
-                        Text { text: "Pelo endereço do calendário (Google, iCloud, Outlook, escola, feriados…)"; color: janela.texto; font.pixelSize: 17; font.weight: Font.DemiBold }
-                        Text { width: parent.width; wrapMode: Text.WordWrap; color: janela.suave; font.pixelSize: 12
+                        Text { text: central.carinae ? "Adicionar um calendário (Google, iCloud, Outlook, escola, feriados…)" : "Pelo endereço do calendário (Google, iCloud, Outlook, escola, feriados…)"; color: janela.texto; font.pixelSize: 17; font.weight: Font.DemiBold }
+                        Text { visible: !central.carinae; width: parent.width; wrapMode: Text.WordWrap; color: janela.suave; font.pixelSize: 12
                                text: "Google Calendar: Configurações › o seu calendário › “Endereço secreto em formato iCal”. iCloud: na app Calendário, compartilhe o calendário como “Calendário público” e copie o link webcal://. Outlook: Configurações › Calendários compartilhados › Publicar › ICS." }
+                        Text { visible: central.carinae; width: parent.width; wrapMode: Text.WordWrap; color: janela.suave; font.pixelSize: 13; textFormat: Text.StyledText; lineHeight: 1.25
+                               text: "Cada serviço dá um <b>endereço</b> do calendário; cole-o em baixo:<br>"
+                                     + "• <b>Google</b>: calendar.google.com › ⚙ Configurações › clique no calendário (à esquerda) › “Integrar agenda” › copie o <b>Endereço secreto no formato iCal</b><br>"
+                                     + "• <b>iCloud</b>: icloud.com/calendar › ícone de partilha ao lado do calendário › ligue “Calendário público” › copie o link (webcal://…)<br>"
+                                     + "• <b>Outlook / Hotmail</b>: outlook.com › ⚙ › Calendário › Calendários compartilhados › Publicar um calendário › copie o link <b>ICS</b>" }
                         Row {
                             spacing: 10; width: parent.width
-                            TextField { id: icalUrl; width: parent.width - icalNome.width - 140; placeholderText: "https://… ou webcal://…" }
+                            TextField { id: icalUrl; width: parent.width - icalNome.width - 140; placeholderText: "https://… ou webcal://…"
+                                        onAccepted: if (text !== "" && !central.ocupado) { central.adicionarIcal(text, icalNome.text); text = ""; icalNome.text = "" } }
                             TextField { id: icalNome; width: 200; placeholderText: "Nome (ex.: Trabalho)" }
                             Rectangle {
                                 width: 110; height: 38; radius: 19; opacity: icalUrl.text !== "" ? 1 : 0.4
                                 gradient: Gradient { orientation: Gradient.Horizontal; GradientStop { position: 0; color: janela.rosa } GradientStop { position: 1; color: janela.ambar } }
                                 Text { anchors.centerIn: parent; text: "Adicionar"; color: "#1a0f14"; font.weight: Font.Bold }
-                                MouseArea { anchors.fill: parent; enabled: icalUrl.text !== ""; cursorShape: Qt.PointingHandCursor
+                                MouseArea { anchors.fill: parent; enabled: icalUrl.text !== "" && !central.ocupado; cursorShape: Qt.PointingHandCursor
                                             onClicked: { central.adicionarIcal(icalUrl.text, icalNome.text); icalUrl.text = ""; icalNome.text = "" } }
                             }
                         }
@@ -248,23 +259,107 @@ ApplicationWindow {
                 Repeater {
                     model: central.calendarios
                     delegate: Rectangle {
+                        id: linhaCal
                         required property var modelData
-                        width: conteudo.largura; height: 50; radius: 14; color: Qt.rgba(1, 1, 1, 0.04)
-                        Text { x: 16; anchors.verticalCenter: parent.verticalCenter; text: "📅  " + modelData.nome + "   ·   " + modelData.tipo; color: janela.texto }
-                        Text { anchors.right: parent.right; anchors.rightMargin: 16; anchors.verticalCenter: parent.verticalCenter; text: "Remover"; color: janela.rosa
-                               MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: central.removerCalendario(modelData.id) } }
+                        width: conteudo.largura; height: 50; radius: 14
+                        color: calRato.containsMouse ? Qt.rgba(1, 1, 1, 0.08) : Qt.rgba(1, 1, 1, 0.04)
+                        // clicar na linha abre o calendário da barra (na CarinaeOS)
+                        MouseArea { id: calRato; anchors.fill: parent; hoverEnabled: true; enabled: central.carinae
+                                    cursorShape: Qt.PointingHandCursor; onClicked: central.abrirAgenda() }
+                        Rectangle {      // a cor do calendário (o mesmo ícone/ponto que aparece no relógio)
+                            id: bolaCal
+                            x: 16; anchors.verticalCenter: parent.verticalCenter
+                            width: 18; height: 18; radius: 9
+                            color: linhaCal.modelData.cor || janela.ambar
+                            border.color: Qt.rgba(1, 1, 1, 0.35)
+                        }
+                        Text { anchors.left: bolaCal.right; anchors.leftMargin: 12; anchors.verticalCenter: parent.verticalCenter
+                               width: parent.width - 470; elide: Text.ElideRight
+                               text: "<b>" + linhaCal.modelData.nome + "</b>   ·   " + linhaCal.modelData.tipo; textFormat: Text.StyledText; color: janela.texto }
+                        Row {            // escolher a cor
+                            visible: central.carinae && (linhaCal.modelData.id || "").indexOf("barra:") === 0
+                            anchors.right: remCal.left; anchors.rightMargin: 18; anchors.verticalCenter: parent.verticalCenter
+                            spacing: 6
+                            Repeater {
+                                model: central.coresCalendario
+                                delegate: Rectangle {
+                                    required property string modelData
+                                    width: 18; height: 18; radius: 9; color: modelData
+                                    border.width: linhaCal.modelData.cor === modelData ? 2 : 0; border.color: "white"
+                                    MouseArea { anchors.fill: parent; anchors.margins: -3; cursorShape: Qt.PointingHandCursor
+                                                onClicked: central.corCalendario(linhaCal.modelData.id, parent.modelData) }
+                                }
+                            }
+                        }
+                        Text { id: remCal; anchors.right: parent.right; anchors.rightMargin: 16; anchors.verticalCenter: parent.verticalCenter; text: "Remover"; color: janela.rosa
+                               MouseArea { anchors.fill: parent; anchors.margins: -6; cursorShape: Qt.PointingHandCursor; onClicked: central.removerCalendario(linhaCal.modelData.id) } }
                     }
                 }
+                Row {
+                    visible: central.carinae
+                    spacing: 10
+                    Pilula { texto: "Abrir o calendário"; principal: true; onCarregado: central.abrirAgenda() }
+                    Pilula { visible: central.calendarios.length > 0; texto: "Atualizar agora"; onCarregado: central.sincronizarAgora() }
+                }
                 Rectangle {
+                    visible: !central.carinae
                     width: 200; height: 38; radius: 19; color: Qt.rgba(1, 1, 1, 0.08)
                     Text { anchors.centerIn: parent; text: "Abrir o Calendário"; color: janela.texto }
                     MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: central.abrir("merkuro-calendar") }
                 }
             }
 
-            // ===== janelas em zonas =====
+            // ===== janelas em zonas: sessão CarinaeOS (Gravidade) =====
             Column {
-                visible: janela.pagina === "janelas"
+                visible: janela.pagina === "janelas" && central.carinae
+                width: conteudo.largura; spacing: 16
+                Text { text: "Janelas em zonas"; color: janela.texto; font.pixelSize: 30; font.weight: Font.Bold }
+                Text { width: parent.width; wrapMode: Text.WordWrap; color: janela.suave
+                       text: "Clique numa janela e use o atalho. Com o mouse: arraste a janela até à borda esquerda ou direita da tela para a encostar na metade, ou até ao topo para maximizar. Duplo clique no título também maximiza." }
+                Flow {
+                    width: parent.width; spacing: 14
+                    Repeater {
+                        model: [
+                            { nome: "Metade esquerda", tecla: "Meta + ←", tiles: [[0, 0.5, 1]] },
+                            { nome: "Metade direita", tecla: "Meta + →", tiles: [[0.5, 0.5, 1]] },
+                            { nome: "Zona 25% à esquerda", tecla: "Meta + Alt + 1", tiles: [[0, 0.25, 1]] },
+                            { nome: "Zona do meio (50%)", tecla: "Meta + Alt + 2", tiles: [[0.25, 0.5, 1]] },
+                            { nome: "Zona 25% à direita", tecla: "Meta + Alt + 3", tiles: [[0.75, 0.25, 1]] },
+                            { nome: "Maximizar", tecla: "Meta + ↑", tiles: [[0, 1, 1]] }
+                        ]
+                        delegate: Rectangle {
+                            required property var modelData
+                            width: 200; height: 168; radius: 18; color: Qt.rgba(1, 1, 1, 0.05)
+                            border.color: Qt.rgba(1, 1, 1, 0.1)
+                            Rectangle {
+                                id: telaG
+                                x: 20; y: 18; width: 160; height: 90; radius: 8
+                                color: Qt.rgba(1, 1, 1, 0.04); border.color: Qt.rgba(1, 1, 1, 0.12)
+                                Repeater {
+                                    model: modelData.tiles
+                                    delegate: Rectangle {
+                                        required property var modelData
+                                        x: modelData[0] * telaG.width + 3; y: 3
+                                        width: modelData[1] * telaG.width - 6; height: telaG.height * modelData[2] - 6; radius: 6
+                                        color: Qt.rgba(1, 0.7, 0.45, 0.25); border.color: Qt.rgba(1, 0.7, 0.45, 0.6)
+                                    }
+                                }
+                            }
+                            Text { x: 20; y: 116; text: modelData.nome; color: janela.texto; font.pixelSize: 13; font.weight: Font.DemiBold }
+                            Text { x: 20; y: 136; text: modelData.tecla; color: janela.ambar; font.pixelSize: 12 }
+                        }
+                    }
+                }
+                Text { text: "Áreas de trabalho (como os Spaces do Mac)"; color: janela.texto; font.pixelSize: 18; font.weight: Font.DemiBold; topPadding: 12 }
+                Text { width: parent.width; wrapMode: Text.WordWrap; color: janela.suave
+                       text: "O CarinaeOS tem 4 áreas de trabalho. Meta+Ctrl+← / → muda de área; Meta+Ctrl+Shift+← / → leva a janela ativa consigo. Meta+D mostra a área de trabalho; Meta+↓ repõe ou minimiza a janela." }
+                Text { width: parent.width; wrapMode: Text.WordWrap; color: janela.suave; font.pixelSize: 12
+                       text: "Os atalhos ficam em ~/.config/carinaeos/atalhos.conf (pode mudá-los aí)." }
+            }
+
+            // ===== janelas em zonas: Plasma (KWin) =====
+            Column {
+                visible: janela.pagina === "janelas" && !central.carinae
                 width: conteudo.largura; spacing: 16
                 Text { text: "Janelas em zonas"; color: janela.texto; font.pixelSize: 30; font.weight: Font.Bold }
                 Text { width: parent.width; wrapMode: Text.WordWrap; color: janela.suave
@@ -337,7 +432,7 @@ ApplicationWindow {
                     model: [
                         { t: "Pastas e arquivos", d: "Nos Arquivos, botão direito › “Trancar com senha”. A pasta fica no mesmo lugar, com um cadeado, e só abre com a senha (duplo clique). Por dentro fica cifrada (AES-256): sem a senha ninguém lê nada. Funciona também em pastas de rede.", b: "" },
                         { t: "Aplicativos", d: "Escolha aplicativos que pedem uma senha para abrir (por exemplo, o WhatsApp ou o navegador).", b: "carinaeos-cadeado aplicativos" },
-                        { t: "Cofres", d: "Pastas cifradas que abre e fecha pelo ícone de cadeado na barra de cima (Plasma Vault).", b: "kcmshell6 kcm_plasmavault 2>/dev/null || plasma-vault" }
+                        { t: "Cofres", d: central.carinae ? "Pastas cifradas que abre e fecha no Cadeado." : "Pastas cifradas que abre e fecha pelo ícone de cadeado na barra de cima (Plasma Vault).", b: "kcmshell6 kcm_plasmavault 2>/dev/null || plasma-vault" }
                     ]
                     delegate: Rectangle {
                         required property var modelData
@@ -365,8 +460,34 @@ ApplicationWindow {
                 width: conteudo.largura; spacing: 16
                 Text { text: "Histórico do Ctrl+C"; color: janela.texto; font.pixelSize: 30; font.weight: Font.Bold }
                 Text { width: parent.width; wrapMode: Text.WordWrap; color: janela.suave
-                       text: "O CarinaeOS guarda o que copia (textos e imagens). Pressione Meta+V em qualquer lado para ver a lista e escolher o que colar. Também está no ícone da prancheta na barra de cima, onde pode fixar itens ou limpar o histórico." }
+                       text: central.carinae
+                             ? "O CarinaeOS guarda os últimos 40 textos que copiou. Clique num para o copiar de novo e cole com Ctrl+V. Também os encontra no Comando (Ctrl+Espaço)."
+                             : "O CarinaeOS guarda o que copia (textos e imagens). Pressione Meta+V em qualquer lado para ver a lista e escolher o que colar. Também está no ícone da prancheta na barra de cima, onde pode fixar itens ou limpar o histórico." }
+                Row {
+                    visible: central.carinae
+                    spacing: 10
+                    Pilula { texto: "Atualizar"; onCarregado: central.lerHistorico() }
+                    Pilula { visible: central.historicoClip.length > 0; texto: "Apagar o histórico"; onCarregado: central.limparHistorico() }
+                    Pilula { visible: !central.atalhoHistorico; principal: true; texto: "Ligar o atalho Meta+V"; onCarregado: central.ativarAtalhoHistorico() }
+                }
+                Text { visible: central.carinae && central.historicoClip.length === 0; text: "Ainda não há nada: copie um texto com Ctrl+C."; color: janela.suave }
+                Repeater {
+                    model: central.carinae ? central.historicoClip : []
+                    delegate: Rectangle {
+                        required property var modelData
+                        required property int index
+                        width: conteudo.largura; height: 48; radius: 14
+                        color: hm.containsMouse ? Qt.rgba(1, 1, 1, 0.09) : Qt.rgba(1, 1, 1, 0.04)
+                        Text { x: 16; width: parent.width - 120; anchors.verticalCenter: parent.verticalCenter
+                               text: modelData.replace(/\s+/g, " ").trim(); color: janela.texto; font.pixelSize: 13; elide: Text.ElideRight }
+                        Text { anchors.right: parent.right; anchors.rightMargin: 16; anchors.verticalCenter: parent.verticalCenter
+                               text: "Copiar"; color: janela.ambar; font.pixelSize: 13; visible: hm.containsMouse }
+                        MouseArea { id: hm; anchors.fill: parent; hoverEnabled: true; enabled: !central.ocupado
+                                    cursorShape: Qt.PointingHandCursor; onClicked: central.copiarHistorico(index) }
+                    }
+                }
                 Rectangle {
+                    visible: !central.carinae
                     width: 240; height: 40; radius: 20
                     gradient: Gradient { orientation: Gradient.Horizontal; GradientStop { position: 0; color: janela.rosa } GradientStop { position: 1; color: janela.ambar } }
                     Text { anchors.centerIn: parent; text: "Mostrar o histórico agora"; color: "#1a0f14"; font.weight: Font.Bold }
@@ -441,10 +562,23 @@ ApplicationWindow {
                         Text { anchors.centerIn: parent; text: "Escolher imagem…"; color: "#1a0f14"; font.weight: Font.Bold }
                         MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: central.escolherImagem("fundo") }
                     }
-                    Rectangle {
-                        width: 210; height: 38; radius: 19; color: Qt.rgba(1, 1, 1, 0.08)
-                        Text { anchors.centerIn: parent; text: "Voltar ao céu do CarinaeOS"; color: janela.texto }
-                        MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: central.reporFundoEntrada() }
+                }
+                // os papéis de parede do sistema: um clique e passa a ser o fundo do login
+                Text { visible: central.papeisSistema.length > 0; text: "Os papéis de parede do sistema"; color: janela.suave; font.pixelSize: 12; topPadding: 4 }
+                Flow {
+                    width: parent.width; spacing: 12
+                    Repeater {
+                        model: central.papeisSistema
+                        delegate: Rectangle {
+                            required property string modelData
+                            width: 200; height: 113; radius: 12; clip: true
+                            color: Qt.rgba(1, 1, 1, 0.06)
+                            border.width: mPapel.containsMouse ? 2 : 0; border.color: janela.ambar
+                            Image { anchors.fill: parent; anchors.margins: 2; source: "file://" + modelData; fillMode: Image.PreserveAspectCrop
+                                    sourceSize: Qt.size(400, 226); asynchronous: true }
+                            MouseArea { id: mPapel; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                                        enabled: !central.ocupado; onClicked: central.definirFundoEntrada("file://" + modelData) }
+                        }
                     }
                 }
             }
@@ -540,7 +674,19 @@ ApplicationWindow {
                         x: 18; y: 16; width: parent.width - 36; spacing: 8
                         Text { text: "3. Os atalhos que mudam"; color: janela.texto; font.pixelSize: 17; font.weight: Font.DemiBold; bottomPadding: 4 }
                         Repeater {
-                            model: [
+                            model: central.carinae ? [
+                                ["Tecla Windows", "Abre o Launchpad (todos os aplicativos, como o menu Iniciar)"],
+                                ["Ctrl + Espaço", "Comando: aplicativos, arquivos, contas e configurações"],
+                                ["Alt + Tab", "Trocar de janela, como no Windows"],
+                                ["Windows + ← / →", "Encostar a janela na metade da tela (como o Snap)"],
+                                ["Windows + Alt + 1/2/3", "Zonas 25% · 50% · 25%"],
+                                ["Windows + D", "Mostrar a área de trabalho"],
+                                ["Windows + E", "Abrir os Arquivos"],
+                                ["Print", "Captura de uma parte da tela (Shift + Print: a tela toda)"],
+                                ["Windows + V", central.atalhoHistorico ? "Histórico do Ctrl+C" : "Histórico do Ctrl+C (ligue-o na Central › Histórico do Ctrl+C)"],
+                                ["Windows + L", "Bloquear a tela"],
+                                ["Windows + Ctrl + Esc", "Fechar à força uma janela que travou (clique nela)"]
+                            ] : [
                                 ["Tecla Windows", "Abre o Launchpad (todos os aplicativos, como o menu Iniciar)"],
                                 ["Ctrl + Espaço", "Pesquisa: aplicativos, arquivos, contas e configurações"],
                                 ["Alt + Tab", "Trocar de janela, como no Windows"],
@@ -555,7 +701,7 @@ ApplicationWindow {
                                 required property var modelData
                                 spacing: 14
                                 Rectangle {
-                                    width: 150; height: 28; radius: 8; color: Qt.rgba(1, 1, 1, 0.08); border.color: Qt.rgba(1, 1, 1, 0.14)
+                                    width: 180; height: 28; radius: 8; color: Qt.rgba(1, 1, 1, 0.08); border.color: Qt.rgba(1, 1, 1, 0.14)
                                     Text { anchors.centerIn: parent; text: modelData[0]; color: janela.texto; font.pixelSize: 12; font.weight: Font.DemiBold }
                                 }
                                 Text { anchors.verticalCenter: parent.verticalCenter; text: modelData[1]; color: janela.suave; font.pixelSize: 13 }
@@ -647,7 +793,7 @@ ApplicationWindow {
                         Pilula {
                             texto: (central.celular || {}).samba ? "Escolher as pastas…" : "Ligar o compartilhamento de pastas"
                             principal: !(central.celular || {}).samba
-                            onCarregado: central.abrir("carinaeos-configuracoes compartilhamento")
+                            onCarregado: central.abrir("carinaeos-configuracoes partilha")
                         }
                     }
                 }
@@ -774,6 +920,7 @@ ApplicationWindow {
                         }
                         Text { visible: central.firewallAbertos.length === 0; text: "Nada: tudo fechado."; color: janela.suave; font.pixelSize: 14 }
                         Rectangle {
+                            visible: !central.carinae || central.temGufw
                             width: 230; height: 38; radius: 19; color: Qt.rgba(1, 1, 1, 0.08)
                             Text { anchors.centerIn: parent; text: "Regras avançadas…"; color: janela.texto }
                             MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: central.abrir("systemsettings kcm_firewall") }
