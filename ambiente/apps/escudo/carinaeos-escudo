@@ -1,0 +1,3 @@
+#!/bin/sh
+# CarinaeOS — Escudo: bloqueador de anúncios por DNS (como o Pi-hole, com as mesmas listas)
+exec python3 /usr/local/share/carinaeos/escudo/escudo.py "$@"

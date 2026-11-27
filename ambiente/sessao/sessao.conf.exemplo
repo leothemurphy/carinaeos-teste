@@ -1,0 +1,12 @@
+# CarinaeOS — copia para ~/.config/carinaeos/sessao.conf e muda o que quiseres.
+
+# compositor (transparência, sombras, cantos redondos): picom | nenhum
+COMPOSITOR=picom
+
+# como o picom desenha: auto (glx com placa de vídeo; xrender sem aceleração 3D, ex.: máquinas virtuais)
+#                       | glx | xrender (mais compatível; usa se vires ecrã preto ou tremido)
+PICOM_BACKEND=auto
+
+# como o carinae-shell (Dock, Launchpad) desenha: opengl | software
+# (se a placa falhar, a sessão muda sozinha para software)
+DESENHO=opengl

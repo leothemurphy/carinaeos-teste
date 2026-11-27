@@ -1,0 +1,16 @@
+#!/bin/sh
+# CarinaeOS — abre o calendário do relógio da barra (o atalho "Calendário" do Launchpad, a Central).
+# A Aurora vigia o ~/.config/carinaeos-shell.json: uma marca nova "abrirAgenda" faz o relógio abrir-se.
+exec python3 -c '
+import json, os, time
+f = os.path.expanduser("~/.config/carinaeos-shell.json")
+try:
+    d = json.load(open(f, encoding="utf-8"))
+except Exception:
+    d = {}
+d["abrirAgenda"] = int(time.time() * 1000)
+os.makedirs(os.path.dirname(f), exist_ok=True)
+with open(f + ".tmp", "w", encoding="utf-8") as x:
+    json.dump(d, x, ensure_ascii=False)
+os.replace(f + ".tmp", f)
+'

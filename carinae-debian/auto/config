@@ -1,0 +1,27 @@
+#!/bin/sh
+# CarinaeOS - configuracao do live-build (Debian 13 "trixie", KDE Plasma)
+set -e
+lb config noauto \
+  --distribution trixie \
+  --archive-areas "main contrib non-free non-free-firmware" \
+  --mirror-bootstrap http://deb.debian.org/debian \
+  --mirror-chroot http://deb.debian.org/debian \
+  --mirror-binary http://deb.debian.org/debian \
+  --mirror-chroot-security http://security.debian.org/debian-security \
+  --mirror-binary-security http://security.debian.org/debian-security \
+  --security true --updates true \
+  --binary-images iso-hybrid \
+  --bootloaders "grub-efi,syslinux" \
+  --debian-installer none \
+  --firmware-binary false --firmware-chroot false \
+  --apt-recommends true \
+  --linux-flavours amd64 \
+  --memtest none \
+  --iso-application "CarinaeOS" \
+  --iso-preparer "CarinaeOS" \
+  --iso-publisher "CarinaeOS - github.com/leothemurphy/carinaeos" \
+  --iso-volume "CarinaeOS" \
+  --image-name carinaeos \
+  --bootappend-live "boot=live components quiet loglevel=3 plymouth.enable=0 vt.global_cursor_default=0 locales=pt_BR.UTF-8 keyboard-layouts=pt timezone=Europe/Lisbon username=carinae user-fullname=CarinaeOS hostname=carinaeos" \
+  --chroot-squashfs-compression-type xz \
+  "${@}"

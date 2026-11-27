@@ -1,0 +1,3 @@
+#!/bin/sh
+# CarinaeOS — Zonas: desenhar onde as janelas encaixam (arrastar com Shift, ou Windows+Alt+número)
+exec python3 /usr/local/share/carinaeos/zonas/zonas.py "$@"

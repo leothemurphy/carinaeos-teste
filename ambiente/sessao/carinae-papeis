@@ -1,0 +1,99 @@
+#!/usr/bin/python3
+"""CarinaeOS — os papéis de parede do sistema vêm de UMA pasta (por omissão ~/Downloads/wallpapper).
+
+  carinae-papeis            relê a pasta e grava a lista (~/.config/carinaeos/papeis.json)
+  carinae-papeis --json     mostra a lista (as imagens, sem repetidas)
+  carinae-papeis --pasta    mostra a pasta
+  carinae-papeis --padrao   mostra o papel por omissão (o primeiro com "Carinae" no nome, senão o primeiro)
+  carinae-papeis --usar-pasta CAMINHO   muda a pasta
+
+A lista é a que a barra (troca rápida, "papel seguinte"), as Configurações, a Central (tela de entrada)
+e os Arquivos mostram. Imagens iguais (o mesmo ficheiro com outro nome, ex.: "foto (1).jpg") só contam uma vez.
+"""
+import hashlib
+import json
+import os
+import re
+import sys
+
+HOME = os.path.expanduser('~')
+CFG = os.path.join(HOME, '.config', 'carinaeos')
+LISTA = os.path.join(CFG, 'papeis.json')
+ONDE = os.path.join(CFG, 'papeis-pasta')
+PADRAO = os.path.join(HOME, 'Downloads', 'wallpapper')
+EXT = ('.jpg', '.jpeg', '.png', '.webp')
+
+
+def pasta():
+    try:
+        p = open(ONDE, encoding='utf-8').read().strip()
+        if p and os.path.isdir(os.path.expanduser(p)):
+            return os.path.expanduser(p)
+    except OSError:
+        pass
+    return PADRAO
+
+
+def imagens():
+    p = pasta()
+    try:
+        # por nome; entre cópias, a sem "(1)" vem primeiro (é essa que fica)
+        nomes = sorted(os.listdir(p), key=lambda n: (re.sub(r' \(\d+\)(?=\.[^.]+$)', '', n).lower(),
+                                                     bool(re.search(r' \(\d+\)\.[^.]+$', n)), n.lower()))
+    except OSError:
+        return []
+    r, vistos = [], set()
+    for n in nomes:
+        f = os.path.join(p, n)
+        if n.startswith('.') or not n.lower().endswith(EXT) or not os.path.isfile(f):
+            continue
+        h = hashlib.sha1()
+        try:
+            with open(f, 'rb') as x:
+                for bloco in iter(lambda: x.read(1 << 20), b''):
+                    h.update(bloco)
+        except OSError:
+            continue
+        chave = (os.path.getsize(f), h.hexdigest())
+        if chave in vistos:          # repetida
+            continue
+        vistos.add(chave)
+        r.append(f)
+    return r
+
+
+def padrao(lista):
+    return next((f for f in lista if 'carinae' in os.path.basename(f).lower()), lista[0] if lista else '')
+
+
+def gravar(lista):
+    os.makedirs(CFG, exist_ok=True)
+    tmp = LISTA + '.tmp'
+    with open(tmp, 'w', encoding='utf-8') as x:
+        json.dump(lista, x, ensure_ascii=False, indent=1)
+    os.replace(tmp, LISTA)
+
+
+def main(a):
+    if a[:1] == ['--usar-pasta'] and len(a) > 1:
+        os.makedirs(CFG, exist_ok=True)
+        with open(ONDE, 'w', encoding='utf-8') as x:
+            x.write(os.path.abspath(os.path.expanduser(a[1])) + '\n')
+        a = []
+    if a[:1] == ['--pasta']:
+        print(pasta())
+        return 0
+    lista = imagens()
+    if a[:1] == ['--padrao']:
+        print(padrao(lista))
+        return 0 if lista else 1
+    if a[:1] == ['--json']:
+        print(json.dumps(lista, ensure_ascii=False))
+        return 0
+    gravar(lista)
+    print('%d papéis de parede em %s' % (len(lista), pasta()))
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main(sys.argv[1:]))

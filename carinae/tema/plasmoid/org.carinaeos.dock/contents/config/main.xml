@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<kcfg xmlns="http://www.kde.org/standards/kcfg/1.0"
+      xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:schemaLocation="http://www.kde.org/standards/kcfg/1.0 http://www.kde.org/standards/kcfg/1.0/kcfg.xsd">
+  <kcfgfile name=""/>
+  <group name="General">
+    <entry name="launchers" type="StringList">
+      <default>applications:org.kde.dolphin.desktop,applications:org.kde.konsole.desktop,applications:org.kde.gwenview.desktop,applications:org.kde.spectacle.desktop,applications:org.kde.ark.desktop,applications:systemsettings.desktop</default>
+    </entry>
+    <entry name="iconSize" type="Int">
+      <default>48</default>
+    </entry>
+    <entry name="zoom" type="Double">
+      <default>1.9</default>
+    </entry>
+    <entry name="bounce" type="Bool">
+      <default>true</default>
+    </entry>
+    <entry name="separators" type="StringList">
+      <default></default>
+    </entry>
+    <entry name="separatorColor" type="String">
+      <default>#59ffffff</default>
+    </entry>
+    <entry name="separatorWidth" type="Int">
+      <default>1</default>
+    </entry>
+    <entry name="showTrash" type="Bool">
+      <default>true</default>
+    </entry>
+  </group>
+</kcfg>

@@ -1,0 +1,21 @@
+[Desktop Entry]
+Type=Application
+Name=Captura de tela
+GenericName=Captura e gravação do ecrã
+Comment=Tirar fotografias ao ecrã (riscar, escrever, tapar detalhes) e gravar vídeos do ecrã
+Exec=carinae-captura regiao
+Icon=camera-photo
+Categories=Utility;Graphics;
+Keywords=captura;print;screenshot;tela;ecra;gravar;video;screencast;gravacao;
+OnlyShowIn=CarinaeOS;
+StartupNotify=false
+StartupWMClass=carinaeos-captura
+Actions=Tela;Gravar;
+
+[Desktop Action Tela]
+Name=O ecrã inteiro
+Exec=carinae-captura tempo 1
+
+[Desktop Action Gravar]
+Name=Gravar um vídeo do ecrã
+Exec=carinae-captura gravar

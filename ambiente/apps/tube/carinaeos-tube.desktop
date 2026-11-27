@@ -1,0 +1,20 @@
+[Desktop Entry]
+Type=Application
+Name=Carinae Tube
+GenericName=YouTube sem anúncios
+Comment=YouTube sem anúncios e sem patrocínios (como o TizenTube), com modo TV
+Exec=carinaeos-tube
+Icon=multimedia-video-player
+Categories=AudioVideo;Video;Player;Network;
+Keywords=youtube;videos;anuncios;sponsorblock;tizentube;tv;
+StartupWMClass=carinaeos-tube
+StartupNotify=true
+Actions=musica;tv;
+
+[Desktop Action musica]
+Name=YouTube Music
+Exec=carinaeos-tube --musica
+
+[Desktop Action tv]
+Name=Modo TV
+Exec=carinaeos-tube --tv

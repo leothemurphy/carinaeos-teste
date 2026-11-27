@@ -1,0 +1,32 @@
+CarinaeOS — experimentar o ambiente (X11) no Fedora
+===================================================
+
+1) No Debian, primeiro (põe nesta pasta as últimas correções):
+     bash ~/carinaeos-correcoes/instalar-tudo.sh
+   e depois faça um pacote desta pasta num disco que o Fedora também veja (por ex. o "ARQUIVOS"):
+     tar -czf /caminho/do/disco/carinaeos-ambiente.tar.gz -C ~/Documentos \
+         --exclude=construcao --exclude=construcao-universal --exclude='*.antes-carinae-*' carinaeos-ambiente
+
+2) No Fedora, num terminal:
+     tar -xzf /caminho/do/disco/carinaeos-ambiente.tar.gz -C ~
+     cd ~/carinaeos-ambiente
+     ./instalar-universal.sh
+   (instala as dependências com o dnf, compila a Gravidade e a Aurora e instala tudo em /usr/local;
+    se já tinha instalado antes, volta a instalar por cima)
+
+3) Termine a sessão. No ecrã de entrada (GDM), clique no seu nome, depois na roda dentada em baixo à
+   direita e escolha "CarinaeOS (Gravidade)". Entre.
+
+A "janela pequena" de antes: com o controlador livre (nouveau), a saída DVI da GT 710 diz que tem um
+monitor mesmo sem nenhum ligado (um "fantasma" de 1024x768) e o ambiente abria nesse ecrã. O startcarinae
+agora desliga as saídas sem EDID quando há um monitor a sério, põe o maior monitor como principal e liga
+os monitores da outra placa (Intel) — tudo sozinho. Para não o fazer: DESLIGAR_FANTASMAS=0 em
+~/.config/carinaeos/sessao.conf.
+O que a sessão fez ao arrancar fica em ~/.cache/carinaeos/sessao.log (linhas "monitor fantasma…",
+"principal: …").
+
+Se o GDM do Fedora não mostrar a sessão "CarinaeOS (Gravidade)" (as versões novas do GDM já não abrem
+sessões X11), use outro ecrã de entrada:
+     sudo dnf install sddm
+     sudo systemctl enable --force sddm.service
+   e reinicie. Para voltar ao GDM:  sudo systemctl enable --force gdm.service

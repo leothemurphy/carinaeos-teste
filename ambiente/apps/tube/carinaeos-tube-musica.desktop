@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=YouTube Music (Carinae Tube)
+GenericName=Música sem anúncios
+Comment=YouTube Music sem anúncios, no leitor da Dock e nas teclas multimédia
+Exec=carinaeos-tube --musica
+Icon=audio-x-generic
+Categories=AudioVideo;Audio;Player;Network;
+Keywords=youtube;music;musica;anuncios;
+StartupWMClass=carinaeos-tube
+StartupNotify=true

@@ -1,0 +1,330 @@
+#!/bin/bash
+# CarinaeOS — arranque da sessão (o que o SDDM corre ao escolher "CarinaeOS")
+#
+#   gravidade       gestor de janelas (molduras, foco, atalhos)
+#   picom           compositor (transparência, sombras, cantos redondos)
+#   aurora          papel de parede, barra de cima, Dock e Launchpad
+#
+# Opções em ~/.config/carinaeos/sessao.conf (ver /usr/local/share/carinaeos/sessao.conf.exemplo).
+# Registo em ~/.cache/carinaeos/sessao.log
+# SPDX-License-Identifier: GPL-2.0-or-later
+
+# os substitutos dos programas do KDE ficam no fim: só se usam quando o verdadeiro não existe
+for c in /usr/local/lib/carinaeos/compat /usr/local/lib/x86_64-linux-gnu/carinaeos/compat /usr/lib/carinaeos/compat; do
+    [ -d "$c" ] && case ":$PATH:" in *":$c:"*) ;; *) PATH="$PATH:$c" ;; esac
+done
+export PATH
+
+
+# sem barramento D-Bus de sessão (raro com systemd): arranja um e recomeça
+if [ -z "$DBUS_SESSION_BUS_ADDRESS" ] && command -v dbus-run-session >/dev/null; then
+    exec dbus-run-session "$0" "$@"
+fi
+
+PARTILHA="$(cd "$(dirname "$(readlink -f "$0")")/../share/carinaeos" && pwd)"
+mkdir -p "$HOME/.cache/carinaeos" "$HOME/.config/carinaeos"
+REGISTO="$HOME/.cache/carinaeos/sessao.log"
+[ -f "$REGISTO" ] && mv -f "$REGISTO" "$REGISTO.anterior"
+exec >"$REGISTO" 2>&1
+echo "== CarinaeOS: sessão a começar $(date)"
+T0=$(date +%s%N)
+marca() { echo "[+$(( ($(date +%s%N) - T0) / 1000000 )) ms] $*"; }
+marca "início da sessão ($(cut -d" " -f1 /proc/uptime) s depois de ligar o PC)"
+
+# --- opções -----------------------------------------------------------------------------
+COMPOSITOR=picom           # picom | nenhum
+PICOM_BACKEND=auto         # auto | glx | xrender  (auto: glx com placa a sério, xrender sem aceleração 3D)
+DESENHO=opengl             # opengl | software  (como a Aurora desenha)
+# modo leve (Configurações › Aparência; sozinho nas máquinas virtuais): o picom fica, mas em xrender e
+# sem sombras (sem compositor a Dock e as barras ficavam com fundo preto)
+# o que o sessao.conf diz, sem contar com o modo leve (que se pode desligar a meio da sessão)
+COMPOSITOR_CONF=$( . "$HOME/.config/carinaeos/sessao.conf" 2>/dev/null; echo "${COMPOSITOR:-picom}" )
+[ -f "$HOME/.config/carinaeos/sessao.conf" ] && . "$HOME/.config/carinaeos/sessao.conf"
+
+# --- ambiente ---------------------------------------------------------------------------
+export XDG_CURRENT_DESKTOP="CarinaeOS"
+export XDG_SESSION_DESKTOP=carinaeos
+export DESKTOP_SESSION=carinaeos
+export XDG_SESSION_TYPE=x11
+# a aparência das apps Qt (cores, ícones, letra, estilo) vem do qt6ct, que não é do KDE.
+# Só se o qt6ct não estiver instalado é que se usa o tema do Plasma, como antes.
+unset KDE_SESSION_VERSION KDE_FULL_SESSION
+if [ -z "$QT_QPA_PLATFORMTHEME" ]; then
+    if ls /usr/lib/*/qt6/plugins/platformthemes/libqt6ct.so >/dev/null 2>&1; then
+        command -v carinae-aparencia-qt >/dev/null && carinae-aparencia-qt >/dev/null 2>&1
+        export QT_QPA_PLATFORMTHEME=qt6ct
+    elif ls /usr/lib/*/qt6/plugins/platformthemes/KDEPlasmaPlatformTheme6.so >/dev/null 2>&1; then
+        export QT_QPA_PLATFORMTHEME=kde
+        export KDE_SESSION_VERSION=6
+    fi
+fi
+if command -v dbus-update-activation-environment >/dev/null; then
+    dbus-update-activation-environment --systemd DISPLAY XAUTHORITY XDG_CURRENT_DESKTOP XDG_SESSION_DESKTOP \
+        DESKTOP_SESSION XDG_SESSION_TYPE QT_QPA_PLATFORMTHEME 2>/dev/null
+    # o systemd do utilizador ainda podia ter o KDE_SESSION_VERSION de uma sessão Plasma antiga
+    [ -z "$KDE_SESSION_VERSION" ] && systemctl --user unset-environment KDE_SESSION_VERSION 2>/dev/null
+fi
+# o qt6ct escreve cada paleta que lhe pedem (~200 linhas por arranque): fica calado, para os erros se verem
+export QT_LOGGING_RULES="${QT_LOGGING_RULES:+$QT_LOGGING_RULES;}qt6ct.debug=false"
+# também para o que o D-Bus/systemd arranca sozinho
+dbus-update-activation-environment --systemd QT_LOGGING_RULES 2>/dev/null
+
+# --- restos de uma sessão anterior ------------------------------------------------------
+# programas da sessão que acabou e ficaram vivos (a energia, a bandeja, a senha...) seguravam o
+# D-Bus e a sessão nova ficava a falar com eles, já sem ecrã. Antes de arrancar os novos, saem.
+# (o pkill -x só vê os primeiros 15 caracteres do nome)
+fim_dos_nossos() {
+    for p in carinae-energia carinae-vigia-bandeja carinae-senha xss-lock picom; do
+        pkill -TERM -u "$(id -u)" -x "$(printf %.15s "$p")" 2>/dev/null && echo "  $1: $p terminado"
+    done
+}
+# laços "se cair, volta" de uma sessão que não acabou bem (ex.: o startcarinae foi atualizado com ela
+# aberta) continuavam a relançar a Aurora antiga, até em desenho por software: saem antes de tudo
+# (pelo nome exato do processo, e nunca esta sessão nem quem está acima dela: o dbus-run-session, o SDDM)
+acima=" "; a=$$
+while [ -n "$a" ] && [ "$a" -gt 1 ] 2>/dev/null; do acima="$acima$a "; a=$(ps -o ppid= -p "$a" 2>/dev/null | tr -d ' '); done
+for p in $(pgrep -u "$(id -u)" -x startcarinae); do
+    case "$acima" in *" $p "*) continue ;; esac
+    kill "$p" 2>/dev/null && echo "  restos da sessão anterior: laço antigo $p terminado"
+done
+# a Aurora que ficou desses laços sai a bem (código 0, para nenhum laço a relançar)
+if pgrep -u "$(id -u)" -x aurora >/dev/null; then
+    aurora --enviar sair 2>/dev/null
+    for i in 1 2 3 4 5 6 7 8 9 10; do pgrep -u "$(id -u)" -x aurora >/dev/null || break; sleep 0.2; done
+    pkill -TERM -u "$(id -u)" -x aurora 2>/dev/null
+    echo "  restos da sessão anterior: Aurora antiga terminada"
+fi
+fim_dos_nossos "restos da sessão anterior"
+sleep 0.3
+
+# a lista dos papéis de parede (a pasta escolhida, ~/Downloads/wallpapper): imagens novas lá entram na troca rápida
+command -v carinae-papeis >/dev/null && carinae-papeis >/dev/null 2>&1 &
+
+# o vigia da bandeja (ícones dos apps em segundo plano): sempre ligado, antes de qualquer app
+command -v carinae-vigia-bandeja >/dev/null && carinae-vigia-bandeja &
+# serviços do Plasma que acordam sozinhos e aqui não servem (o kscreen até desfazia a disposição do Telas)
+(sleep 15; systemctl --user stop plasma-kscreen.service plasma-kactivitymanagerd.service 2>/dev/null) &
+[ -f "$HOME/.Xresources" ] && command -v xrdb >/dev/null && xrdb -merge "$HOME/.Xresources"
+command -v xsetroot >/dev/null && xsetroot -cursor_name left_ptr
+# máquinas virtuais: o ajudante de cada uma (o ecrã acompanha o tamanho da janela, área de transferência
+# partilhada). Arrancam já, antes das janelas, para a Aurora nascer logo com o tamanho certo.
+VIRT=$(systemd-detect-virt --vm 2>/dev/null); [ "$VIRT" = none ] && VIRT=""
+if [ -n "$VIRT" ]; then
+    marca "máquina virtual: $VIRT"
+    case "$VIRT" in
+        oracle)
+            if command -v VBoxClient-all >/dev/null; then VBoxClient-all &
+            elif command -v VBoxClient >/dev/null; then
+                for o in --vmsvga --clipboard --draganddrop --seamless; do VBoxClient $o 2>/dev/null; done
+            else echo "!! VirtualBox sem os Guest Additions: o ecrã não acompanha a janela (instale virtualbox-guest-x11 / virtualbox-guest-additions)"
+            fi ;;
+        vmware) command -v vmware-user-suid-wrapper >/dev/null && vmware-user-suid-wrapper & ;;
+        *) command -v spice-vdagent >/dev/null && spice-vdagent & ;;
+    esac
+fi
+# várias placas (a NVIDIA e a Intel da motherboard; ou duas com o controlador livre, como no Fedora com o
+# nouveau): os monitores das outras placas recebem a imagem da placa que desenha ("PRIME", RandR 1.4).
+# Só faz alguma coisa com mais de uma placa; sem monitores nas outras não muda nada.
+if command -v xrandr >/dev/null && [ "$(xrandr --listproviders 2>/dev/null | grep -c '^Provider ')" -gt 1 ]; then
+    provs=$(xrandr --listproviders 2>/dev/null | grep '^Provider ')
+    # quem desenha: a NVIDIA proprietária, se houver; senão a primeira
+    fonte=$(echo "$provs" | grep 'Source Output' | grep 'name:NVIDIA' | sed -n 's/^Provider \([0-9]*\):.*/\1/p' | head -1)
+    [ -n "$fonte" ] || fonte=0
+    for alvo in $(echo "$provs" | grep 'Sink Output' | sed -n 's/^Provider \([0-9]*\):.*/\1/p'); do
+        [ "$alvo" = "$fonte" ] && continue
+        xrandr --setprovideroutputsource "$alvo" "$fonte" 2>/dev/null && marca "monitores da outra placa ligados ($alvo <- $fonte)"
+    done
+    # os que ficaram ligados mas apagados: acendem à esquerda do principal (as Telas a seguir põem como guardado)
+    prim=$(xrandr --query | awk '/ connected primary/{print $1; exit}')
+    for o in $(xrandr --query | awk '/ connected/ && !/[0-9]+x[0-9]+\+/{print $1}'); do
+        xrandr --output "$o" --auto ${prim:+--left-of "$prim"} && marca "monitor $o aceso"
+    done
+fi
+# monitores "fantasma": saídas que dizem ter um monitor mas não mandam a ficha dele (EDID), como a DVI da
+# GT 710 com o nouveau. Ficavam com 1024x768 e o ambiente abria nesse ecrã — "uma janela pequena" num canto.
+# Só se apagam quando há pelo menos um monitor a sério (com EDID); nas máquinas virtuais não se mexe.
+# Para não fazer isto: DESLIGAR_FANTASMAS=0 no ~/.config/carinaeos/sessao.conf
+if command -v xrandr >/dev/null && [ -z "$VIRT" ] && [ "${DESLIGAR_FANTASMAS:-1}" = 1 ]; then
+    verb=$(xrandr --verbose 2>/dev/null)
+    ligados=$(echo "$verb" | awk '/^[^ \t]+ connected/{print $1}')
+    com_ficha=$(echo "$verb" | awk '/^[^ \t]+ (connected|disconnected)/{o=($2=="connected")?$1:""} /^[ \t]+EDID:/{if(o!="")print o; o=""}')
+    if [ -n "$com_ficha" ]; then
+        for o in $ligados; do
+            echo "$com_ficha" | grep -qx "$o" && continue
+            xrandr --output "$o" --off 2>/dev/null && marca "monitor fantasma $o desligado (sem EDID)"
+        done
+    fi
+fi
+# sem principal (ou o principal apagado): o maior monitor aceso passa a ser o principal — é nele que nascem a
+# barra de cima e a Dock. As Telas, a seguir, repõem o que o utilizador tiver escolhido.
+if command -v xrandr >/dev/null; then
+    q=$(xrandr --query 2>/dev/null)
+    if ! echo "$q" | grep -Eq ' connected primary [0-9]+x[0-9]+\+'; then
+        maior=$(echo "$q" | awk '/ connected/ { for (i = 3; i <= NF; i++) if ($i ~ /^[0-9]+x[0-9]+\+/) { split($i, g, /[x+]/); a = g[1] * g[2]; if (a > m) { m = a; n = $1 } break } } END { print n }')
+        [ -n "$maior" ] && xrandr --output "$maior" --primary && marca "principal: $maior (o maior)"
+    fi
+    # monitores a sério (com EDID) ligados mas apagados: acendem à direita do principal
+    if [ -n "${com_ficha:-}" ]; then
+        prim=$(xrandr --query | awk '/ connected primary/{print $1; exit}')
+        for o in $(xrandr --query | awk '/ connected/ && !/[0-9]+x[0-9]+\+/{print $1}'); do
+            echo "$com_ficha" | grep -qx "$o" || continue
+            xrandr --output "$o" --auto ${prim:+--right-of "$prim"} && marca "monitor $o aceso"
+        done
+    fi
+fi
+# repor a posição/resolução dos monitores guardada pela ferramenta Telas
+# corre em paralelo com o arranque da Gravidade (ler os monitores com a NVIDIA leva 2–5 s num disco
+# mecânico); se mudar alguma coisa, a Gravidade e a Aurora recebem o aviso do RandR e reajustam-se
+if command -v carinae-telas >/dev/null; then (carinae-telas --aplicar && marca "telas repostas") & fi
+
+# tema escuro, ícones e letra também para os apps GTK/Electron (Firefox, Claude, diálogos do portal)
+command -v carinae-aparencia-gtk >/dev/null && carinae-aparencia-gtk >/dev/null 2>&1 &
+
+# teclado e rato como escolhido nas Configurações (disposições, Num Lock, velocidade, touchpad)
+command -v carinae-entrada >/dev/null && carinae-entrada --aplicar >/dev/null 2>&1 &
+
+# o primeiro arranque: copia os atalhos para poderem ser mudados
+[ -f "$HOME/.config/carinaeos/atalhos.conf" ] || cp "$PARTILHA/atalhos.conf" "$HOME/.config/carinaeos/atalhos.conf"
+
+# --- 1. gestor de janelas (se cair, volta logo) -----------------------------------------
+(
+    falhas=0
+    while true; do
+        inicio=$(date +%s)
+        gravidade
+        codigo=$?
+        [ "$codigo" -eq 0 ] && break                       # saída pedida: acaba a sessão
+        echo "!! a Gravidade caiu (código $codigo)"
+        [ $(( $(date +%s) - inicio )) -lt 10 ] && falhas=$((falhas + 1)) || falhas=0
+        if [ "$falhas" -ge 5 ]; then
+            echo "!! a Gravidade cai sempre; a usar o kwin_x11 para não ficares sem janelas"
+            command -v kwin_x11 >/dev/null && kwin_x11 --replace
+            break
+        fi
+        sleep 1
+    done
+) &
+VIGIA_WM=$!
+sleep 0.4
+marca "Gravidade arrancada"
+
+# --- 2. compositor ----------------------------------------------------------------------
+if [ "$COMPOSITOR" = picom ] && command -v picom >/dev/null; then
+    if command -v carinaeos-modo-leve >/dev/null && carinaeos-modo-leve qual >/dev/null 2>&1; then
+        # o desenho certo para esta máquina (glx com placa; xrender sem 3D, nas máquinas virtuais, no modo leve)
+        marca "picom: $(carinaeos-modo-leve qual)"
+        carinaeos-modo-leve picom
+    else
+        CONF="$HOME/.config/carinaeos/picom.conf"
+        [ -f "$CONF" ] || CONF="$PARTILHA/picom.conf"
+        [ "$PICOM_BACKEND" = auto ] && PICOM_BACKEND=glx
+        picom --config "$CONF" --backend "$PICOM_BACKEND" &
+        PICOM=$!
+        marca "picom arrancado ($PICOM_BACKEND)"
+    fi
+fi
+# se o picom cair (ou não voltar depois de sair do modo leve), volta: sem ele a Dock e as barras ficam
+# com um fundo preto onde deviam ser transparentes. Só depois de faltar ~12 s seguidos, para não se
+# meter no meio de um reinício da Supernova; o COMPOSITOR=nenhum do sessao.conf manda.
+if [ "${COMPOSITOR_CONF:-picom}" = picom ] && command -v picom >/dev/null; then
+    (
+        faltas=0; vezes=0
+        while kill -0 $$ 2>/dev/null; do
+            sleep 4
+            if pgrep -u "$(id -u)" -x picom >/dev/null; then faltas=0; continue; fi
+            faltas=$((faltas + 1))
+            [ $faltas -lt 3 ] && continue
+            faltas=0; vezes=$((vezes + 1))
+            [ $vezes -gt 5 ] && { echo "!! o picom não fica de pé: desisti (veja ~/.cache/carinaeos/picom.log)"; break; }
+            if command -v carinaeos-modo-leve >/dev/null; then carinaeos-modo-leve picom
+            else
+                C="$HOME/.config/carinaeos/picom.conf"; [ -f "$C" ] || C="$PARTILHA/picom.conf"
+                picom --config "$C" --backend "${PICOM_BACKEND/auto/glx}" >>"$HOME/.cache/carinaeos/picom.log" 2>&1 &
+            fi
+            marca "picom tinha caído: arrancado outra vez"
+        done
+    ) &
+fi
+
+# --- 3. serviços de fundo ---------------------------------------------------------------
+# agente de autenticação (a janela "Autorizar" quando uma app precisa de root): o nosso, carinae-senha.
+# Se cair, volta. Só se ele não existir é que se usa o do KDE.
+if command -v carinae-senha >/dev/null; then
+    (
+        falhas=0
+        while [ $falhas -lt 5 ]; do
+            inicio=$(date +%s)
+            carinae-senha
+            [ $(( $(date +%s) - inicio )) -lt 10 ] && falhas=$((falhas + 1)) || falhas=0
+            sleep 1
+        done
+    ) &
+else
+    for agente in /usr/lib/*/libexec/polkit-kde-authentication-agent-1 /usr/lib/polkit-kde-authentication-agent-1 \
+                  /usr/libexec/polkit-kde-authentication-agent-1; do
+        [ -x "$agente" ] && { "$agente" & break; }
+    done
+fi
+# energia: ecrã, suspender, botão de ligar e "não apagar durante os vídeos" (no lugar do powerdevil)
+if command -v carinae-energia >/dev/null; then
+    ( while true; do carinae-energia; sleep 2; done ) &
+fi
+# bloquear o ecrã (loginctl lock-session, suspender, Super+L)
+command -v xss-lock >/dev/null && xss-lock --transfer-sleep-lock -- carinae-sessao bloquear-agora &
+
+# --- 4. shell (se cair, volta; "recarregar" também volta) -------------------------------
+(
+    export CARINAE_VIGIADO=1
+    falhas=0
+    while true; do
+        inicio=$(date +%s)
+        marca "Aurora a arrancar"
+        if [ "$DESENHO" = software ]; then QT_QUICK_BACKEND=software aurora; else aurora; fi
+        codigo=$?
+        [ "$codigo" -eq 0 ] && break
+        [ "$codigo" -eq 42 ] && { echo "-- Aurora recarregada"; continue; }
+        echo "!! a Aurora caiu (código $codigo)"
+        [ $(( $(date +%s) - inicio )) -lt 15 ] && falhas=$((falhas + 1)) || falhas=0
+        if [ "$falhas" -ge 3 ] && [ "$DESENHO" != software ]; then
+            echo "!! a passar a Aurora para desenho por software (a placa não está a aguentar o OpenGL)"
+            DESENHO=software
+            falhas=0
+        elif [ "$falhas" -ge 4 ]; then
+            echo "!! a Aurora não consegue arrancar; desisto (vê os erros acima). Ctrl+Alt+T abre um terminal."
+            break
+        fi
+        sleep 2
+    done
+) &
+
+# --- 5. quando a Dock já está no ecrã: os programas de arranque ---------------------------
+# (antes disto, o Chrome, o kdeconnect, o powerdevil... disputavam o processador com o shell)
+(
+    for i in $(seq 1 150); do
+        if xwininfo -root -tree 2>/dev/null | grep -q '"CarinaeOS Dock"'; then
+            marca "Dock no ecrã"
+            break
+        fi
+        sleep 0.2
+    done
+    sleep 1
+    marca "programas de arranque (~/.config/autostart, /etc/xdg/autostart)"
+    carinae-autostart
+    # sessão sem rastro: avisar logo (o aviso fica até ser fechado)
+    if [ "$(id -un)" = convidado ] && command -v notify-send >/dev/null; then
+        sleep 2
+        notify-send -a "CarinaeOS" -i preferences-system-privacy -t 0 "Sessão sem rastro" \
+            "Tudo o que fizer aqui fica só na memória e é <b>apagado ao sair</b>: arquivos, downloads, histórico e senhas. Para guardar alguma coisa, copie-a para um pen drive antes de terminar a sessão."
+    fi
+) &
+
+# a sessão dura enquanto o gestor de janelas durar
+wait "$VIGIA_WM"
+echo "== CarinaeOS: sessão a acabar $(date)"
+aurora --enviar sair 2>/dev/null
+[ -n "$PICOM" ] && kill "$PICOM" 2>/dev/null
+# primeiro os laços de "se cair, volta" (para não relançarem nada), depois o que eles tinham arrancado:
+# o kill só aos laços deixava o carinae-energia e a carinae-senha vivos depois de sair
+kill $(jobs -p) 2>/dev/null
+fim_dos_nossos "fim da sessão"
+exit 0

@@ -1,0 +1,3 @@
+#!/bin/sh
+# CarinaeOS — Calendário (a janela; a mesma agenda do relógio da barra)
+exec python3 /usr/local/share/carinaeos/calendario/calendario.py "$@"

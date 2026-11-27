@@ -1,0 +1,102 @@
+#!/usr/bin/python3
+# CarinaeOS — guarda uma cópia do papel de parede já no tamanho do ecrã.
+#
+#   carinae-papel-reduzido LARGURA ALTURA /caminho/do/papel.jpg [...]
+#
+# Os papéis de parede vêm muitas vezes em 5K/8K (15 MB). Abrir um desses a cada troca de área de
+# trabalho custa meio segundo de processador por ecrã — e isso via-se como "solavancos" na animação.
+# Este ajudante faz, uma vez, uma cópia que cobre LARGURAxALTURA (sem deformar) em
+#   ~/.cache/carinaeos/papeis-reduzidos/<código>.jpg
+# e anota-a em ~/.cache/carinaeos/papeis-reduzidos/indice.json  { "caminho|LxA": "cópia" }.
+# O papel de parede (Fundo.qml) e a troca de área (TrocaArea.qml) usam a cópia quando ela existe.
+# Se o original mudar (outra data), faz-se outra cópia. Escreve no ecrã o caminho de cada cópia.
+import hashlib
+import json
+import os
+import sys
+
+os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
+from PySide6.QtCore import QCoreApplication, QSize  # noqa: E402
+from PySide6.QtGui import QImage, QImageReader  # noqa: E402
+
+PASTA = os.path.join(os.path.expanduser('~'), '.cache/carinaeos/papeis-reduzidos')
+INDICE = os.path.join(PASTA, 'indice.json')
+
+
+def ler_indice():
+    try:
+        with open(INDICE, encoding='utf-8') as f:
+            d = json.load(f)
+        return d if isinstance(d, dict) else {}
+    except Exception:
+        return {}
+
+
+def gravar_indice(novos):
+    # relê antes de gravar (outro pedido pode ter acabado entretanto) e grava de uma vez
+    d = ler_indice()
+    d.update(novos)
+    # tira o que já não existe
+    d = {k: v for k, v in d.items() if os.path.isfile(v)}
+    tmp = INDICE + '.%d' % os.getpid()
+    with open(tmp, 'w', encoding='utf-8') as f:
+        json.dump(d, f, ensure_ascii=False, indent=0)
+    os.replace(tmp, INDICE)
+
+
+def reduzir(caminho, w, h):
+    if caminho.startswith('file://'):
+        caminho = caminho[7:]
+    if not os.path.isfile(caminho):
+        return None
+    st = os.stat(caminho)
+    codigo = hashlib.sha1(('%s|%d|%d|%dx%d' % (caminho, st.st_mtime_ns, st.st_size, w, h)).encode()).hexdigest()[:20]
+    destino = os.path.join(PASTA, codigo + '.jpg')
+    if os.path.isfile(destino):
+        return destino
+    leitor = QImageReader(caminho)
+    leitor.setAutoTransform(True)
+    tam = leitor.size()
+    if tam.isValid() and tam.width() > 0 and tam.height() > 0:
+        # cobrir o ecrã: a escala do lado que fica mais justo (como o PreserveAspectCrop)
+        f = max(w / tam.width(), h / tam.height())
+        if f < 1:
+            leitor.setScaledSize(QSize(max(1, round(tam.width() * f)), max(1, round(tam.height() * f))))
+    img = leitor.read()
+    if img.isNull():
+        return None
+    if img.hasAlphaChannel():
+        img = img.convertToFormat(QImage.Format_RGB32)
+    tmp = destino + '.%d.jpg' % os.getpid()
+    if not img.save(tmp, 'JPG', 92):
+        return None
+    os.replace(tmp, destino)
+    return destino
+
+
+def main():
+    a = sys.argv[1:]
+    if len(a) < 3:
+        print(__doc__ if __doc__ else 'uso: carinae-papel-reduzido LARGURA ALTURA PAPEL...')
+        return 2
+    try:
+        w, h = int(float(a[0])), int(float(a[1]))
+    except ValueError:
+        print('largura e altura têm de ser números')
+        return 2
+    _app = QCoreApplication([])  # noqa: F841  (os leitores de imagens são plugins do Qt)
+    os.makedirs(PASTA, exist_ok=True)
+    novos = {}
+    for p in a[2:]:
+        r = reduzir(p, w, h)
+        if r:
+            orig = p[7:] if p.startswith('file://') else p
+            novos['%s|%dx%d' % (orig, w, h)] = r
+            print(r)
+    if novos:
+        gravar_indice(novos)
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())

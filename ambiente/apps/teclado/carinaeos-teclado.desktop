@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Teclado no ecrã
+GenericName=Teclado virtual
+Comment=Escrever com o rato ou com o toque (acessibilidade)
+Exec=carinaeos-teclado
+Icon=preferences-desktop-accessibility
+Categories=Utility;Accessibility;
+Keywords=teclado;virtual;ecrã;acessibilidade;tocar;
+StartupNotify=false

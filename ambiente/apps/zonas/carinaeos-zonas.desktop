@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Zonas
+GenericName=Organizar janelas
+Comment=Desenhe os lugares do ecrã onde as janelas encaixam (arrastar com Shift)
+Exec=carinaeos-zonas
+Icon=view-grid
+Categories=Utility;Settings;DesktopSettings;
+Keywords=janelas;layout;grelha;organizar;encaixar;fancyzones;zonas;
+OnlyShowIn=CarinaeOS;
+StartupNotify=true
+StartupWMClass=carinaeos-zonas

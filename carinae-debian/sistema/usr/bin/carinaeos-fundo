@@ -1,0 +1,20 @@
+#!/bin/sh
+# CarinaeOS - mudar o papel de parede em qualquer ambiente (Plasma, GNOME, XFCE)
+if [ "$1" = "--proximo" ]; then
+  # o seguinte dos papeis de parede do CarinaeOS
+  E="${XDG_STATE_HOME:-$HOME/.local/state}/carinaeos-fundo"
+  L=$(ls -d /usr/share/wallpapers/CarinaeOS-* 2>/dev/null)
+  A=$(cat "$E" 2>/dev/null)
+  N=$(printf '%s\n' "$L" | awk -v a="$A" 'f{print;exit} $0==a{f=1}')
+  [ -n "$N" ] || N=$(printf '%s\n' "$L" | head -1)
+  mkdir -p "$(dirname "$E")"; echo "$N" > "$E"
+  set -- "$N"
+fi
+F="$1"; [ -d "$F" ] && F=$(ls -S "$F"/contents/images/* 2>/dev/null | head -1)
+[ -f "$F" ] || { echo "uso: carinaeos-fundo IMAGEM" >&2; exit 1; }
+case "$XDG_CURRENT_DESKTOP" in
+  *GNOME*) gsettings set org.gnome.desktop.background picture-uri "file://$F"
+           gsettings set org.gnome.desktop.background picture-uri-dark "file://$F" ;;
+  *XFCE*)  for p in $(xfconf-query -c xfce4-desktop -l | grep -E 'last-image$'); do xfconf-query -c xfce4-desktop -p "$p" -s "$F"; done ;;
+  *)       plasma-apply-wallpaperimage "${1}" >/dev/null ;;
+esac

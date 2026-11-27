@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Destrancar
+Comment=Abrir uma pasta ou arquivo trancado com senha
+Exec=carinaeos-cadeado abrir %F
+Icon=object-unlocked
+MimeType=application/x-carinaeos-pasta-trancada;application/x-carinaeos-trancado;application/x-carinaeos-bloqueado;
+NoDisplay=true

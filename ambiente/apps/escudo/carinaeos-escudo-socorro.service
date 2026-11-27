@@ -1,0 +1,6 @@
+[Unit]
+Description=CarinaeOS Escudo — devolver o DNS normal se o Escudo falhar
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 /usr/lib/carinaeos/escudo-dns --socorro

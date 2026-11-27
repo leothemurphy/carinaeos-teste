@@ -1,0 +1,452 @@
+#!/bin/sh
+# CarinaeOS - ultimos acertos dentro da imagem (corre no chroot do live-build)
+set -e
+
+# ---- identidade do sistema ----------------------------------------------------
+# o /usr/lib/os-release e do pacote base-files: desviado para nao voltar a ser
+# "Debian" numa atualizacao
+dpkg-divert --quiet --local --rename --add /usr/lib/os-release
+cat > /usr/lib/os-release <<'EOT'
+PRETTY_NAME="CarinaeOS 1.0"
+NAME="CarinaeOS"
+VERSION_ID="1.0"
+VERSION="1.0"
+VERSION_CODENAME=trixie
+ID=carinaeos
+ID_LIKE=debian
+LOGO=carinaeos
+HOME_URL="https://github.com/leothemurphy/carinaeos"
+SUPPORT_URL="https://github.com/leothemurphy/carinaeos/issues"
+BUG_REPORT_URL="https://github.com/leothemurphy/carinaeos/issues"
+EOT
+ln -sf ../usr/lib/os-release /etc/os-release
+# a copia em /etc tambem fica desviada (atualizacoes do base-files nao a trocam)
+cat > /etc/lsb-release <<'EOT'
+DISTRIB_ID=CarinaeOS
+DISTRIB_RELEASE=1.0
+DISTRIB_CODENAME=eta
+DISTRIB_DESCRIPTION="CarinaeOS 1.0"
+EOT
+
+# ---- nenhum logotipo do Debian: o "Sobre este sistema" (KDE), o GNOME, o XFCE ----
+# o desktop-base (do Debian) traz o seu /etc/xdg/kcm-about-distrorc (logo Debian, "versao 13"):
+# desviado, para que nem as atualizacoes o tragam de volta.
+dpkg-divert --quiet --local --rename --divert /etc/xdg/kcm-about-distrorc.debian --add /etc/xdg/kcm-about-distrorc
+cat > /etc/xdg/kcm-about-distrorc <<'EOT'
+[General]
+LogoPath=/usr/share/carinaeos/marca/logo-256.png
+Website=https://github.com/leothemurphy/carinaeos
+Version=1.0
+Variant=Edição Plasma
+EOT
+# logotipos do desktop-base e emblemas "debian": desviados e trocados pelos do CarinaeOS
+M=/usr/share/carinaeos/marca
+for f in /usr/share/desktop-base/debian-logos/*; do
+  [ -e "$f" ] || continue
+  n=$(basename "$f")
+  dpkg-divert --quiet --local --rename --divert "$f.debian" --add "$f"
+  [ -e "$M/$n" ] && ln -sf "$M/$n" "$f" || ln -sf "$M/logo-256.png" "$f"
+done
+for f in $(find /usr/share/icons /usr/share/pixmaps -iname '*debian*' \( -name '*.png' -o -name '*.svg' -o -name '*.xpm' \) 2>/dev/null); do
+  case "$f" in *.debian) continue ;; esac
+  dpkg-divert --quiet --local --rename --divert "$f.debian" --add "$f" || continue
+  case "$f" in
+    *.svg) ln -sf "$M/logo.svg" "$f" ;;
+    *) ln -sf "$M/logo-128.png" "$f" ;;
+  esac
+done
+# alternativas do desktop-base (logotipos do fornecedor e fundo do GRUB) apontam para o CarinaeOS
+update-alternatives --install /usr/share/images/vendor-logos vendor-logos $M 1000 || true
+update-alternatives --set vendor-logos $M || true
+for n in 64 128 256; do
+  update-alternatives --install /usr/share/icons/hicolor/${n}x${n}/emblems/emblem-vendor.png emblem-vendor-$n $M/logo-$n.png 1000 2>/dev/null || true
+done
+update-alternatives --install /usr/share/icons/hicolor/scalable/emblems/emblem-vendor.svg emblem-vendor-scalable $M/logo.svg 1000 2>/dev/null || true
+update-alternatives --install /usr/share/images/desktop-base/desktop-grub.png desktop-grub /usr/share/carinaeos/grub.png 1000 2>/dev/null || true
+update-alternatives --set desktop-grub /usr/share/carinaeos/grub.png 2>/dev/null || true
+
+echo 'CarinaeOS 1.0 \n \l' > /etc/issue
+echo 'CarinaeOS 1.0' > /etc/issue.net
+
+# ---- sem o "Centro de boas-vindas" do KDE (mascote Konqi) -------------------
+apt-get purge -y plasma-welcome || true
+
+# ---- lancador em ecra inteiro ("Application Dashboard"): o Debian traz o codigo
+# no applet kicker, mas nao a entrada org.kde.plasma.kickerdash ------------------
+K=/usr/share/plasma/plasmoids/org.kde.plasma.kickerdash
+if [ ! -e $K/metadata.json ]; then
+  mkdir -p $K
+  cat > $K/metadata.json <<'EOT'
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Authors": [ { "Name": "Eike Hein" } ],
+        "Category": "Application Launchers",
+        "Description": "Aplicações em ecrã inteiro",
+        "Icon": "carinaeos-estrela",
+        "Id": "org.kde.plasma.kickerdash",
+        "License": "GPL-2.0+",
+        "Name": "Aplicações"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0",
+    "X-Plasma-Provides": [ "org.kde.plasma.launchermenu" ],
+    "X-Plasma-RootPath": "org.kde.plasma.kicker"
+}
+EOT
+fi
+
+# ---- tema de icones "CarinaeOS": igual ao Breeze escuro, mas com a estrela no
+# lugar dos logotipos do KDE e do Debian (menus, "Sobre", instalador...) --------
+I=/usr/share/icons/CarinaeOS
+mkdir -p $I/scalable/apps $I/scalable/places
+cat > $I/index.theme <<'EOT'
+[Icon Theme]
+Name=CarinaeOS
+Comment=Breeze escuro com os logotipos do CarinaeOS
+Inherits=breeze-dark,breeze,hicolor
+Directories=scalable/apps,scalable/places
+
+[scalable/apps]
+Size=48
+MinSize=8
+MaxSize=512
+Type=Scalable
+Context=Applications
+
+[scalable/places]
+Size=48
+MinSize=8
+MaxSize=512
+Type=Scalable
+Context=Places
+EOT
+E=/usr/share/icons/hicolor/scalable/apps/carinaeos.svg
+S=/usr/share/icons/hicolor/scalable/apps/carinaeos-estrela.svg
+for n in start-here start-here-kde start-here-kde-plasma start-here-kde-symbolic start-here-symbolic \
+         start-here-debian distributor-logo distributor-logo-debian debian-logo emblem-debian emblem-vendor debian-swirl \
+         kde plasma kde-symbolic plasma-symbolic; do
+  ln -sf $S $I/scalable/places/$n.svg
+done
+for n in distributor-logo distributor-logo-debian debian-logo install-debian kde plasma \
+         org.kde.plasma.kickerdash org.kde.plasma.kickoff org.kde.plasma.kicker; do
+  ln -sf $E $I/scalable/apps/$n.svg
+done
+# visual "Vidro": os icones coloridos (WhiteSur) por baixo dos do CarinaeOS
+if [ -d /usr/share/icons/WhiteSur-dark ]; then
+  sed -i 's/^Inherits=.*/Inherits=WhiteSur-dark,breeze-dark,breeze,hicolor/; s/^Comment=.*/Comment=Icones coloridos com os logotipos do CarinaeOS/' $I/index.theme
+fi
+# Arquivos (Dolphin, Nautilus, Thunar): icone proprio
+A=/usr/share/icons/hicolor/scalable/apps/carinaeos-arquivos.svg
+for n in system-file-manager file-manager org.kde.dolphin dolphin nautilus org.gnome.Nautilus thunar org.xfce.thunar; do
+  ln -sf $A $I/scalable/apps/$n.svg
+done
+sed -i 's/^Icon=.*/Icon=carinaeos-arquivos/' /usr/local/share/applications/org.kde.dolphin.desktop 2>/dev/null || true
+gtk-update-icon-cache -qtf $I || true
+for t in WhiteSur WhiteSur-dark WhiteSur-light; do
+  [ -d /usr/share/icons/$t ] && gtk-update-icon-cache -qtf /usr/share/icons/$t || true
+done
+
+# ---- icones, letras ---------------------------------------------------------------
+gtk-update-icon-cache -qtf /usr/share/icons/hicolor || true
+update-mime-database /usr/share/mime || true
+fc-cache -f >/dev/null 2>&1 || true
+
+# ---- explorador de arquivos: "Arquivos" (o programa continua a ser o Dolphin) ----
+mkdir -p /usr/local/share/applications
+
+# Mapas (Marble) e Calendario (Merkuro): nomes simples, em portugues
+renomear() {   # renomear <arquivo.desktop> <Nome> <Descricao>
+    [ -f "/usr/share/applications/$1" ] || return 0
+    # so muda o nome da secao principal (as acoes, como "Nova janela", ficam com os seus nomes)
+    awk -v n="$2" -v g="$3" '
+      /^\[/ { principal = ($0 == "[Desktop Entry]") }
+      principal && /^(Name|GenericName)(\[[^]]*\])?=/ { next }
+      { print }
+      $0 == "[Desktop Entry]" { print "Name=" n; print "GenericName=" g }
+    ' "/usr/share/applications/$1" > "/usr/local/share/applications/$1"
+}
+renomear org.kde.marble.desktop "Mapas" "Mapas e globo terrestre"
+renomear org.kde.merkuro.calendar.desktop "Calendário" "Agenda, com a conta Google"
+renomear org.kde.merkuro.contact.desktop "Contactos" "Os seus contactos"
+# nenhum nome "KDE"/"K…" no menu: cada aplicativo pelo que faz
+renomear org.kde.konsole.desktop "Terminal" "Linha de comandos"
+renomear org.kde.ark.desktop "Compactador" "Comprimir e extrair arquivos"
+renomear org.kde.gwenview.desktop "Fotos" "Ver imagens e fotografias"
+renomear org.kde.kate.desktop "Editor de texto" "Editar texto e código"
+renomear org.kde.kcalc.desktop "Calculadora" "Contas simples e científicas"
+renomear org.kde.kdeconnect.app.desktop "Telemóvel" "Ligar o telemóvel ao computador"
+renomear org.kde.kinfocenter.desktop "Sobre este computador" "Processador, memória e sistema"
+renomear org.kde.okular.desktop "Documentos" "Ler PDF e documentos"
+renomear org.kde.partitionmanager.desktop "Discos e partições" "Formatar e dividir discos"
+renomear org.kde.skanlite.desktop "Digitalizar" "Scanner"
+renomear org.kde.spectacle.desktop "Captura de ecrã" "Fotografar ou gravar o ecrã"
+renomear org.kde.plasma.emojier.desktop "Emojis" "Escolher emojis"
+renomear org.kde.plasma-systemmonitor.desktop "Monitor do sistema" "Processos, CPU e memória"
+
+renomear firefox-esr.desktop "Firefox" "Navegador"
+renomear vlc.desktop "VLC" "Vídeos e música"
+# e fora do menu o que só confunde (continuam instalados)
+for f in systemsettings.desktop kdesystemsettings.desktop konqbrowser.desktop kvantummanager.desktop org.kde.drkonqi.coredump.gui.desktop \
+         org.kde.kdeconnect-settings.desktop org.kde.kdeconnect.nonplasma.desktop org.kde.kdeconnect.sms.desktop \
+         org.kde.kfind.desktop org.kde.khelpcenter.desktop org.kde.kmenuedit.desktop org.kde.kwalletmanager.desktop \
+         org.kde.kwrite.desktop vim.desktop; do
+  [ -f /usr/share/applications/$f ] || continue
+  grep -v '^NoDisplay=' /usr/share/applications/$f | sed '0,/^\[Desktop Entry\]$/s//[Desktop Entry]\nNoDisplay=true/' > /usr/local/share/applications/$f
+done
+
+
+# ---- senhas simples: um PIN de 4 a 6 numeros basta para entrar no sistema -------
+sed -i -E 's/(pam_unix\.so) obscure /\1 minlen=4 /' /etc/pam.d/common-password
+python3 - <<'EOT'
+import re
+p = '/etc/calamares/modules/users.conf'
+s = open(p).read()
+s = re.sub(r'passwordRequirements:.*?(?=\n\S|\Z)', """passwordRequirements:
+    nonempty: true
+    minLength: 4
+    maxLength: -1
+allowWeakPasswords: true
+allowWeakPasswordsDefault: true""", s, flags=re.S)
+if '    - sambashare' not in s:
+    s = s.replace('    - bluetooth\n', '    - bluetooth\n    - sambashare\n', 1)
+if 'hostname:' not in s:
+    s += '\nhostname:\n    location: EtcFile\n    writeHostsFile: true\n    template: "${first}-carinaeos"\n'
+open(p, 'w').write(s)
+EOT
+
+# ---- instalador --------------------------------------------------------------------
+sed -i 's/^branding: .*/branding: carinaeos/' /etc/calamares/settings.conf
+for f in /usr/share/applications/calamares-install-debian.desktop /etc/xdg/autostart/calamares-desktop-icon.desktop; do
+  [ -f "$f" ] || continue
+  sed -i -E 's/^Name=.*/Name=Instalar o CarinaeOS/; s/^Icon=.*/Icon=carinaeos/; /^Name\[/d' "$f"
+done
+
+# ---- loja Orbita: Flathub ja configurado, com o catalogo (nomes e icones) ----
+flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo || true
+flatpak update --appstream flathub || true
+
+# ---- Ceu vivo: servico do utilizador (desligado ate ser ligado no Supernova) ---
+chmod 755 /usr/bin/carinaeos-* || true
+
+# KRunner fica no Alt+F2 (o Ctrl+Espaco e do Comando do CarinaeOS) (o kglobalaccel le os atalhos
+# padrao do ficheiro .desktop em /usr/share/kglobalaccel)
+for K in /usr/share/kglobalaccel/org.kde.krunner.desktop /usr/share/applications/org.kde.krunner.desktop; do
+    [ -f "$K" ] || continue
+    if grep -q '^X-KDE-Shortcuts=' "$K"; then
+        # so o primeiro (a acao principal); "RunClipboard" mantem Alt+Shift+F2
+        sed -i '0,/^X-KDE-Shortcuts=.*/s//X-KDE-Shortcuts=Alt+F2,Search/' "$K"
+    else
+        sed -i '0,/^\[Desktop Entry\]/s//[Desktop Entry]\nX-KDE-Shortcuts=Alt+F2,Search/' "$K"
+    fi
+done
+
+# ---- loja do KDE (Discover) fora dos menus: o CarinaeOS tem a Orbita -----------
+for f in org.kde.discover.desktop org.kde.discover.urlhandler.desktop; do
+  [ -f /usr/share/applications/$f ] || continue
+  grep -v '^NoDisplay=' /usr/share/applications/$f | sed '0,/^\[Desktop Entry\]$/s//[Desktop Entry]\nNoDisplay=true/' > /usr/local/share/applications/$f
+done
+
+# ---- sessao sem rastro (convidado): criada no primeiro arranque do sistema instalado ----
+cat > /etc/systemd/system/carinaeos-convidado.service <<'EOT'
+[Unit]
+Description=CarinaeOS - conta de convidado (sessao sem rastro)
+ConditionKernelCommandLine=!boot=live
+ConditionPathExists=!/etc/carinaeos/convidado-criado
+After=local-fs.target
+[Service]
+Type=oneshot
+ExecStart=/bin/sh -c '/usr/lib/carinaeos/convidado ligar && mkdir -p /etc/carinaeos && touch /etc/carinaeos/convidado-criado'
+[Install]
+WantedBy=multi-user.target
+EOT
+systemctl enable carinaeos-convidado.service || true
+# SSH instalado mas desligado: liga-se em Central › Acesso remoto (SSH)
+systemctl disable ssh.service ssh.socket 2>/dev/null || true
+# sem chaves de servidor na imagem: cada computador gera as suas ao ligar o SSH
+rm -f /etc/ssh/ssh_host_*
+systemctl --global enable carinaeos-calendarios.timer 2>/dev/null || true
+# a pasta pessoal do convidado vive na memoria (montada ao entrar, apagada ao sair) e entra sem senha
+for P in /etc/pam.d/sddm /etc/pam.d/gdm-password /etc/pam.d/lightdm; do
+  [ -f "$P" ] || continue
+  grep -q carinaeos/convidado "$P" && continue
+  sed -i '0,/^auth/s//auth    sufficient pam_succeed_if.so user = convidado quiet\nauth/' "$P"
+  if grep -qE '^(session|@include common-session)' "$P"; then
+    sed -i '0,/^\(session\|@include common-session\)/s//session optional pam_exec.so quiet \/usr\/lib\/carinaeos\/convidado pam\n&/' "$P"
+  else
+    printf 'session optional pam_exec.so quiet /usr/lib/carinaeos/convidado pam\n' >> "$P"
+  fi
+done
+chmod 755 /usr/lib/carinaeos/convidado /usr/lib/carinaeos/agente-senha 2>/dev/null || true
+
+# ---- agente de permissoes do CarinaeOS (janela de senha com a marca), no Plasma ---------
+if [ -f /usr/lib/systemd/user/plasma-polkit-agent.service ]; then
+  mkdir -p /usr/lib/systemd/user/plasma-polkit-agent.service.d
+  cat > /usr/lib/systemd/user/plasma-polkit-agent.service.d/carinaeos.conf <<'EOT'
+[Service]
+Type=simple
+ExecStart=
+ExecStart=/usr/lib/carinaeos/agente-senha
+EOT
+fi
+
+# ---- rede: pastas partilhadas do Windows/NAS e nomes .local ------------------------------
+if [ -f /etc/samba/smb.conf ]; then
+  grep -q 'client min protocol' /etc/samba/smb.conf || sed -i '/^\[global\]/a \   client min protocol = NT1\n   client max protocol = SMB3\n   name resolve order = bcast host lmhosts wins' /etc/samba/smb.conf
+fi
+systemctl enable avahi-daemon.service 2>/dev/null || true
+# o servidor SMB do kernel (ksmbd) vem como dependencia mas nao esta configurado: nao arrancar
+systemctl mask ksmbd.service 2>/dev/null || true
+
+# ---- ecra de arranque (Plymouth) ------------------------------------------------
+plymouth-set-default-theme carinaeos
+update-initramfs -u -k all
+
+# ---- menu de arranque do sistema instalado ----------------------------------------
+# (o update-grub so corre depois da instalacao; aqui fica a configuracao pronta)
+true
+
+# ---- nomes nas janelas: "Meus documentos" (gestor de arquivos) e "Terminal", e a barra lateral
+# como a do Explorador do Windows ("Acesso rapido", "Este computador", "Rede"). Muda-se a traducao.
+python3 - <<'EOT'
+import gettext, glob, os, struct
+TROCAS = {
+    'dolphin': {'Dolphin': 'Meus documentos'},
+    'konsole': {'Konsole': 'Terminal'},
+    'kio6': {'Places': 'Acesso rápido', 'Devices': 'Este computador', 'Removable Devices': 'Dispositivos removíveis',
+             'Remote': 'Rede'},
+}
+def escrever(caminho, cat):
+    chaves = sorted(cat.keys(), key=lambda k: k.encode('utf-8'))
+    ids = b''; strs = b''; offs = []
+    for k in chaves:
+        kb, vb = k.encode('utf-8'), cat[k].encode('utf-8')
+        offs.append((len(ids), len(kb), len(strs), len(vb)))
+        ids += kb + b'\0'; strs += vb + b'\0'
+    n = len(chaves); ki = 7 * 4; vi = ki + n * 8; ks = vi + n * 8; vs = ks + len(ids)
+    tab_k = b''.join(struct.pack('<II', l, ks + o) for o, l, _, _ in offs)
+    tab_v = b''.join(struct.pack('<II', l, vs + o) for _, _, o, l in offs)
+    with open(caminho, 'wb') as f:
+        f.write(struct.pack('<IIIIIII', 0x950412de, 0, n, ki, vi, 0, 0) + tab_k + tab_v + ids + strs)
+for lingua in ('pt_BR', 'pt'):
+    for dominio, trocas in TROCAS.items():
+        mo = '/usr/share/locale/%s/LC_MESSAGES/%s.mo' % (lingua, dominio)
+        if not os.path.exists(mo):
+            continue
+        with open(mo, 'rb') as f:
+            t = gettext.GNUTranslations(f)
+        cat = {}
+        for k, v in t._catalog.items():
+            if isinstance(k, tuple):      # plurais: "msgid\0msgid_plural" -> "f0\0f1"
+                continue
+            cat[k] = v
+        # os plurais, juntados como no formato .mo
+        plur = {}
+        for k, v in t._catalog.items():
+            if isinstance(k, tuple):
+                plur.setdefault(k[0], {})[k[1]] = v
+        info = t._info
+        for (mid, formas) in plur.items():
+            pass
+        mudou = 0
+        for k in list(cat):
+            base = k.split('\x04')[-1]
+            if base in trocas and k != '':
+                cat[k] = trocas[base]; mudou += 1
+        for base, novo in trocas.items():
+            for ctx in ('', '@title\x04', '@item\x04'):
+                if ctx + base not in cat:
+                    cat[ctx + base] = novo
+        # reescrever so as entradas simples e os plurais originais: usamos o .mo original para os plurais
+        print('traducao', lingua, dominio, mudou)
+        orig = open(mo, 'rb').read()
+        # ler as entradas cruas (com plurais) do original
+        mag, rev, n, ko, vo = struct.unpack('<IIIII', orig[:20])
+        crus = {}
+        for i in range(n):
+            kl, kp = struct.unpack('<II', orig[ko + 8 * i: ko + 8 * i + 8])
+            vl, vp = struct.unpack('<II', orig[vo + 8 * i: vo + 8 * i + 8])
+            crus[orig[kp:kp + kl].decode('utf-8')] = orig[vp:vp + vl].decode('utf-8')
+        for k, v in list(crus.items()):
+            base = k.split('\x04')[-1]
+            if '\0' not in k and base in trocas:
+                crus[k] = trocas[base]
+        for base, novo in trocas.items():
+            for ctx in ('', '@title\x04', '@item\x04'):
+                crus.setdefault(ctx + base, novo)
+        escrever(mo, crus)
+EOT
+
+# ---- partilha de pastas (Samba): pronta, mas desligada ate a pessoa ativar em Configuracoes > Partilha
+getent group sambashare >/dev/null || groupadd -r sambashare
+mkdir -p /var/lib/samba/usershares
+chgrp sambashare /var/lib/samba/usershares && chmod 1770 /var/lib/samba/usershares
+if ! grep -q 'usershare allow guests' /etc/samba/smb.conf; then
+  sed -i 's/^\[global\]$/[global]\n   usershare path = \/var\/lib\/samba\/usershares\n   usershare max shares = 100\n   usershare allow guests = yes\n   usershare owner only = no\n   map to guest = bad user/' /etc/samba/smb.conf
+fi
+systemctl disable smbd.service nmbd.service samba-ad-dc.service 2>/dev/null || true
+
+# ---- musica: o MPD corre por utilizador (o aplicativo Musica configura-o); o servico do sistema fica desligado
+systemctl disable mpd.service mpd.socket 2>/dev/null || true
+systemctl --global disable mpd.service mpd.socket 2>/dev/null || true
+
+# marca do fim da construcao: o Launchpad mostra como "Instalados recentemente" o que for mais novo do que isto
+mkdir -p /usr/lib/carinaeos && touch /usr/lib/carinaeos/.base
+
+# navegadores do Flathub: podem criar "apps" de páginas (PWA) com ícone no Launchpad
+# (sem isto o Chrome diz que "This Flatpak does not have write access to ~/.local/share/applications")
+if command -v flatpak >/dev/null; then
+  for app in com.google.Chrome com.google.ChromeDev org.chromium.Chromium com.brave.Browser com.microsoft.Edge \
+             io.github.ungoogled_software.ungoogled_chromium com.vivaldi.Vivaldi com.opera.Opera; do
+    flatpak override --system "$app" --filesystem=~/.local/share/applications:create --filesystem=~/.local/share/icons:create || true
+  done
+fi
+
+
+# ---- o ambiente do CarinaeOS (Gravidade + Aurora) ------------------------------------------
+# o terminal do sistema (Ctrl+Alt+T, "abrir no terminal") é o Carinae Terminal
+update-alternatives --install /usr/bin/x-terminal-emulator x-terminal-emulator /usr/local/bin/carinae-terminal 60 || true
+update-alternatives --set x-terminal-emulator /usr/local/bin/carinae-terminal || true
+# pré-aquecer a sessão enquanto a tela de entrada espera; partilhas de rede depois de entrar
+systemctl enable carinae-preaquecer.service 2>/dev/null || true
+systemctl enable carinae-adiar.timer 2>/dev/null || true
+# como no sistema de referência: firewall ligado no 1.º arranque, afinação de disco mecânico, apps pré-aquecidos
+systemctl enable ufw.service carinaeos-firewall.service carinaeos-disco.service carinaeos-montar-rede.timer 2>/dev/null || true
+systemctl --global enable carinaeos-aquecer.timer carinaeos-atualizacoes.timer 2>/dev/null || true
+# cada coisa abre no app Carinae certo
+python3 - <<'EOT'
+import configparser
+p = '/etc/xdg/mimeapps.list'
+c = configparser.ConfigParser(interpolation=None, delimiters=('=',))
+c.optionxform = str
+c.read(p)
+if not c.has_section('Default Applications'):
+    c.add_section('Default Applications')
+d = c['Default Applications']
+for m in ('image/jpeg image/png image/gif image/webp image/bmp image/svg+xml image/tiff image/avif image/heif image/x-icon').split():
+    d[m] = 'carinaeos-fotos.desktop'
+d['application/pdf'] = 'carinaeos-pdf.desktop'
+for m in ('application/zip application/vnd.rar application/x-rar application/x-7z-compressed application/x-tar '
+          'application/x-compressed-tar application/x-xz-compressed-tar application/x-bzip-compressed-tar '
+          'application/x-zstd-compressed-tar application/gzip').split():
+    d[m] = 'carinaeos-compactador.desktop'
+for m in 'text/plain text/markdown text/x-log text/csv application/json'.split():
+    d[m] = 'carinaeos-notas.desktop'
+d['inode/directory'] = 'carinaeos-arquivos.desktop'
+with open(p, 'w') as f:
+    c.write(f, space_around_delimiters=False)
+EOT
+# todos os apps do CarinaeOS com o nome "Carinae …"
+python3 /usr/src/carinaeos-ambiente/ferramentas/nomes-carinae.py /usr/share/applications /usr/local/share/applications || true
+update-desktop-database -q /usr/share/applications /usr/local/share/applications 2>/dev/null || true
+gtk-update-icon-cache -qtf /usr/local/share/icons/hicolor 2>/dev/null || true
+# o Calamares deixa a sessão do CarinaeOS como a predefinida no sistema instalado
+mkdir -p /etc/calamares/modules
+cat > /etc/calamares/modules/displaymanager.conf <<'EOT'
+displaymanagers:
+  - sddm
+defaultDesktopEnvironment:
+    executable: "startcarinae"
+    desktopFile: "carinae"
+basicSetup: false
+sysconfigSetup: false
+EOT

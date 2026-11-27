@@ -1,0 +1,195 @@
+#!/bin/sh
+# CarinaeOS - ao entrar: ajustes do visual do CarinaeOS (Dock sempre visivel, janelas param nela,
+# etiquetas, navegadores com os botoes do Mac).
+FEITO="${XDG_CONFIG_HOME:-$HOME/.config}/carinaeos/inicio-$(echo "$XDG_CURRENT_DESKTOP" | tr 'A-Z:' 'a-z_')"
+FUNDO=/usr/share/backgrounds/carinaeos/eta-carinae.jpg
+# a Dock fica sempre visivel, a menos que a pessoa tenha escolhido outra coisa no Supernova
+SEMPRE=true
+grep -qE '"visivel": "(janelas|esconder)"' "${XDG_CONFIG_HOME:-$HOME/.config}/carinaeos/supernova.json" 2>/dev/null && SEMPRE=false
+# sessao de teste: sem bloqueio automatico do ecra (a pessoa ainda nao escolheu uma senha)
+if [ -d /run/live ]; then   # sessão de experimentar: nunca bloquear o ecrã (não há senha para o utilizador)
+    kwriteconfig6 --file kscreenlockerrc --group Daemon --key Autolock false 2>/dev/null
+    kwriteconfig6 --file kscreenlockerrc --group Daemon --key LockOnResume false 2>/dev/null
+    kwriteconfig6 --file powerdevilrc --group AC --group Display --key LockBeforeTurnOff false 2>/dev/null
+    (sleep 20; qdbus6 org.freedesktop.ScreenSaver /ScreenSaver org.kde.screensaver.configure) >/dev/null 2>&1 &
+fi
+# sessao de teste: o atalho "Instalar o CarinaeOS" vai para a Area de trabalho em portugues
+if [ -d /run/live ] && [ -d "$HOME/Desktop" ]; then
+  AT=$(xdg-user-dir DESKTOP 2>/dev/null)
+  if [ -n "$AT" ] && [ "$AT" != "$HOME/Desktop" ]; then
+    mkdir -p "$AT"
+    cp -pn "$HOME"/Desktop/*.desktop "$AT"/ 2>/dev/null
+  fi
+fi
+# Plasma: a Dock como no Mac. O painel da Dock fica no modo "as janelas passam por baixo" (3) e
+# muda de altura sozinho (so o vidro em repouso, mais alto com o rato por cima); um painel-espacador
+# invisivel reserva a altura do vidro, e as janelas maximizadas param na borda de cima da Dock.
+# Esconder automaticamente (1), escolhido em Configuracoes > Dock, fica como esta.
+# O modo so se guarda no plasmashellrc, com o numero do painel da Dock, e o Plasma tem de estar parado.
+case "$XDG_CURRENT_DESKTOP" in *KDE*)
+  [ "$SEMPRE" = true ] && (
+    RC="${XDG_CONFIG_HOME:-$HOME/.config}"
+    for i in $(seq 1 30); do
+      ID=$(awk '/^\[Containments\]\[[0-9]+\]\[Applets\]\[[0-9]+\]$/ { split($0, a, "]"); c = substr(a[2], 2) }
+                /^plugin=org.carinaeos.dock$/ { print c; exit }' "$RC/plasma-org.kde.plasma.desktop-appletsrc" 2>/dev/null)
+      [ -n "$ID" ] && break
+      sleep 2
+    done
+    [ -n "$ID" ] || exit 0
+    V=$(kreadconfig6 --file plasmashellrc --group PlasmaViews --group "Panel $ID" --key panelVisibility)
+    if [ "$V" != 3 ] && [ "$V" != 1 ]; then
+      sleep 3
+      systemctl --user stop plasma-plasmashell.service
+      kwriteconfig6 --file plasmashellrc --group PlasmaViews --group "Panel $ID" --key panelVisibility 3
+      systemctl --user start plasma-plasmashell.service
+    fi
+    for i in $(seq 1 30); do
+      qdbus6 org.kde.plasmashell /PlasmaShell >/dev/null 2>&1 && break
+      sleep 1
+    done
+    sleep 2
+    qdbus6 org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript \
+      "$(cat /usr/share/carinaeos/dock-espacador.js)" >/dev/null 2>&1
+  ) &
+  ;;
+esac
+
+# o ecrã principal escolhido no Plasma, para a tela de entrada aparecer nele (sddm-ecras)
+(sleep 20; python3 - <<'EOT' 2>/dev/null
+import json, os, subprocess
+try:
+    d = json.loads(subprocess.run(['kscreen-doctor', '-j'], capture_output=True, text=True, timeout=10).stdout)
+    s = [o for o in d.get('outputs', []) if o.get('enabled') and o.get('connected')]
+    s.sort(key=lambda o: o.get('priority', 99) or 99)
+    if len(s) > 1:
+        f = os.path.expanduser('~/.config/carinaeos/ecra-principal')
+        os.makedirs(os.path.dirname(f), exist_ok=True)
+        open(f, 'w').write(s[0]['name'] + '\n')
+except Exception:
+    pass
+EOT
+) &
+
+# etiquetas (as 7 cores) na barra lateral dos Arquivos, em todos os ambientes
+(carinaeos-etiquetas iniciar >/dev/null 2>&1 &)
+
+# navegadores com a barra de titulo do sistema (os botoes do Mac a esquerda, iguais aos das outras janelas)
+python3 - <<'EOT' 2>/dev/null
+import json, os, subprocess
+# instalados normalmente (~/.config) ou como Flatpak (~/.var/app/<id>/config)
+PERFIS = [('google-chrome', 'chrome', 'com.google.Chrome'), ('chromium', 'chromium', 'org.chromium.Chromium'),
+          ('BraveSoftware/Brave-Browser', 'brave', 'com.brave.Browser'), ('microsoft-edge', 'msedge', 'com.microsoft.Edge')]
+for perfil, proc, fp in PERFIS:
+    for base in ('~/.config', '~/.var/app/%s/config' % fp):
+        f = os.path.expanduser('%s/%s/Default/Preferences' % (base, perfil))
+        if not os.path.exists(f):
+            continue
+        if subprocess.run(['pgrep', '-x', proc], capture_output=True).returncode == 0:
+            continue
+        d = json.load(open(f))
+        b = d.setdefault('browser', {})
+        if b.get('custom_chrome_frame') is not False and not b.get('carinaeos_frame'):
+            b['custom_chrome_frame'] = False
+            b['carinaeos_frame'] = True
+            json.dump(d, open(f, 'w'))
+EOT
+
+# Ctrl+Alt+Del abre "Forçar o encerramento" (com Bloquear / Sair / Desligar), como no Windows; uma vez
+# (nas instalações novas já vem de /etc/xdg/kglobalshortcutsrc; isto é para quem já tinha o sistema)
+CADF="${XDG_CONFIG_HOME:-$HOME/.config}/carinaeos/ctrl-alt-del-feito"
+if [ ! -e "$CADF" ] && command -v carinaeos-encerrar >/dev/null 2>&1; then
+  kwriteconfig6 --file kglobalshortcutsrc --group ksmserver --key "Log Out" "none,Ctrl+Alt+Del,Mostrar a tela de sair" 2>/dev/null
+  kwriteconfig6 --file kglobalshortcutsrc --group services --group carinaeos-encerrar.desktop --key _launch "$(printf 'Ctrl+Alt+Del\tCtrl+Shift+Esc')" 2>/dev/null
+  systemctl --user restart plasma-kglobalaccel.service 2>/dev/null
+  mkdir -p "$(dirname "$CADF")"; touch "$CADF"
+fi
+
+# GTK com o mesmo visual (botoes do Mac a esquerda), uma vez
+GTKF="${XDG_CONFIG_HOME:-$HOME/.config}/carinaeos/gtk-feito"
+if [ ! -e "$GTKF" ] && [ -d /usr/share/themes/WhiteSur-Dark ]; then
+  for v in 3.0 4.0; do
+    F="${XDG_CONFIG_HOME:-$HOME/.config}/gtk-$v/settings.ini"
+    mkdir -p "$(dirname "$F")"
+    [ -f "$F" ] || printf '[Settings]\n' > "$F"
+    sed -i '/^gtk-theme-name=/d; /^gtk-decoration-layout=/d' "$F"
+    sed -i 's/^\[Settings\]$/[Settings]\ngtk-theme-name=WhiteSur-Dark\ngtk-decoration-layout=close,minimize,maximize:/' "$F"
+  done
+  gsettings set org.gnome.desktop.interface gtk-theme WhiteSur-Dark 2>/dev/null
+  gsettings set org.gnome.desktop.wm.preferences button-layout 'close,minimize,maximize:' 2>/dev/null
+  mkdir -p "$(dirname "$GTKF")"; touch "$GTKF"
+fi
+case "$XDG_CURRENT_DESKTOP" in
+  *GNOME*)
+    # a Dock: sempre ligada e sempre visivel (todas as vezes, para nunca ficar escondida)
+    # Dock com as animacoes do Mac (lupa e saltos: Dash2Dock Animated); sem ela, o Dash to Dock
+    if [ -d /usr/share/gnome-shell/extensions/dash2dock-lite@icedman.github.com ]; then
+      gnome-extensions disable dash-to-dock@micxgx.gmail.com 2>/dev/null
+      gnome-extensions enable dash2dock-lite@icedman.github.com 2>/dev/null
+    else
+      gnome-extensions enable dash-to-dock@micxgx.gmail.com 2>/dev/null
+    fi
+    for e in ubuntu-appindicators@ubuntu.com blur-my-shell@aunetx carinaeos-estrela@carinaeos.org; do
+      gnome-extensions enable "$e" 2>/dev/null
+    done
+    gsettings set org.gnome.desktop.peripherals.keyboard numlock-state true 2>/dev/null
+    D=org.gnome.shell.extensions.dash-to-dock
+    if $SEMPRE; then
+      gsettings set $D dock-fixed true; gsettings set $D autohide false; gsettings set $D intellihide false
+    fi
+    gsettings set $D dock-position BOTTOM
+    if [ ! -e "$FEITO" ]; then
+      gsettings set org.gnome.desktop.background picture-uri "file://$FUNDO"
+      gsettings set org.gnome.desktop.background picture-uri-dark "file://$FUNDO"
+      gsettings set org.gnome.desktop.interface color-scheme prefer-dark
+      gsettings set org.gnome.desktop.wm.preferences button-layout 'close,minimize,maximize:'
+    fi
+    ;;
+  *XFCE*)
+    if [ ! -e "$FEITO" ]; then
+      for p in $(xfconf-query -c xfce4-desktop -l 2>/dev/null | grep -E 'last-image$'); do
+        xfconf-query -c xfce4-desktop -p "$p" -s "$FUNDO"
+      done
+      xfconf-query -c xfce4-desktop -p /backdrop/screen0/monitor0/workspace0/last-image -n -t string -s "$FUNDO" 2>/dev/null
+      xfconf-query -c xsettings -p /Net/ThemeName -n -t string -s WhiteSur-Dark 2>/dev/null
+      xfconf-query -c xfwm4 -p /general/theme -n -t string -s WhiteSur-Dark 2>/dev/null
+      dconf write /net/launchpad/plank/docks/dock1/theme "'WhiteSur-Dark'" 2>/dev/null
+      dconf write /net/launchpad/plank/docks/dock1/zoom-enabled true 2>/dev/null
+      dconf write /net/launchpad/plank/docks/dock1/zoom-percent 160 2>/dev/null
+      # o botao do menu com a estrela do CarinaeOS
+      for p in $(xfconf-query -c xfce4-panel -l 2>/dev/null | grep -E '/plugin-[0-9]+$'); do
+        [ "$(xfconf-query -c xfce4-panel -p "$p" 2>/dev/null)" = whiskermenu ] && \
+          xfconf-query -c xfce4-panel -p "$p/button-icon" -n -t string -s carinaeos-estrela 2>/dev/null
+      done
+      xfconf-query -c xsettings -p /Net/IconThemeName -n -t string -s CarinaeOS 2>/dev/null
+      xfconf-query -c xfwm4 -p /general/button_layout -n -t string -s 'CHM|' 2>/dev/null
+      # barra so em cima (como no Plasma e no GNOME); a Dock em baixo e o Plank
+      xfconf-query -c xfce4-panel -p /panels -n -t int -s 1 --force-array 2>/dev/null
+      xfconf-query -c xfce4-panel -p /panels/panel-1/position -n -t string -s 'p=6;x=0;y=0' 2>/dev/null
+      xfce4-panel -r 2>/dev/null &
+      # Plank (a Dock) sempre visivel
+      dconf write /net/launchpad/plank/docks/dock1/hide-mode 0 2>/dev/null
+      dconf write /net/launchpad/plank/docks/dock1/icon-size 48 2>/dev/null
+    fi
+    $SEMPRE && dconf write /net/launchpad/plank/docks/dock1/hide-mode 0 2>/dev/null
+    pgrep -x plank >/dev/null || (plank >/dev/null 2>&1 &)
+    command -v numlockx >/dev/null && numlockx on
+    ;;
+  *KDE*)
+    # computador fraco: no primeiro login liga o modo leve (só uma vez; depois decide o usuário)
+    command -v carinaeos-modo-leve >/dev/null && (sleep 25; carinaeos-modo-leve auto) >/dev/null 2>&1 &
+    # sistema num disco mecânico: perfil do Chrome/Firefox na memória (profile-sync-daemon), uma vez
+    R=$(lsblk -no PKNAME "$(findmnt -no SOURCE /)" 2>/dev/null | head -1)
+    if [ -n "$R" ] && [ "$(cat /sys/block/$R/queue/rotational 2>/dev/null)" = 1 ] && command -v psd >/dev/null \
+       && ! systemctl --user -q is-enabled psd.service 2>/dev/null && [ ! -e "$HOME/.config/carinaeos/sem-psd" ]; then
+      systemctl --user enable psd.service >/dev/null 2>&1
+    fi
+    # trocou de estilo (Mac / Windows 11) a partir de outro ambiente: aplicar agora
+    P="${XDG_CONFIG_HOME:-$HOME/.config}/carinaeos/plasma-visual-pendente"
+    if [ -s "$P" ]; then
+      V=$(cat "$P"); rm -f "$P"
+      sleep 3; plasma-apply-lookandfeel -a "$V" --resetLayout
+    fi
+    exit 0 ;;
+  *) exit 0 ;;
+esac
+mkdir -p "$(dirname "$FEITO")"; touch "$FEITO"

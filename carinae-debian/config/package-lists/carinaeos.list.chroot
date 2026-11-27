@@ -1,0 +1,225 @@
+# ---- sistema ao vivo -------------------------------------------------------
+live-boot
+live-config
+live-config-systemd
+systemd-sysv
+sudo
+locales
+console-setup
+keyboard-configuration
+
+# ---- ambiente de trabalho: o do CarinaeOS (Gravidade + Aurora), sem o KDE Plasma ----
+# (a Gravidade, a Aurora e os apps são compilados no hook 8000-ambiente; aqui vai o que precisam para correr)
+xserver-xorg
+xserver-xorg-input-all
+xserver-xorg-video-all
+x11-xkb-utils
+x11-utils
+x11-xserver-utils
+xinit
+dbus-x11
+sddm
+qml6-module-qtquick
+qml6-module-qtquick-effects
+qml6-module-qtquick-controls
+qml6-module-qtquick-layouts
+qml6-module-qtquick-window
+qml6-module-qtquick-templates
+qml6-module-qtqml-models
+qml6-module-qtqml-workerscript
+qml6-module-qtcore
+qml6-module-qt-labs-folderlistmodel
+qml6-module-qtquick-pdf
+qml6-module-qtquick-dialogs
+qml6-module-qtmultimedia
+libqt6multimedia6
+qt6-image-formats-plugins
+qt6ct
+python3-pyside6.qtnetwork
+python3-psutil
+python3-pil
+xdg-desktop-portal
+xdg-desktop-portal-gtk
+xdg-utils
+gnome-keyring
+polkitd
+pkexec
+upower
+picom
+xss-lock
+i3lock
+xdotool
+xclip
+maim
+playerctl
+imagemagick
+ffmpeg
+ffmpegthumbnailer
+iputils-ping
+avahi-utils
+xinput
+cups-client
+7zip
+libarchive-tools
+breeze-cursor-theme
+breeze-icon-theme
+adwaita-icon-theme
+gnome-themes-extra
+flatpak
+gnupg
+
+# ---- aplicativos do CarinaeOS (Supernova, Orbita) -------------------------
+udisks2
+libblockdev-crypto3
+cryptsetup
+ntfs-3g
+exfatprogs
+gvfs-backends
+gvfs-fuse
+packagekit-tools
+python3-dbus
+# audio, PDF, casa, notificacoes
+pipewire-bin
+poppler-utils
+qml6-module-qtquick-dialogs
+python3-paho-mqtt
+libnotify-bin
+# calendários com contas Google (Akonadi; a Central usa)
+kdepim-runtime
+akonadi-server
+python3-gi
+qml6-module-qt-labs-folderlistmodel
+qml6-module-qtcore
+python3-pyside6.qtcore
+python3-pyside6.qtgui
+python3-pyside6.qtqml
+python3-pyside6.qtquick
+python3-pyside6.qtquickcontrols2
+qml6-module-qtquick-window
+qml6-module-qtquick-templates
+qml6-module-qtqml-workerscript
+libgomp1
+plocate
+
+# ---- aplicacoes --------------------------------------------------------------
+firefox-esr
+firefox-esr-l10n-pt-br
+vlc
+
+# ---- letras ----------------------------------------------------------------
+fonts-inter
+fonts-noto-color-emoji
+fonts-dejavu
+fonts-liberation
+
+# ---- arranque grafico ------------------------------------------------------
+plymouth
+plymouth-label
+
+# ---- rede, som, hardware ---------------------------------------------------
+network-manager
+pipewire-audio
+wireplumber
+firmware-linux-free
+firmware-misc-nonfree
+firmware-realtek
+firmware-iwlwifi
+firmware-amd-graphics
+firmware-sof-signed
+spice-vdagent
+
+# ---- instalador ------------------------------------------------------------
+calamares
+calamares-settings-debian
+# rc8: visual Vidro (Kvantum), rede SMB/NAS, impressoras, mais firmware, janelas de senha
+qt6-style-kvantum
+qt-style-kvantum
+smbclient
+cifs-utils
+wsdd2
+avahi-daemon
+libnss-mdns
+cups
+printer-driver-all
+sane-airscan
+ipp-usb
+skanlite
+firmware-atheros
+firmware-brcm80211
+firmware-mediatek
+firmware-intel-sound
+bluez-firmware
+zenity
+gir1.2-polkit-1.0
+fastfetch
+xdg-user-dirs
+hplip
+curl
+libfuse2t64
+libwebkit2gtk-4.1-0
+gstreamer1.0-plugins-good
+gstreamer1.0-libav
+numlockx
+python3-markdown
+openssh-server
+brightnessctl
+# partilha de pastas, contas online, musica (MPD)
+samba
+kaccounts-integration
+kaccounts-providers
+kio-gdrive
+rclone
+fuse3
+signon-ui-qt
+signon-ui-service
+mpd
+mpc
+python3-mpd
+python3-mutagen
+mpdris2
+# AppImages comuns (OrcaSlicer, ElegooSlicer, Bambu Studio, Cura...) precisam disto
+libglu1-mesa
+libwebkit2gtk-4.1-0
+libgstreamer-plugins-base1.0-0
+gstreamer1.0-plugins-good
+libfuse2t64
+power-profiles-daemon
+# telemóvel: KDE Connect (Android e iPhone sem fios) e iPhone por cabo (fotos, internet partilhada)
+kdeconnect
+usbmuxd
+libimobiledevice-utils
+ifuse
+
+# o que o sistema de referência (o HD do Leo) tem e os nossos apps usam
+# Atualizações (pontos de restauro), firewall, afinação de disco mecânico, memória comprimida
+ufw
+timeshift
+unattended-upgrades
+profile-sync-daemon
+systemd-zram-generator
+lm-sensors
+# compactar e ver imagens modernas
+zip
+unar
+gocryptfs
+webp-pixbuf-loader
+heif-gdk-pixbuf
+heif-thumbnailer
+kimageformat6-plugins
+gstreamer1.0-plugins-ugly
+gstreamer1.0-pipewire
+# impressoras, leitor de impressões digitais, sensores (portáteis)
+cups-pk-helper
+system-config-printer-udev
+fprintd
+iio-sensor-proxy
+# agenda e contas (Calendários), partilha de pastas
+kdepim-addons
+kdenetwork-filesharing
+# ferramentas
+python3-numpy
+dconf-cli
+inxi
+tree
+bind9-dnsutils
+xdg-user-dirs-gtk

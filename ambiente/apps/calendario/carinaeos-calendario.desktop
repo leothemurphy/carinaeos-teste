@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Calendário
+GenericName=Calendário
+Comment=Os seus eventos, lembretes e calendários (a mesma agenda do relógio da barra)
+Exec=carinaeos-calendario %u
+Icon=x-office-calendar
+Categories=Office;Calendar;
+Keywords=agenda;eventos;lembretes;calendario;
+OnlyShowIn=CarinaeOS;
+StartupNotify=true
+StartupWMClass=carinaeos-calendario

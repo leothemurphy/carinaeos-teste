@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Escudo
+GenericName=Bloqueador de anúncios
+Comment=Bloqueia anúncios e rastreadores em todo o computador (e na rede de casa) pelo DNS, como o Pi-hole
+Exec=carinaeos-escudo
+Icon=security-high
+Categories=Network;Security;System;
+Keywords=anuncios;ads;pihole;pi-hole;dns;bloquear;rastreadores;adblock;privacidade;
+OnlyShowIn=CarinaeOS;
+StartupNotify=true
+StartupWMClass=carinaeos-escudo

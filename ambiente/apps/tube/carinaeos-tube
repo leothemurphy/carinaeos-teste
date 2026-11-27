@@ -1,0 +1,5 @@
+#!/bin/sh
+# CarinaeOS — Carinae Tube: YouTube e YouTube Music sem anúncios, com SponsorBlock
+#   carinaeos-tube [--musica | --tv]
+export RESOURCE_NAME=carinaeos-tube
+exec python3 /usr/local/share/carinaeos/tube/tube.py "$@"

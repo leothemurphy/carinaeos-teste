@@ -1,0 +1,39 @@
+---
+componentName:   carinaeos
+welcomeStyleCalamares: false
+welcomeExpandingLogo: true
+windowExpanding: normal
+windowSize: 960px,600px
+windowPlacement: center
+strings:
+    productName:         CarinaeOS
+    shortProductName:    CarinaeOS
+    version:             1.0
+    shortVersion:        1.0
+    versionedName:       CarinaeOS 1.0
+    shortVersionedName:  CarinaeOS 1.0
+    bootloaderEntryName: CarinaeOS
+    productUrl:          https://github.com/leothemurphy/carinaeos
+    supportUrl:          https://github.com/leothemurphy/carinaeos/issues
+    knownIssuesUrl:      https://github.com/leothemurphy/carinaeos/issues
+    releaseNotesUrl:     https://github.com/leothemurphy/carinaeos
+    donateUrl:           https://github.com/leothemurphy/carinaeos
+sidebar: qml
+navigation: widget
+images:
+    productLogo:         "calamares-logo.png"
+    productIcon:         "calamares-logo.png"
+    productWelcome:      "calamares-boasvindas.jpg"
+# lista de imagens: funciona mesmo quando o Calamares nao tem suporte a QML
+slideshow:
+    - "calamares-slide1.jpg"
+    - "calamares-slide2.jpg"
+    - "calamares-slide3.jpg"
+    - "calamares-slide4.jpg"
+    - "calamares-slide5.jpg"
+    - "calamares-slide6.jpg"
+style:
+   SidebarBackground:        "#16141d"
+   SidebarText:              "#d2d2d2"
+   SidebarTextCurrent:       "#ffffff"
+   SidebarBackgroundCurrent: "#24303f"

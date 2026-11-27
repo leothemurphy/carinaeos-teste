@@ -1,0 +1,7 @@
+#!/bin/sh
+# CarinaeOS — Teclado no ecrã: abre; se já estiver aberto, fecha (Windows+Ctrl+O)
+if pgrep -u "$(id -u)" -f 'carinaeos/teclado/teclado.py' >/dev/null; then
+    pkill -u "$(id -u)" -f 'carinaeos/teclado/teclado.py'
+    exit 0
+fi
+exec python3 /usr/local/share/carinaeos/teclado/teclado.py "$@"

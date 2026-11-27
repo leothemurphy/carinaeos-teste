@@ -1,0 +1,879 @@
+#!/usr/bin/env python3
+# CarinaeOS — Escudo: servidor de DNS que bloqueia anúncios e rastreadores (como o Pi-hole).
+#
+# Corre como serviço do sistema (carinaeos-escudo.service). Escuta em 127.0.0.153:53 e, se pedido, nos IPs
+# da rede de casa (para os telemóveis e a TV usarem também). O que não está bloqueado segue para os
+# servidores de DNS de verdade (os do router, ou os escolhidos).
+#
+# Listas compatíveis com as do Pi-hole ("Adlists"):
+#   - formato hosts        0.0.0.0 anuncios.exemplo.com    (bloqueia só esse nome, como o Pi-hole)
+#   - um domínio por linha anuncios.exemplo.com
+#   - formato Adblock      ||exemplo.com^                  (bloqueia o domínio e os subdomínios)
+#                          @@||exemplo.com^                (exceção: deixa passar)
+#   - endereços http(s):// e file:///
+#
+# Quando "ligado", o NetworkManager passa a mandar todo o DNS do computador para aqui
+# (/etc/NetworkManager/conf.d/90-carinaeos-escudo.conf). Se o serviço falhar várias vezes seguidas,
+# o carinaeos-escudo-socorro.service tira esse ficheiro para a internet nunca ficar sem DNS.
+#
+# Controlo: /run/carinaeos-escudo.sock (uma linha JSON por pedido). Só quem é administrador
+# (grupos sudo/wheel/admin) pode mudar coisas; os outros só veem.
+import collections
+import grp
+import hashlib
+import ipaddress
+import json
+import os
+import pwd
+import re
+import signal
+import socket
+import socketserver
+import struct
+import subprocess
+import sys
+import threading
+import time
+import urllib.request
+from concurrent.futures import ThreadPoolExecutor
+
+ETC = os.environ.get('ESCUDO_ETC', '/etc/carinaeos')
+VAR = os.environ.get('ESCUDO_VAR', '/var/lib/carinaeos-escudo')
+SOCK = os.environ.get('ESCUDO_SOCK', '/run/carinaeos-escudo.sock')
+NM_CONF = os.environ.get('ESCUDO_NM', '/etc/NetworkManager/conf.d/90-carinaeos-escudo.conf')
+ENDERECO = os.environ.get('ESCUDO_IP', '127.0.0.153')
+PORTA = int(os.environ.get('ESCUDO_PORTA', '53'))
+PORTA_FORA = int(os.environ.get('ESCUDO_PORTA_FORA', '53'))   # só para testes
+CONF = os.path.join(ETC, 'escudo.json')
+CACHE = os.path.join(VAR, 'listas')
+ESTAT = os.path.join(VAR, 'estatisticas.json')
+
+LISTA_PADRAO = 'https://raw.githubusercontent.com/StevenBlack/hosts/master/hosts'
+SERVIDORES = {
+    'cloudflare': ['1.1.1.1', '1.0.0.1'],
+    'quad9': ['9.9.9.9', '149.112.112.112'],
+    'google': ['8.8.8.8', '8.8.4.4'],
+    'adguard': ['94.140.14.14', '94.140.15.15'],
+}
+GRUPOS_ADMIN = ('sudo', 'wheel', 'admin')
+DOMINIO = re.compile(r'^(?=.{1,253}$)([a-z0-9_]([a-z0-9_-]{0,61}[a-z0-9_])?\.)+[a-z0-9][a-z0-9-]{0,61}[a-z0-9]$')
+IPS_HOSTS = {'0.0.0.0', '127.0.0.1', '::', '::1', '::0', '0', '255.255.255.255', 'fe80::1%lo0', 'ff00::0',
+             'ff02::1', 'ff02::2', 'ff02::3'}
+NOMES_LOCAIS = {'localhost', 'localhost.localdomain', 'local', 'broadcasthost', 'ip6-localhost', 'ip6-loopback',
+                'ip6-localnet', 'ip6-mcastprefix', 'ip6-allnodes', 'ip6-allrouters', 'ip6-allhosts', '0.0.0.0'}
+CANARIO = 'use-application-dns.net'  # o Firefox desliga o DNS próprio (DoH) quando este nome não existe
+TIPOS = {1: 'A', 2: 'NS', 5: 'CNAME', 6: 'SOA', 12: 'PTR', 15: 'MX', 16: 'TXT', 28: 'AAAA', 33: 'SRV',
+         64: 'SVCB', 65: 'HTTPS', 255: 'ANY'}
+
+
+def registo(*a):
+    print('escudo:', *a, file=sys.stderr, flush=True)
+
+
+# =========================================================================================================
+# Configuração
+# =========================================================================================================
+def conf_padrao():
+    return dict(ligado=False, listas=[dict(url=LISTA_PADRAO, nome='StevenBlack (a lista padrão do Pi-hole)', ligada=True)],
+                permitidos=[], bloqueados=[], regexBloqueio=[], regexPermitido=[],
+                servidores='auto', servidoresProprios=[], rede=False, pausaAte=0, atualizarDias=7)
+
+
+def ler_conf():
+    c = conf_padrao()
+    try:
+        with open(CONF) as f:
+            c.update(json.load(f))
+    except (OSError, ValueError):
+        pass
+    return c
+
+
+def gravar_json(caminho, dados, modo=0o644):
+    os.makedirs(os.path.dirname(caminho), exist_ok=True)
+    tmp = caminho + '.tmp'
+    with open(tmp, 'w') as f:
+        json.dump(dados, f, ensure_ascii=False, indent=1)
+    os.chmod(tmp, modo)
+    os.replace(tmp, caminho)
+
+
+def nome_valido(d):
+    d = d.strip().lower().rstrip('.')
+    if d.startswith('*.'):
+        d = d[2:]
+    try:
+        d = d.encode('idna').decode('ascii') if any(ord(ch) > 127 for ch in d) else d
+    except UnicodeError:
+        return ''
+    return d if DOMINIO.match(d) else ''
+
+
+# =========================================================================================================
+# Listas de bloqueio (compatíveis com as do Pi-hole)
+# =========================================================================================================
+def ler_lista(texto):
+    """Devolve (exatos, comSubdominios, excecoes) a partir do texto de uma lista."""
+    exatos, curingas, excecoes = set(), set(), set()
+    for linha in texto.splitlines():
+        linha = linha.strip()
+        if not linha or linha[0] in '#![':
+            continue
+        if linha.startswith('@@||'):
+            d = linha[4:].split('^', 1)[0]
+            d = nome_valido(d)
+            if d:
+                excecoes.add(d)
+            continue
+        if linha.startswith('||'):
+            resto = linha[2:]
+            if '^' not in resto:
+                continue
+            d, depois = resto.split('^', 1)
+            # só regras de domínio inteiro (como o Pi-hole); "$third-party", caminhos, etc. ficam de fora
+            if depois and depois not in ('$important', '|'):
+                continue
+            d = nome_valido(d)
+            if d:
+                curingas.add(d)
+            continue
+        if re.search(r'#[@?$%]?#', linha):      # regras de esconder elementos das páginas (Adblock): não são DNS
+            continue
+        if '#' in linha:
+            linha = linha.split('#', 1)[0].strip()
+        p = linha.split()
+        if not p:
+            continue
+        if p[0] in IPS_HOSTS or _e_ip(p[0]):
+            nomes = p[1:]
+        elif len(p) == 1:
+            nomes = p
+        else:
+            continue
+        for n in nomes:
+            d = nome_valido(n)
+            if d and d not in NOMES_LOCAIS:
+                exatos.add(d)
+    return exatos, curingas, excecoes
+
+
+def _e_ip(t):
+    try:
+        ipaddress.ip_address(t.split('%')[0])
+        return True
+    except ValueError:
+        return False
+
+
+def ficheiro_cache(url):
+    return os.path.join(CACHE, hashlib.sha1(url.encode()).hexdigest()[:16] + '.txt')
+
+
+def descarregar(url):
+    if url.startswith('file://'):
+        with open(url[7:], encoding='utf-8', errors='ignore') as f:
+            return f.read()
+    if url.startswith('/'):
+        with open(url, encoding='utf-8', errors='ignore') as f:
+            return f.read()
+    pedido = urllib.request.Request(url, headers={'User-Agent': 'CarinaeOS-Escudo/1.0 (compativel Pi-hole)'})
+    with urllib.request.urlopen(pedido, timeout=90) as r:
+        dados = r.read(200 * 1024 * 1024)
+    return dados.decode('utf-8', errors='ignore')
+
+
+# =========================================================================================================
+# O motor
+# =========================================================================================================
+class Escudo:
+    def __init__(self):
+        self.trinco = threading.RLock()
+        self.conf = ler_conf()
+        self.exatos = frozenset()
+        self.curingas = frozenset()
+        self.excecoes = frozenset()
+        self.info_listas = {}          # url -> dict(dominios, atualizada, erro)
+        self.regex_b, self.regex_p = [], []
+        self.a_atualizar = False
+        self.upstream = []
+        self.upstream_visto = 0
+        self.sockets_rede = []
+        self.recentes = collections.deque(maxlen=1000)
+        self.e = self._ler_estat()
+        self.pool = ThreadPoolExecutor(max_workers=64)
+        self._compilar_regex()
+
+    # ---- estatísticas -------------------------------------------------------------------------------
+    def _ler_estat(self):
+        e = dict(total=0, bloqueados=0, dia='', totalDia=0, bloqueadosDia=0, topBloq={}, topPerm={}, clientes={},
+                 serie=[[0, 0] for _ in range(144)], serieInicio=0)
+        try:
+            with open(ESTAT) as f:
+                e.update(json.load(f))
+        except (OSError, ValueError):
+            pass
+        return e
+
+    def _contar(self, nome, cliente, bloqueado):
+        agora = time.time()
+        e = self.e
+        dia = time.strftime('%Y-%m-%d', time.localtime(agora))
+        if e['dia'] != dia:
+            e.update(dia=dia, totalDia=0, bloqueadosDia=0, topBloq={}, topPerm={}, clientes={})
+        # série das últimas 24 h, em fatias de 10 minutos (a última posição é a fatia de agora)
+        fatia = int(agora // 600)
+        fim = e['serieInicio'] + 143
+        if not e['serieInicio'] or len(e['serie']) != 144:
+            e['serie'] = [[0, 0] for _ in range(144)]
+            e['serieInicio'] = fatia - 143
+        elif fatia > fim:
+            n = min(144, fatia - fim)
+            e['serie'] = e['serie'][n:] + [[0, 0] for _ in range(n)]
+            e['serieInicio'] = fatia - 143
+        k = max(0, min(143, fatia - e['serieInicio']))
+        e['serie'][k][0] += 1
+        e['total'] += 1
+        e['totalDia'] += 1
+        top = e['topBloq'] if bloqueado else e['topPerm']
+        top[nome] = top.get(nome, 0) + 1
+        if len(top) > 4000:   # não deixar crescer sem fim: fica com os mais pedidos
+            for k, _ in sorted(top.items(), key=lambda kv: kv[1])[:2000]:
+                del top[k]
+        e['clientes'][cliente] = e['clientes'].get(cliente, 0) + 1
+        if bloqueado:
+            e['serie'][k][1] += 1
+            e['bloqueados'] += 1
+            e['bloqueadosDia'] += 1
+
+    def gravar_estat(self):
+        with self.trinco:
+            dados = json.loads(json.dumps(self.e))
+        try:
+            gravar_json(ESTAT, dados, 0o644)
+        except OSError as ex:
+            registo('não gravei as estatísticas:', ex)
+
+    # ---- listas ---------------------------------------------------------------------------------------
+    def _compilar_regex(self):
+        def comp(lista):
+            r = []
+            for x in lista:
+                try:
+                    r.append(re.compile(x, re.I))
+                except re.error:
+                    pass
+            return r
+        self.regex_b = comp(self.conf.get('regexBloqueio', []))
+        self.regex_p = comp(self.conf.get('regexPermitido', []))
+
+    def carregar_listas(self, descarregar_agora=False, so_url=None):
+        """Lê as listas (do disco, ou da internet se pedido / se ainda não existirem)."""
+        with self.trinco:
+            if self.a_atualizar:
+                return
+            self.a_atualizar = True
+            listas = [dict(l) for l in self.conf.get('listas', [])]
+        try:
+            os.makedirs(CACHE, exist_ok=True)
+            ex, cu, ec = set(), set(), set()
+            info = {}
+            for l in listas:
+                url = l.get('url', '')
+                if not url:
+                    continue
+                cache = ficheiro_cache(url)
+                antiga = self.info_listas.get(url, {})
+                i = dict(dominios=antiga.get('dominios', 0), atualizada=antiga.get('atualizada', 0), erro='')
+                precisa = descarregar_agora and (so_url is None or so_url == url)
+                if not os.path.exists(cache):
+                    precisa = True
+                if not l.get('ligada', True) and not precisa:
+                    try:
+                        i['atualizada'] = int(os.path.getmtime(cache))
+                    except OSError:
+                        pass
+                    info[url] = i
+                    continue
+                if precisa and l.get('ligada', True):
+                    try:
+                        texto = descarregar(url)
+                        with open(cache + '.tmp', 'w', encoding='utf-8') as f:
+                            f.write(texto)
+                        os.replace(cache + '.tmp', cache)
+                    except Exception as e:
+                        i['erro'] = str(e)[:200]
+                        registo('lista', url, 'falhou:', e)
+                try:
+                    with open(cache, encoding='utf-8', errors='ignore') as f:
+                        a, b, c = ler_lista(f.read())
+                    i['dominios'] = len(a) + len(b)
+                    i['atualizada'] = int(os.path.getmtime(cache))
+                    if l.get('ligada', True):
+                        ex |= a
+                        cu |= b
+                        ec |= c
+                except OSError:
+                    i['dominios'] = 0
+                info[url] = i
+            with self.trinco:
+                self.exatos, self.curingas, self.excecoes = frozenset(ex), frozenset(cu), frozenset(ec)
+                self.info_listas = info
+            registo('listas carregadas: %d nomes exatos, %d com subdomínios, %d exceções' % (len(ex), len(cu), len(ec)))
+        finally:
+            with self.trinco:
+                self.a_atualizar = False
+
+    def atualizar_em_fundo(self, descarregar_agora=True, so_url=None):
+        threading.Thread(target=self.carregar_listas, args=(descarregar_agora, so_url), daemon=True).start()
+
+    # ---- decisão --------------------------------------------------------------------------------------
+    @staticmethod
+    def _sufixos(nome):
+        p = nome.split('.')
+        return ['.'.join(p[i:]) for i in range(len(p) - 1)]
+
+    def decidir(self, nome):
+        """'bloqueado' | 'permitido' | 'pausa' | 'canario' | 'normal'"""
+        c = self.conf
+        if not c.get('ligado') and not c.get('rede'):
+            return 'normal'
+        if c.get('pausaAte', 0) > time.time():
+            return 'pausa'
+        if nome == CANARIO:
+            return 'canario'
+        suf = self._sufixos(nome) or [nome]
+        perm = c.get('permitidos', [])
+        if any(s in perm for s in suf) or any(r.search(nome) for r in self.regex_p):
+            return 'permitido'
+        bloq = c.get('bloqueados', [])
+        if any(s in bloq for s in suf) or any(r.search(nome) for r in self.regex_b):
+            return 'bloqueado'
+        if any(s in self.excecoes for s in suf):
+            return 'permitido'
+        if nome in self.exatos or any(s in self.curingas for s in suf):
+            return 'bloqueado'
+        return 'normal'
+
+    # ---- servidores de verdade ----------------------------------------------------------------------
+    def servidores(self):
+        c = self.conf
+        escolha = c.get('servidores', 'auto')
+        if escolha == 'proprios' and c.get('servidoresProprios'):
+            return list(c['servidoresProprios'])
+        if escolha in SERVIDORES:
+            return list(SERVIDORES[escolha])
+        agora = time.time()
+        if agora - self.upstream_visto > 30 or not self.upstream:
+            self.upstream_visto = agora
+            self.upstream = self._dns_do_router() or SERVIDORES['cloudflare'] + SERVIDORES['quad9'][:1]
+        return list(self.upstream)
+
+    @staticmethod
+    def _dns_do_router():
+        """Os DNS que a rede deu (DHCP) ou que foram postos à mão em cada ligação."""
+        try:
+            s = subprocess.run(['nmcli', '-t', '-f', 'IP4.DNS,IP6.DNS', 'device', 'show'], capture_output=True,
+                               text=True, timeout=5).stdout
+        except Exception:
+            return []
+        r = []
+        for l in s.splitlines():
+            _, _, v = l.partition(':')
+            v = v.replace('\\:', ':').strip()
+            if not v or v.startswith('127.') or v == '::1' or v.lower().startswith('fe80') or v in r:
+                continue
+            if v == ENDERECO:
+                continue
+            r.append(v)
+        return r[:4]
+
+    # ---- responder --------------------------------------------------------------------------------
+    def tratar(self, pacote, cliente, tcp=False):
+        q = _pergunta(pacote)
+        if not q:
+            return self._reencaminhar(pacote, tcp)
+        nome, tipo, fim = q
+        t0 = time.time()
+        decisao = self.decidir(nome)
+        if decisao in ('bloqueado', 'canario'):
+            resposta = _resposta_bloqueio(pacote, fim, tipo, nxdomain=decisao == 'canario')
+        else:
+            resposta = self._reencaminhar(pacote, tcp)
+        bloq = decisao == 'bloqueado'
+        with self.trinco:
+            self._contar(nome, cliente, bloq)
+            self.recentes.append([int(t0), cliente, nome, TIPOS.get(tipo, str(tipo)),
+                                  decisao, int((time.time() - t0) * 1000), resposta is not None])
+        return resposta
+
+    def _reencaminhar(self, pacote, tcp):
+        for srv in self.servidores():
+            fam = socket.AF_INET6 if ':' in srv else socket.AF_INET
+            try:
+                if tcp:
+                    with socket.create_connection((srv, PORTA_FORA), timeout=4) as s:
+                        s.sendall(struct.pack('!H', len(pacote)) + pacote)
+                        n = struct.unpack('!H', _ler_n(s, 2))[0]
+                        return _ler_n(s, n)
+                s = socket.socket(fam, socket.SOCK_DGRAM)
+                try:
+                    s.settimeout(2.5)
+                    s.sendto(pacote, (srv, PORTA_FORA))
+                    while True:
+                        dados, de = s.recvfrom(65535)
+                        if dados[:2] == pacote[:2]:
+                            return dados
+                finally:
+                    s.close()
+            except (OSError, struct.error):
+                continue
+        return _servfail(pacote)
+
+    # ---- ligar / desligar o DNS do sistema -----------------------------------------------------------
+    def aplicar_sistema(self):
+        ligado = bool(self.conf.get('ligado'))
+        try:
+            if ligado:
+                os.makedirs(os.path.dirname(NM_CONF), exist_ok=True)
+                with open(NM_CONF + '.tmp', 'w') as f:
+                    f.write('# CarinaeOS — Escudo: todo o DNS do computador passa pelo bloqueador de anúncios.\n'
+                            '# Para desligar: abra o Escudo (ou apague este ficheiro e: sudo systemctl reload NetworkManager)\n'
+                            '[global-dns-domain-*]\nservers=%s\n' % ENDERECO)
+                os.replace(NM_CONF + '.tmp', NM_CONF)
+            elif os.path.exists(NM_CONF):
+                os.remove(NM_CONF)
+            else:
+                return ''
+        except OSError as e:
+            return str(e)
+        return recarregar_nm()
+
+    # ---- rede de casa ----------------------------------------------------------------------------------
+    def ips_da_rede(self):
+        try:
+            s = subprocess.run(['ip', '-4', '-o', 'addr', 'show', 'scope', 'global'], capture_output=True,
+                               text=True, timeout=5).stdout
+        except Exception:
+            return []
+        r = []
+        for l in s.split('\n'):
+            m = re.search(r'\binet (\d+\.\d+\.\d+\.\d+)/', l)
+            if m and not re.search(r'\b(docker\d*|virbr\d*|br-[0-9a-f]+|veth\w+|tun\d+|wg\w*)\b', l):
+                ip = m.group(1)
+                if ipaddress.ip_address(ip).is_private:
+                    r.append(ip)
+        return r
+
+
+def recarregar_nm():
+    for args in (['nmcli', 'general', 'reload', 'conf,dns-full'], ['systemctl', 'reload', 'NetworkManager']):
+        try:
+            if subprocess.run(args, capture_output=True, timeout=20).returncode == 0:
+                return ''
+        except Exception:
+            pass
+    return 'não consegui avisar o NetworkManager'
+
+
+# =========================================================================================================
+# Pacotes de DNS
+# =========================================================================================================
+def _ler_n(s, n):
+    b = b''
+    while len(b) < n:
+        p = s.recv(n - len(b))
+        if not p:
+            raise OSError('ligação fechada')
+        b += p
+    return b
+
+
+def _pergunta(p):
+    """(nome, tipo, fim da pergunta) ou None."""
+    if len(p) < 17:
+        return None
+    flags = p[2]
+    if flags & 0x80 or struct.unpack('!H', p[4:6])[0] != 1:
+        return None
+    i, partes = 12, []
+    while i < len(p):
+        n = p[i]
+        if n == 0:
+            i += 1
+            break
+        if n & 0xC0 or i + 1 + n > len(p):
+            return None
+        partes.append(p[i + 1:i + 1 + n].decode('ascii', errors='replace').lower())
+        i += 1 + n
+    if i + 4 > len(p):
+        return None
+    tipo = struct.unpack('!H', p[i:i + 2])[0]
+    return '.'.join(partes), tipo, i + 4
+
+
+def _resposta_bloqueio(p, fim, tipo, nxdomain=False):
+    """0.0.0.0 / :: para A e AAAA (como o Pi-hole); sem respostas para os outros tipos."""
+    rd = p[2] & 0x01
+    cab = p[:2] + bytes([0x80 | 0x04 | rd, 0x80 | (3 if nxdomain else 0)])
+    pergunta = p[12:fim]
+    resp = b''
+    if not nxdomain and tipo in (1, 28):
+        dados = b'\x00' * (4 if tipo == 1 else 16)
+        resp = b'\xc0\x0c' + struct.pack('!HHIH', tipo, 1, 2, len(dados)) + dados
+    return cab + struct.pack('!HHHH', 1, 1 if resp else 0, 0, 0) + pergunta + resp
+
+
+def _servfail(p):
+    if len(p) < 12:
+        return None
+    q = _pergunta(p)
+    fim = q[2] if q else 12
+    rd = p[2] & 0x01
+    return p[:2] + bytes([0x80 | rd, 0x80 | 2]) + struct.pack('!HHHH', 1 if q else 0, 0, 0, 0) + p[12:fim]
+
+
+# =========================================================================================================
+# Servidores (UDP, TCP, controlo)
+# =========================================================================================================
+def servir_udp(escudo, sock):
+    while True:
+        try:
+            dados, de = sock.recvfrom(65535)
+        except OSError:
+            return
+
+        def um(dados=dados, de=de):
+            try:
+                r = escudo.tratar(dados, de[0])
+                if r:
+                    sock.sendto(r, de)
+            except Exception as e:
+                registo('erro a responder:', e)
+        escudo.pool.submit(um)
+
+
+class TCPDNS(socketserver.ThreadingTCPServer):
+    daemon_threads = True
+    allow_reuse_address = True
+
+
+def fazer_tcp(escudo, ip):
+    class H(socketserver.BaseRequestHandler):
+        def handle(self):
+            self.request.settimeout(10)
+            try:
+                while True:
+                    n = struct.unpack('!H', _ler_n(self.request, 2))[0]
+                    p = _ler_n(self.request, n)
+                    r = escudo.tratar(p, self.client_address[0], tcp=True)
+                    if r:
+                        self.request.sendall(struct.pack('!H', len(r)) + r)
+            except (OSError, struct.error):
+                pass
+    return TCPDNS((ip, PORTA), H)
+
+
+def abrir_udp(ip):
+    s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+    s.bind((ip, PORTA))
+    return s
+
+
+def ligar_ip(escudo, ip):
+    u = abrir_udp(ip)
+    t = fazer_tcp(escudo, ip)
+    threading.Thread(target=servir_udp, args=(escudo, u), daemon=True).start()
+    threading.Thread(target=t.serve_forever, daemon=True).start()
+    return u, t
+
+
+def vigiar_rede(escudo):
+    """Abre/fecha o DNS nos IPs da rede de casa conforme a opção 'rede' e os IPs que o PC tem."""
+    abertos = {}
+    while True:
+        queremos = set(escudo.ips_da_rede()) if escudo.conf.get('rede') else set()
+        for ip in list(abertos):
+            if ip not in queremos:
+                u, t = abertos.pop(ip)
+                try:
+                    u.close()
+                    t.shutdown()
+                    t.server_close()
+                except Exception:
+                    pass
+                registo('deixei de servir a rede em', ip)
+        for ip in queremos - set(abertos):
+            try:
+                abertos[ip] = ligar_ip(escudo, ip)
+                registo('a servir a rede de casa em', ip)
+            except OSError as e:
+                registo('não consegui abrir o DNS em', ip, e)
+        with escudo.trinco:
+            escudo.ips_abertos = sorted(abertos)
+        time.sleep(15)
+
+
+def e_admin(uid):
+    if uid == 0:
+        return True
+    try:
+        u = pwd.getpwuid(uid)
+        grupos = {grp.getgrgid(g).gr_name for g in os.getgrouplist(u.pw_name, u.pw_gid)}
+    except (KeyError, OSError):
+        return False
+    return bool(grupos & set(GRUPOS_ADMIN))
+
+
+def controlo(escudo):
+    try:
+        os.unlink(SOCK)
+    except OSError:
+        pass
+    s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+    s.bind(SOCK)
+    os.chmod(SOCK, 0o666)
+    s.listen(16)
+    while True:
+        try:
+            c, _ = s.accept()
+        except OSError:
+            continue
+        threading.Thread(target=_cliente_controlo, args=(escudo, c), daemon=True).start()
+
+
+def _cliente_controlo(escudo, c):
+    try:
+        c.settimeout(10)
+        cred = c.getsockopt(socket.SOL_SOCKET, socket.SO_PEERCRED, struct.calcsize('3i'))
+        _, uid, _ = struct.unpack('3i', cred)
+        dados = b''
+        while not dados.endswith(b'\n') and len(dados) < 1_000_000:
+            p = c.recv(65536)
+            if not p:
+                break
+            dados += p
+        pedido = json.loads(dados.decode() or '{}')
+        r = executar(escudo, pedido, e_admin(uid))
+        c.sendall((json.dumps(r, ensure_ascii=False) + '\n').encode())
+    except Exception as e:
+        try:
+            c.sendall((json.dumps(dict(erro=str(e))) + '\n').encode())
+        except OSError:
+            pass
+    finally:
+        c.close()
+
+
+LEITURA = {'estado'}   # o registo (que sites se visitam) só para administradores
+
+
+def executar(escudo, p, admin):
+    acao = p.get('acao', 'estado')
+    if acao not in LEITURA and not admin:
+        return dict(erro='Só um administrador pode mudar o Escudo.')
+    c = escudo.conf
+    mudou_listas = False
+    resultado = {}
+    if acao == 'estado':
+        e = estado(escudo)
+        if not admin:   # quem não é administrador (ex.: o convidado) só vê os números, não os sites
+            for k in ('topBloqueados', 'topPermitidos', 'clientes', 'permitidos', 'bloqueadosProprios',
+                      'regexBloqueio', 'regexPermitido'):
+                e[k] = []
+            e['soLeitura'] = True
+        return e
+    if acao == 'registo':
+        filtro = (p.get('filtro') or '').lower()
+        so = p.get('so', '')
+        with escudo.trinco:
+            linhas = list(escudo.recentes)
+        linhas.reverse()
+        if filtro:
+            linhas = [l for l in linhas if filtro in l[2] or filtro in l[1]]
+        if so == 'bloqueados':
+            linhas = [l for l in linhas if l[4] == 'bloqueado']
+        elif so == 'permitidos':
+            linhas = [l for l in linhas if l[4] != 'bloqueado']
+        return dict(linhas=linhas[:int(p.get('max', 300))])
+    with escudo.trinco:
+        if acao == 'ligar':
+            c['ligado'] = bool(p.get('valor'))
+            c['pausaAte'] = 0
+        elif acao == 'pausar':
+            c['pausaAte'] = time.time() + max(0, int(p.get('segundos', 300))) if p.get('segundos') else 0
+        elif acao in ('permitir', 'bloquear', 'tirarPermitido', 'tirarBloqueado'):
+            d = nome_valido(p.get('dominio', ''))
+            if not d:
+                return dict(erro='Isso não parece um domínio (ex.: anuncios.exemplo.com).')
+            lista = c['permitidos'] if acao in ('permitir', 'tirarPermitido') else c['bloqueados']
+            outra = c['bloqueados'] if acao == 'permitir' else c['permitidos'] if acao == 'bloquear' else None
+            if acao in ('permitir', 'bloquear'):
+                if d not in lista:
+                    lista.append(d)
+                if outra is not None and d in outra:
+                    outra.remove(d)
+            elif d in lista:
+                lista.remove(d)
+        elif acao in ('regexBloquear', 'regexPermitir', 'tirarRegex'):
+            x = (p.get('regex') or '').strip()
+            try:
+                re.compile(x)
+            except re.error as e:
+                return dict(erro='Expressão inválida: %s' % e)
+            if acao == 'tirarRegex':
+                for k in ('regexBloqueio', 'regexPermitido'):
+                    if x in c[k]:
+                        c[k].remove(x)
+            else:
+                k = 'regexBloqueio' if acao == 'regexBloquear' else 'regexPermitido'
+                if x and x not in c[k]:
+                    c[k].append(x)
+            escudo._compilar_regex()
+        elif acao == 'adicionarLista':
+            urls = [u.strip() for u in re.split(r'[\s,]+', p.get('url', '')) if u.strip()]
+            novas = 0
+            for url in urls:
+                if not re.match(r'^(https?|file)://', url):
+                    return dict(erro='O endereço tem de começar por http://, https:// ou file://')
+                if not any(l['url'] == url for l in c['listas']):
+                    c['listas'].append(dict(url=url, nome=p.get('nome') or '', ligada=True))
+                    novas += 1
+            mudou_listas = novas > 0
+            resultado['novas'] = novas
+        elif acao == 'tirarLista':
+            c['listas'] = [l for l in c['listas'] if l['url'] != p.get('url')]
+            try:
+                os.remove(ficheiro_cache(p.get('url', '')))
+            except OSError:
+                pass
+            mudou_listas = True
+        elif acao == 'ligarLista':
+            for l in c['listas']:
+                if l['url'] == p.get('url'):
+                    l['ligada'] = bool(p.get('valor'))
+            mudou_listas = True
+        elif acao == 'atualizar':
+            escudo.atualizar_em_fundo(True)
+            return dict(ok=True)
+        elif acao == 'servidores':
+            escolha = p.get('escolha', 'auto')
+            if escolha == 'proprios':
+                ips = [x for x in re.split(r'[\s,]+', p.get('ips', '')) if x]
+                if not ips or not all(_e_ip(x) for x in ips):
+                    return dict(erro='Escreva um ou mais IPs separados por espaço (ex.: 1.1.1.1 9.9.9.9)')
+                c['servidoresProprios'] = ips[:4]
+            elif escolha not in SERVIDORES and escolha != 'auto':
+                return dict(erro='escolha desconhecida')
+            c['servidores'] = escolha
+            escudo.upstream_visto = 0
+        elif acao == 'rede':
+            c['rede'] = bool(p.get('valor'))
+        elif acao == 'limparEstatisticas':
+            escudo.e = dict(total=0, bloqueados=0, dia='', totalDia=0, bloqueadosDia=0, topBloq={}, topPerm={},
+                            clientes={}, serie=[[0, 0] for _ in range(144)], serieInicio=0)
+            escudo.recentes.clear()
+        else:
+            return dict(erro='ação desconhecida: %s' % acao)
+        gravar_json(CONF, c)
+    if acao == 'ligar':
+        erro = escudo.aplicar_sistema()
+        if erro:
+            resultado['erro'] = erro
+    if mudou_listas:
+        escudo.atualizar_em_fundo(acao == 'adicionarLista' or (acao == 'ligarLista' and p.get('valor')),
+                                  None)
+    resultado.update(estado(escudo))
+    return resultado
+
+
+def estado(escudo):
+    with escudo.trinco:
+        c = escudo.conf
+        e = escudo.e
+        listas = []
+        for l in c.get('listas', []):
+            i = escudo.info_listas.get(l['url'], {})
+            listas.append(dict(url=l['url'], nome=l.get('nome', ''), ligada=l.get('ligada', True),
+                               dominios=i.get('dominios', 0), atualizada=i.get('atualizada', 0), erro=i.get('erro', '')))
+        top_b = sorted(e['topBloq'].items(), key=lambda kv: -kv[1])[:12]
+        top_p = sorted(e['topPerm'].items(), key=lambda kv: -kv[1])[:12]
+        clientes = sorted(e['clientes'].items(), key=lambda kv: -kv[1])[:12]
+        agora = int(time.time() // 600)
+        serie = list(e['serie'])
+        if e['serieInicio']:
+            atraso = agora - (e['serieInicio'] + 143)
+            if atraso > 0:
+                serie = (serie + [[0, 0]] * min(144, atraso))[-144:]
+        return dict(
+            servico=True, ligado=bool(c.get('ligado')), sistemaUsa=os.path.exists(NM_CONF),
+            pausaAte=c.get('pausaAte', 0) if c.get('pausaAte', 0) > time.time() else 0,
+            totalDia=e['totalDia'], bloqueadosDia=e['bloqueadosDia'], total=e['total'], bloqueados=e['bloqueados'],
+            dominiosBloqueados=len(escudo.exatos) + len(escudo.curingas), excecoes=len(escudo.excecoes),
+            aAtualizar=escudo.a_atualizar, listas=listas,
+            permitidos=list(c.get('permitidos', [])), bloqueadosProprios=list(c.get('bloqueados', [])),
+            regexBloqueio=list(c.get('regexBloqueio', [])), regexPermitido=list(c.get('regexPermitido', [])),
+            servidores=c.get('servidores', 'auto'), servidoresProprios=list(c.get('servidoresProprios', [])),
+            servidoresEmUso=escudo.servidores(), rede=bool(c.get('rede')),
+            ipsRede=list(getattr(escudo, 'ips_abertos', [])), ipsPossiveis=escudo.ips_da_rede(),
+            topBloqueados=top_b, topPermitidos=top_p, clientes=clientes, serie=serie, endereco=ENDERECO)
+
+
+# =========================================================================================================
+def socorro():
+    """Chamado pelo systemd se o serviço falhar de vez: devolve o DNS normal ao computador."""
+    if os.path.exists(NM_CONF):
+        os.remove(NM_CONF)
+        recarregar_nm()
+        registo('o serviço falhou: tirei o Escudo do DNS do sistema (a internet continua a funcionar)')
+    return 0
+
+
+def principal():
+    if '--socorro' in sys.argv:
+        return socorro()
+    if '--testar-lista' in sys.argv:
+        texto = open(sys.argv[-1], encoding='utf-8', errors='ignore').read()
+        a, b, c = ler_lista(texto)
+        print(json.dumps(dict(exatos=len(a), subdominios=len(b), excecoes=len(c),
+                              exemplo=sorted(a)[:5] + sorted(b)[:5]), ensure_ascii=False))
+        return 0
+    os.makedirs(VAR, exist_ok=True)
+    escudo = Escudo()
+    escudo.carregar_listas(False)
+    # atualiza as listas a cada N dias (e já agora se alguma nunca foi descarregada)
+    def atualizador():
+        while True:
+            dias = max(1, int(escudo.conf.get('atualizarDias', 7)))
+            mais_velha = min([i.get('atualizada', 0) for i in escudo.info_listas.values()] or [0])
+            if time.time() - mais_velha > dias * 86400:
+                escudo.carregar_listas(True)
+            time.sleep(3600)
+    threading.Thread(target=atualizador, daemon=True).start()
+
+    try:
+        ligar_ip(escudo, ENDERECO)
+    except OSError as e:
+        registo('não consegui escutar em %s:%d — %s' % (ENDERECO, PORTA, e))
+        return 1
+    escudo.ips_abertos = []
+    threading.Thread(target=vigiar_rede, args=(escudo,), daemon=True).start()
+    threading.Thread(target=controlo, args=(escudo,), daemon=True).start()
+    # o ficheiro do NetworkManager tem de bater com o "ligado" (ex.: depois de um socorro)
+    if bool(escudo.conf.get('ligado')) != os.path.exists(NM_CONF):
+        escudo.aplicar_sistema()
+    registo('a escutar em %s:%d' % (ENDERECO, PORTA))
+
+    parar = threading.Event()
+    signal.signal(signal.SIGTERM, lambda *a: parar.set())
+    signal.signal(signal.SIGINT, lambda *a: parar.set())
+    signal.signal(signal.SIGHUP, lambda *a: (setattr(escudo, 'conf', ler_conf()), escudo._compilar_regex(),
+                                             escudo.atualizar_em_fundo(False)))
+    while not parar.wait(60):
+        escudo.gravar_estat()
+    escudo.gravar_estat()
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(principal())

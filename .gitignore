@@ -1,0 +1,30 @@
+# CarinaeOS - o que nao vai para o repositorio
+
+# saidas do live-build (carinae-debian/)
+carinae-debian/.build/
+carinae-debian/binary/
+carinae-debian/chroot/
+carinae-debian/cache/
+carinae-debian/local/
+carinae-debian/*.iso
+carinae-debian/*.log
+carinae-debian/*.contents
+carinae-debian/*.files
+carinae-debian/*.packages
+carinae-debian/*.packages.*
+carinae-debian/*.modified_timestamps
+carinae-debian/chroot.*
+carinae-debian/config/binary
+carinae-debian/config/bootstrap
+carinae-debian/config/chroot
+carinae-debian/config/common
+carinae-debian/config/source
+carinae-debian/config/bootloaders/
+carinae-debian/config/packages.binary/
+carinae-debian/config/includes.chroot/
+carinae-debian/config/includes.binary/
+
+# Python
+__pycache__/
+*.pyc
+carinae-debian/config/packages.chroot/

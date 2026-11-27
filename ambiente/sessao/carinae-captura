@@ -1,0 +1,8 @@
+#!/bin/sh
+# CarinaeOS — Captura: fotografias do ecrã (com o editor para riscar, escrever e tapar detalhes) e
+# gravação de vídeo do ecrã. Funciona na sessão X11 e na sessão Wayland (Gravidade-wl).
+#   carinae-captura            o ecrã inteiro          carinae-captura regiao   escolher um retângulo
+#   carinae-captura janela     a janela ativa          carinae-captura tempo N  daqui a N segundos
+#   carinae-captura gravar     gravar um vídeo         carinae-captura parar    parar a gravação
+# As imagens vão para Imagens › Capturas de tela e os vídeos para Vídeos › Gravações de tela.
+exec python3 /usr/local/share/carinaeos/captura/captura.py "$@"

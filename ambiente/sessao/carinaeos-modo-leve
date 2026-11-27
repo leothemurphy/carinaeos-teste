@@ -1,0 +1,95 @@
+#!/bin/sh
+# CarinaeOS - modo leve e o arranque do compositor (picom), para qualquer computador:
+# com placa de vídeo a sério, sem aceleração 3D (máquinas virtuais, "llvmpipe") ou fraco.
+#   carinaeos-modo-leve estado     -> {"ligado": ..., "recomendado": ..., "motivo": "..."}
+#   carinaeos-modo-leve ligar | desligar
+#   carinaeos-modo-leve picom [--reiniciar]   arranca o picom com o desenho certo para esta máquina
+#   carinaeos-modo-leve qual       diz o desenho e a configuração que o picom usaria (e porquê)
+# A escolha fica em ~/.config/carinaeos/modo-leve (ligado / desligado). Sem escolha, o modo leve
+# liga-se sozinho nas máquinas virtuais e nos computadores fracos.
+# O modo leve NÃO desliga o compositor (sem ele a Dock e as barras ficavam com fundo preto): fica o
+# picom com o desenho "xrender" (não precisa da placa) e sem sombras, esbatimentos nem cantos.
+F="$HOME/.config/carinaeos/modo-leve"
+CFG="$HOME/.config/carinaeos"
+motivo=""
+virt=""
+command -v systemd-detect-virt >/dev/null && virt=$(systemd-detect-virt --vm 2>/dev/null)
+[ "$virt" = none ] && virt=""
+if [ -n "$virt" ]; then motivo="máquina virtual ($virt)"
+else
+    mem=$(awk '/MemTotal/{print int($2/1024)}' /proc/meminfo)
+    [ "${mem:-4096}" -lt 3500 ] && motivo="pouca memória"
+    [ "$(nproc)" -le 2 ] && motivo="${motivo:+$motivo, }poucos processadores"
+fi
+escolha=$(cat "$F" 2>/dev/null)
+# o modo leve antigo marcava "ligado" só com o ficheiro (vazio)
+[ -f "$F" ] && [ -z "$escolha" ] && escolha=ligado
+if [ "$escolha" = ligado ] || { [ -z "$escolha" ] && [ -n "$motivo" ]; }; then ligado=true; else ligado=false; fi
+
+# a placa desenha em 3D a sério? (sem o glxinfo: numa máquina virtual conta como "não")
+placa=""
+sem_3d() {
+    if command -v glxinfo >/dev/null && [ -n "$DISPLAY" ]; then
+        placa=$(timeout 5 glxinfo -B 2>/dev/null | sed -n 's/^ *OpenGL renderer string: //p')
+        case "$placa" in
+            ""|*llvmpipe*|*softpipe*|*"Software Rasterizer"*|*swrast*) return 0 ;;
+        esac
+        [ -n "$virt" ] && return 0      # SVGA3D do VirtualBox/VMware: falha muito com o glx
+        return 1
+    fi
+    [ -n "$virt" ]
+}
+
+# o desenho e a configuração do picom para esta máquina
+escolher_picom() {
+    base="$CFG/picom.conf"
+    [ -f "$base" ] || base=/usr/local/share/carinaeos/picom.conf
+    [ -f "$base" ] || base=/usr/share/carinaeos/picom.conf
+    pedido=$( PICOM_BACKEND=auto; . "$CFG/sessao.conf" >/dev/null 2>&1; echo "${PICOM_BACKEND:-auto}" )
+    porque=""
+    if [ "$pedido" = glx ] || [ "$pedido" = xrender ]; then
+        desenho=$pedido; porque="escolhido no sessao.conf"
+    elif sem_3d; then
+        desenho=xrender; porque="sem aceleração 3D${placa:+ ($placa)}${virt:+, máquina virtual $virt}"
+    else
+        desenho=glx; porque="placa: ${placa:-?}"
+    fi
+    [ "$ligado" = true ] && desenho=xrender && porque="modo leve${motivo:+ ($motivo)}; $porque"
+    conf=$base
+    if [ "$ligado" = true ] || [ "$desenho" = xrender ]; then
+        # a mesma configuração, sem o que pesa a quem não tem placa
+        mkdir -p "$HOME/.cache/carinaeos"
+        conf="$HOME/.cache/carinaeos/picom-leve.conf"
+        sed -e 's/^\( *shadow *= *\)true/\1false/' -e 's/^\( *fading *= *\)true/\1false/' \
+            -e 's/^\( *corner-radius *= *\).*/\10;/' -e 's/^\( *vsync *= *\)true/\1false/' \
+            -e '/^ *backend *=/d' "$base" > "$conf.novo" 2>/dev/null && mv -f "$conf.novo" "$conf" || conf=$base
+    fi
+}
+
+arrancar_picom() {
+    command -v picom >/dev/null || { echo "carinaeos-modo-leve: o picom não está instalado" >&2; return 1; }
+    if [ "$1" = --reiniciar ]; then
+        pkill -u "$(id -u)" -x picom
+        for i in 1 2 3 4 5 6 7 8 9 10; do pgrep -u "$(id -u)" -x picom >/dev/null || break; sleep 0.2; done
+    fi
+    pgrep -u "$(id -u)" -x picom >/dev/null && return 0
+    escolher_picom
+    echo "carinaeos-modo-leve: picom com $desenho ($porque)" >>"$HOME/.cache/carinaeos/picom.log"
+    setsid picom --config "$conf" --backend "$desenho" >>"$HOME/.cache/carinaeos/picom.log" 2>&1 < /dev/null &
+}
+
+case "$1" in
+    estado)
+        [ -n "$motivo" ] && rec=true || rec=false
+        printf '{"ligado": %s, "recomendado": %s, "motivo": "%s"}\n' "$ligado" "$rec" "$motivo" ;;
+    ativo) [ "$ligado" = true ] ;;
+    ligar)
+        mkdir -p "${F%/*}"; echo ligado > "$F"
+        ligado=true; arrancar_picom --reiniciar ;;
+    desligar)
+        mkdir -p "${F%/*}"; echo desligado > "$F"
+        ligado=false; arrancar_picom --reiniciar ;;
+    picom) mkdir -p "$HOME/.cache/carinaeos"; arrancar_picom "$2" ;;
+    qual) escolher_picom; echo "$desenho · $conf · $porque" ;;
+    *) echo "uso: carinaeos-modo-leve estado|ligar|desligar|picom [--reiniciar]|qual" >&2; exit 2 ;;
+esac
