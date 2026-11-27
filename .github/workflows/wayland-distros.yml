@@ -1,0 +1,33 @@
+# CarinaeOS (testes) - compila e instala a sessão Wayland (Gravidade-wl, Aurora-wl…) noutras distribuições,
+# por cima do ambiente X11 (instalar-universal.sh), e confirma que os programas ficam com as bibliotecas todas.
+name: Wayland noutras distros
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['wayland/**', 'ambiente/shell/**', '.github/workflows/wayland-distros.yml']
+
+jobs:
+  wayland:
+    strategy:
+      fail-fast: false
+      matrix:
+        imagem: ["debian:trixie", "ubuntu:25.10", "fedora:latest", "archlinux:latest", "opensuse/tumbleweed"]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - name: Wayland em ${{ matrix.imagem }}
+        run: |
+          docker run --rm -v "$PWD:/src" ${{ matrix.imagem }} bash -c '
+            set -e
+            case "${{ matrix.imagem }}" in
+              archlinux*) pacman -Syu --noconfirm >/dev/null ;;
+              opensuse*) zypper --non-interactive refresh >/dev/null ;;
+            esac
+            cp -r /src /tmp/r && cd /tmp/r/ambiente
+            ./instalar-universal.sh > /tmp/x11.log 2>&1 || { tail -40 /tmp/x11.log; exit 1; }
+            echo "== ambiente X11 instalado"
+            bash /tmp/r/wayland/instalar-wayland.sh
+          '

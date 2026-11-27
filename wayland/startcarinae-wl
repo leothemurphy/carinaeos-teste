@@ -1,0 +1,151 @@
+#!/bin/bash
+# CarinaeOS — a sessão Wayland própria (o que o ecrã de entrada corre ao escolher "CarinaeOS Wayland").
+# É o par do startcarinae (a sessão X11 de hoje, que continua a principal e não é tocada).
+#   Gravidade-wl (janelas) + Aurora-wl (barra, Dock, Launchpad) + energia + monitores, tudo nativo.
+# Registo: ~/.cache/carinaeos/sessao-wl.log   (a Aurora-wl em aurora-wl.log, a energia em energia-wl.log)
+# Para sair: menu Desligar › Terminar sessão, ou carinaeos-wl-sessao sair.
+# SPDX-License-Identifier: GPL-2.0-or-later
+
+# sem barramento D-Bus de sessão: arranja um e recomeça
+if [ -z "$DBUS_SESSION_BUS_ADDRESS" ] && command -v dbus-run-session >/dev/null; then
+    exec dbus-run-session "$0" "$@"
+fi
+
+C="$HOME/.cache/carinaeos"
+mkdir -p "$C" "$HOME/.config/carinaeos"
+REG="$C/sessao-wl.log"
+[ -f "$REG" ] && mv -f "$REG" "$REG.anterior"
+exec >"$REG" 2>&1
+echo "== CarinaeOS Wayland: sessão a começar $(date)"
+
+# --- ambiente: tudo Wayland nativo (sem Xwayland) ----------------------------------------
+unset DISPLAY XAUTHORITY
+export XDG_CURRENT_DESKTOP=CarinaeOS
+export XDG_SESSION_DESKTOP=carinaeos-wayland
+export DESKTOP_SESSION=carinaeos-wayland
+export XDG_SESSION_TYPE=wayland
+export QT_QPA_PLATFORM=wayland
+export QT_WAYLAND_DISABLE_WINDOWDECORATION=1     # a moldura é a da Gravidade-wl
+export GDK_BACKEND=wayland
+export MOZ_ENABLE_WAYLAND=1
+export SDL_VIDEODRIVER=wayland
+export ELECTRON_OZONE_PLATFORM_HINT=wayland
+export _JAVA_AWT_WM_NONREPARENTING=1
+unset KDE_SESSION_VERSION KDE_FULL_SESSION
+if [ -z "$QT_QPA_PLATFORMTHEME" ] && ls /usr/lib/*/qt6/plugins/platformthemes/libqt6ct.so >/dev/null 2>&1; then
+    command -v carinae-aparencia-qt >/dev/null && carinae-aparencia-qt >/dev/null 2>&1
+    export QT_QPA_PLATFORMTHEME=qt6ct
+fi
+export QT_LOGGING_RULES="${QT_LOGGING_RULES:+$QT_LOGGING_RULES;}qt6ct.debug=false"
+# o teclado: o das Configurações (teclado.json, a Gravidade-wl lê-o); sem ele, o do sistema
+if [ -f /etc/default/keyboard ] && [ -z "$XKB_DEFAULT_LAYOUT" ]; then
+    . /etc/default/keyboard
+    export XKB_DEFAULT_LAYOUT="${XKBLAYOUT:-pt}" XKB_DEFAULT_VARIANT="$XKBVARIANT" XKB_DEFAULT_OPTIONS="$XKBOPTIONS"
+fi
+export GRAVIDADE_WL_TERMINAL="carinae-terminal || foot"
+
+# --- a placa gráfica ----------------------------------------------------------------------
+# NVIDIA com o controlador proprietário antigo (470, Kepler como a GT 710): o wlroots não consegue desenhar
+# com ela. Dois modos:
+#   misto     desenha com os gráficos Intel/AMD da motherboard e mostra pela NVIDIA (rápido), se houver
+#   software  desenha no processador (pixman) e as apps com o Mesa por software (lento, mas funciona sempre)
+# Escolha em ~/.config/carinaeos/wayland-placa: auto (omissão) | misto | software
+placa_de() {   # placa_de i915 -> /dev/dri/cardN dessa placa
+    local c
+    for c in /sys/class/drm/card[0-9]; do
+        [ "$(basename "$(readlink -f "$c/device/driver" 2>/dev/null)")" = "$1" ] && { echo "/dev/dri/${c##*/}"; return 0; }
+    done
+    return 1
+}
+MODO=$(cat "$HOME/.config/carinaeos/wayland-placa" 2>/dev/null); MODO=${MODO:-auto}
+# conta o controlador que está mesmo a usar a placa (no arranque "Wayland (nouveau)" o módulo nvidia
+# pode estar carregado sem a usar)
+NV=$(placa_de nvidia); IG=""
+for c in /sys/class/drm/card[0-9]; do
+    echo "== placa ${c##*/}: $(basename "$(readlink -f "$c/device/driver" 2>/dev/null)")"
+done
+if [ -n "$NV" ]; then
+    ver=$(cat /sys/module/nvidia/version 2>/dev/null); maior=${ver%%.*}
+    echo "== NVIDIA com o controlador proprietário ${ver:-?}"
+    export WLR_NO_HARDWARE_CURSORS=1
+    if [ -z "$maior" ] || [ "$maior" -lt 495 ]; then
+        IG=$(placa_de i915 || placa_de amdgpu || placa_de radeon)
+        [ "$MODO" = auto ] && { [ -n "$IG" ] && MODO=misto || MODO=software; }
+    else
+        MODO=placa
+    fi
+else
+    [ "$MODO" = software ] || MODO=placa
+    # as bibliotecas da NVIDIA estão instaladas mas a placa é do nouveau/Intel/AMD: as apps usam o Mesa
+    if [ -f /usr/share/glvnd/egl_vendor.d/50_mesa.json ]; then
+        export __EGL_VENDOR_LIBRARY_FILENAMES=/usr/share/glvnd/egl_vendor.d/50_mesa.json __GLX_VENDOR_LIBRARY_NAME=mesa
+    fi
+fi
+modo_software() {
+    export WLR_RENDERER=pixman
+    unset WLR_DRM_DEVICES
+    [ -f /usr/share/glvnd/egl_vendor.d/50_mesa.json ] && export __EGL_VENDOR_LIBRARY_FILENAMES=/usr/share/glvnd/egl_vendor.d/50_mesa.json
+    export __GLX_VENDOR_LIBRARY_NAME=mesa LIBGL_ALWAYS_SOFTWARE=1
+    echo "== modo software: desenho no processador (pixman) e apps com o Mesa por software"
+}
+modo_misto() {
+    unset WLR_RENDERER LIBGL_ALWAYS_SOFTWARE
+    # a primeira placa da lista desenha (a Intel); a NVIDIA só mostra a imagem nos monitores dela
+    export WLR_DRM_DEVICES="$IG:$NV"
+    [ -f /usr/share/glvnd/egl_vendor.d/50_mesa.json ] && export __EGL_VENDOR_LIBRARY_FILENAMES=/usr/share/glvnd/egl_vendor.d/50_mesa.json
+    export __GLX_VENDOR_LIBRARY_NAME=mesa
+    echo "== modo misto: desenha a $IG (motherboard), mostra a $NV (NVIDIA)"
+}
+case "$MODO" in
+    misto) modo_misto ;;
+    software) modo_software ;;
+    *) echo "== a placa desenha sozinha (mesa)" ;;
+esac
+VIRT=$(systemd-detect-virt --vm 2>/dev/null); [ "$VIRT" = none ] && VIRT=""
+[ -n "$VIRT" ] && echo "== máquina virtual: $VIRT"
+
+if command -v dbus-update-activation-environment >/dev/null; then
+    dbus-update-activation-environment --systemd XDG_CURRENT_DESKTOP XDG_SESSION_DESKTOP DESKTOP_SESSION \
+        XDG_SESSION_TYPE QT_QPA_PLATFORM QT_QPA_PLATFORMTHEME GDK_BACKEND MOZ_ENABLE_WAYLAND QT_LOGGING_RULES 2>/dev/null
+fi
+
+# --- o que arranca lá dentro (com o WAYLAND_DISPLAY da Gravidade-wl) ------------------------
+A="$C/aurora-wl.log"; : > "$A"
+ARR="dbus-update-activation-environment --systemd WAYLAND_DISPLAY CARINAE_WL_PID 2>/dev/null"
+ARR="$ARR
+command -v carinae-telas-wl >/dev/null && carinae-telas-wl --aplicar"
+ARR="$ARR
+command -v carinae-energia-wl >/dev/null && { carinae-energia-wl >'$C/energia-wl.log' 2>&1 & }"
+# a Aurora-wl vigiada: "Recarregar o ambiente" sai com 42 e volta; se cair, volta (até 5 vezes seguidas)
+ARR="$ARR
+(f=0; while [ \$f -lt 5 ]; do i=\$(date +%s); CARINAE_VIGIADO=1 aurora-wl; r=\$?; [ \$r -eq 0 ] && break"
+ARR="$ARR
+[ \$r -eq 42 ] && { echo '== aurora-wl a recarregar'; continue; }; echo \"!! aurora-wl caiu (\$r)\""
+ARR="$ARR
+[ \$((\$(date +%s) - i)) -lt 15 ] && f=\$((f + 1)) || f=0; sleep 1; done) >>'$A' 2>&1 &"
+# o agente de autorização (a janela 'Autorizar'), a bandeja e os programas de arranque
+ARR="$ARR
+command -v carinae-senha >/dev/null && { carinae-senha >>'$C/senha-wl.log' 2>&1 & }"
+ARR="$ARR
+command -v carinae-vigia-bandeja >/dev/null && { carinae-vigia-bandeja >/dev/null 2>&1 & }"
+ARR="$ARR
+command -v carinae-papeis >/dev/null && { carinae-papeis >/dev/null 2>&1 & }"
+ARR="$ARR
+command -v carinae-aparencia-gtk >/dev/null && { carinae-aparencia-gtk >/dev/null 2>&1 & }"
+ARR="$ARR
+(sleep 6; command -v carinae-autostart >/dev/null && carinae-autostart) >>'$C/autostart-wl.log' 2>&1 &"
+
+echo "== a arrancar a Gravidade-wl"
+gravidade-wl --arrancar "$ARR"
+r=$?
+# o modo misto não acendeu nenhum monitor (a Gravidade-wl sai com 3): tenta já o desenho por software
+if [ "$r" -eq 3 ] && [ "$MODO" = misto ]; then
+    echo "!! o modo misto não acendeu nenhum monitor: a tentar o modo software"
+    modo_software
+    gravidade-wl --arrancar "$ARR"
+    r=$?
+fi
+echo "== CarinaeOS Wayland: sessão a acabar ($r) $(date)"
+# o que ficou da sessão (sem tocar na sessão X11, se houver outra aberta)
+for p in aurora-wl carinae-energia-wl; do pkill -TERM -u "$(id -u)" -x "$p" 2>/dev/null; done
+exit 0

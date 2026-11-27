@@ -1,0 +1,4 @@
+#!/bin/sh
+# CarinaeOS — Telas (monitores) da sessão Wayland: a mesma janela das Telas, pela Gravidade-wl (sem xrandr)
+#   carinae-telas-wl [--aplicar | --listar]
+exec python3 /usr/local/share/carinaeos-wl/telas/telas.py "$@"

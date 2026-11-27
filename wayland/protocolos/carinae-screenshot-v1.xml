@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<protocol name="carinae_screenshot_v1">
+  <copyright>
+    CarinaeOS — protocolo próprio para a captura e a gravação do ecrã (Gravidade-wl e carinae-captura-wl).
+    SPDX-License-Identifier: GPL-2.0-or-later
+  </copyright>
+
+  <description summary="fotografias do ecrã inteiro">
+    Só o programa carinae-captura-wl pode usar este protocolo (a Gravidade-wl esconde-o dos outros):
+    nenhum outro programa consegue ver o que está no ecrã.
+
+    Cada "capture" é uma fotografia: chegam "area" (a caixa de todos os monitores juntos) e, se houver,
+    "active_window" (a janela da frente, com moldura); o cliente cria um wl_buffer de memória partilhada
+    (wl_shm, ARGB8888) do tamanho da área e pede "copy"; chega "ready" ou "failed". Com o ecrã bloqueado
+    a fotografia falha sempre.
+  </description>
+
+  <interface name="carinae_screenshot_manager_v1" version="1">
+    <request name="destroy" type="destructor"/>
+    <request name="capture">
+      <arg name="screenshot" type="new_id" interface="carinae_screenshot_v1"/>
+    </request>
+  </interface>
+
+  <interface name="carinae_screenshot_v1" version="1">
+    <request name="destroy" type="destructor"/>
+    <request name="copy">
+      <arg name="buffer" type="object" interface="wl_buffer"/>
+    </request>
+    <event name="area">
+      <arg name="x" type="int"/>
+      <arg name="y" type="int"/>
+      <arg name="width" type="int"/>
+      <arg name="height" type="int"/>
+    </event>
+    <event name="active_window">
+      <arg name="x" type="int"/>
+      <arg name="y" type="int"/>
+      <arg name="width" type="int"/>
+      <arg name="height" type="int"/>
+    </event>
+    <event name="ready"/>
+    <event name="failed"/>
+  </interface>
+</protocol>

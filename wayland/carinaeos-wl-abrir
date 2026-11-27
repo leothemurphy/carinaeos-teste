@@ -1,0 +1,19 @@
+#!/bin/bash
+# CarinaeOS — abrir um programa DENTRO da janela de teste Wayland (a partir de qualquer terminal).
+#   carinaeos-wl-abrir /home/leo/Aplicativos/Vault3D/vault3d
+#   carinaeos-wl-abrir pake-alwaysclean
+[ $# -eq 0 ] && { echo "uso: carinaeos-wl-abrir PROGRAMA [argumentos]"; exit 1; }
+REG="$HOME/.cache/carinaeos/gravidade-wl.log"
+# o "ecrã" Wayland da janela de teste (a Gravidade-wl escreve-o no registo quando arranca)
+SOCK=$(grep -o 'WAYLAND_DISPLAY=[^ ,]*' "$REG" 2>/dev/null | tail -1 | cut -d= -f2)
+if [ -z "$SOCK" ] || ! pgrep -x gravidade-wl >/dev/null || [ ! -S "${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/$SOCK" ]; then
+    echo "A janela de teste não está aberta. Abra-a primeiro com: carinaeos-wl-testar"
+    exit 1
+fi
+# só Wayland (sem X11 por baixo)
+unset DISPLAY
+export WAYLAND_DISPLAY="$SOCK" XDG_SESSION_TYPE=wayland XDG_CURRENT_DESKTOP=CarinaeOS
+export QT_QPA_PLATFORM=wayland GDK_BACKEND=wayland SDL_VIDEODRIVER=wayland MOZ_ENABLE_WAYLAND=1
+export ELECTRON_OZONE_PLATFORM_HINT=wayland
+setsid "$@" >/dev/null 2>&1 < /dev/null &
+echo "A abrir \"$1\" dentro da janela de teste (WAYLAND_DISPLAY=$SOCK)."

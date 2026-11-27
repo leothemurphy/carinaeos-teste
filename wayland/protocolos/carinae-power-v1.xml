@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<protocol name="carinae_power_v1">
+  <copyright>
+    CarinaeOS — protocolo próprio da energia (Gravidade-wl e carinae-energia-wl).
+    SPDX-License-Identifier: GPL-2.0-or-later
+  </copyright>
+
+  <description summary="há quanto tempo ninguém mexe, e apagar/acender o ecrã">
+    Só o programa carinae-energia-wl pode usar este protocolo (a Gravidade-wl esconde-o dos outros).
+    A Gravidade-wl conta o tempo desde a última tecla, movimento ou clique; enquanto uma app pede que o
+    ecrã não se apague (o protocolo padrão idle-inhibit, que o Firefox, o Chrome e o mpv usam quando
+    mostram um vídeo), conta como se alguém estivesse a mexer. Qualquer tecla ou movimento acende o ecrã.
+  </description>
+
+  <interface name="carinae_power_v1" version="1">
+    <request name="destroy" type="destructor"/>
+
+    <request name="query_idle">
+      <description summary="pergunta: responde com um evento idle"/>
+    </request>
+
+    <event name="idle">
+      <arg name="seconds" type="uint" summary="segundos sem teclado nem rato"/>
+      <arg name="inhibited" type="uint" summary="1 se alguma janela à vista pede o ecrã ligado"/>
+    </event>
+
+    <request name="set_screen">
+      <description summary="apagar (0) ou acender (1) os monitores"/>
+      <arg name="on" type="uint"/>
+    </request>
+
+    <request name="reset_idle">
+      <description summary="conta como se alguém tivesse mexido agora (e acende o ecrã)"/>
+    </request>
+  </interface>
+</protocol>

@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<protocol name="carinae_output_v1">
+  <copyright>
+    CarinaeOS — protocolo próprio dos monitores (Gravidade-wl e carinae-monitores-wl).
+    SPDX-License-Identifier: GPL-2.0-or-later
+  </copyright>
+
+  <description summary="ler e mudar os monitores: resolução, frequência, posição, rotação, ligado/desligado">
+    Só o programa carinae-monitores-wl pode usar este protocolo (a Gravidade-wl esconde-o dos outros).
+    Para ler: query; chegam um evento head por monitor, cada um seguido dos seus eventos mode, e no fim done.
+    Para mudar: um config_head por monitor e depois apply; chega um evento applied. Se algum monitor
+    não aceitar, nada muda.
+  </description>
+
+  <interface name="carinae_output_manager_v1" version="1">
+    <request name="destroy" type="destructor"/>
+
+    <request name="query"/>
+
+    <event name="head">
+      <arg name="name" type="string" summary="ex.: HDMI-A-1"/>
+      <arg name="make" type="string"/>
+      <arg name="model" type="string"/>
+      <arg name="mm_width" type="int"/>
+      <arg name="mm_height" type="int"/>
+      <arg name="enabled" type="uint"/>
+      <arg name="x" type="int"/>
+      <arg name="y" type="int"/>
+      <arg name="transform" type="uint" summary="wl_output.transform (0 normal, 1 90°, 2 180°, 3 270°)"/>
+      <arg name="width" type="int" summary="o modo atual (sem rodar)"/>
+      <arg name="height" type="int"/>
+      <arg name="refresh" type="int" summary="mHz"/>
+    </event>
+
+    <event name="mode">
+      <arg name="width" type="int"/>
+      <arg name="height" type="int"/>
+      <arg name="refresh" type="int" summary="mHz"/>
+      <arg name="preferred" type="uint"/>
+    </event>
+
+    <event name="done"/>
+
+    <request name="config_head">
+      <arg name="name" type="string"/>
+      <arg name="enabled" type="uint"/>
+      <arg name="width" type="int"/>
+      <arg name="height" type="int"/>
+      <arg name="refresh" type="int" summary="mHz (0 = o primeiro com este tamanho)"/>
+      <arg name="x" type="int"/>
+      <arg name="y" type="int"/>
+      <arg name="transform" type="uint"/>
+    </request>
+
+    <request name="apply">
+      <arg name="test_only" type="uint" summary="1 = só experimentar se os monitores aceitam"/>
+    </request>
+
+    <event name="applied">
+      <arg name="ok" type="uint"/>
+      <arg name="message" type="string"/>
+    </event>
+  </interface>
+</protocol>

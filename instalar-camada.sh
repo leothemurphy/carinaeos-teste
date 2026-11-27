@@ -51,4 +51,10 @@ elif command -v pacman >/dev/null; then pacman -S --needed --noconfirm inter-fon
 elif command -v zypper >/dev/null; then zypper -n install google-inter-fonts noto-coloremoji-fonts >/dev/null 2>&1 || true
 fi
 fc-list 2>/dev/null | grep -qi "Inter" && echo "  ok  letra Inter" || echo "  (a letra Inter não ficou instalada: usa-se a do sistema)"
+# o ecrã de bloqueio (carinae-bloqueio) usa o PAM: o "common-auth" só existe no Debian/Ubuntu/openSUSE;
+# no Fedora e no Arch é o "system-auth" (sem isto a senha nunca era aceite ao desbloquear)
+if [ -f /etc/pam.d/carinae-bloqueio ] && grep -q '@include common-auth' /etc/pam.d/carinae-bloqueio && [ ! -f /etc/pam.d/common-auth ]; then
+    printf '%s\n' '# CarinaeOS — ecrã de bloqueio' 'auth include system-auth' 'account include system-auth' > /etc/pam.d/carinae-bloqueio
+    echo "  ok  ecrã de bloqueio com o PAM desta distribuição (system-auth)"
+fi
 echo "== Camada Carinae instalada"

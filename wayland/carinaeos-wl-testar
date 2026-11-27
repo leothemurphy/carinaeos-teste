@@ -1,0 +1,67 @@
+#!/bin/bash
+# CarinaeOS — experimentar a sessão Wayland DENTRO de uma janela (não mexe na sessão atual).
+#   carinaeos-wl-testar [--tamanho 1600x900]
+# Fecha-se como qualquer janela, ou com Ctrl+Alt+Esc lá dentro. Registo: ~/.cache/carinaeos/gravidade-wl.log
+REG="$HOME/.cache/carinaeos/gravidade-wl.log"
+mkdir -p "$(dirname "$REG")"
+: > "$REG"
+TAM=1600x900
+[ "${1:-}" = "--tamanho" ] && [ -n "${2:-}" ] && TAM=$2
+# a mesma disposição de teclado da sessão de hoje
+if [ -z "${XKB_DEFAULT_LAYOUT:-}" ] && command -v setxkbmap >/dev/null; then
+    export XKB_DEFAULT_LAYOUT=$(setxkbmap -query 2>/dev/null | awk '/^layout:/{print $2}')
+    export XKB_DEFAULT_VARIANT=$(setxkbmap -query 2>/dev/null | awk '/^variant:/{print $2}')
+fi
+TERM_WL="carinae-terminal || foot || xterm"
+export GRAVIDADE_WL_TERMINAL="$TERM_WL"
+# a Aurora-wl (papel de parede, barra, Dock, Launchpad) e um terminal
+REG_AURORA="$HOME/.cache/carinaeos/aurora-wl.log"
+: > "$REG_AURORA"
+if command -v aurora-wl >/dev/null; then
+    # vigiada como na sessão de hoje: "Recarregar o ambiente" sai com 42 e ela volta a arrancar
+    ARR="(while :; do CARINAE_VIGIADO=1 aurora-wl; [ \$? -eq 42 ] || break; echo '== aurora-wl a recarregar'; done) >>'$REG_AURORA' 2>&1 & sleep 1; $TERM_WL"
+else
+    ARR="$TERM_WL"
+fi
+# a energia (apagar o ecrã, bloquear, suspender, o botão de ligar) — registo: ~/.cache/carinaeos/energia-wl.log
+# os monitores como ficaram nas Telas desta sessão (~/.config/carinaeos/telas-wl.json)
+command -v carinae-telas-wl >/dev/null && ARR="carinae-telas-wl --aplicar >/dev/null 2>&1; $ARR"
+command -v carinae-energia-wl >/dev/null && ARR="carinae-energia-wl >'$HOME/.cache/carinaeos/energia-wl.log' 2>&1 & $ARR"
+echo "== $(date '+%F %T') a arrancar (teclado: ${XKB_DEFAULT_LAYOUT:-pt})" >> "$REG"
+
+DISPLAY_FORA=$DISPLAY
+XEPHYR_PID=""
+fechar() { [ -n "$XEPHYR_PID" ] && kill "$XEPHYR_PID" 2>/dev/null; }
+trap fechar EXIT
+
+# A NVIDIA com o driver 470 não deixa a sessão nova mostrar a imagem diretamente no X11 (falta o DRI3 e as
+# "shared pixmaps"). Nesse caso abrimos primeiro uma janela X à parte (Xephyr, que é só uma janela) e a
+# sessão nova desenha-se lá dentro, por software. É mais lento, mas serve para testar.
+if grep -q '^nvidia ' /proc/modules 2>/dev/null; then
+    if ! command -v Xephyr >/dev/null; then
+        zenity --error --width=420 --title="CarinaeOS Wayland" \
+            --text="Falta o Xephyr (a janela de teste para placas NVIDIA).\nCorra outra vez: bash ~/carinaeos-correcoes/wayland/instalar.sh" 2>/dev/null
+        exit 1
+    fi
+    N=5; while [ -e "/tmp/.X11-unix/X$N" ] || [ -e "/tmp/.X$N-lock" ]; do N=$((N + 1)); done
+    echo "== placa NVIDIA: janela Xephyr :$N + desenho por software (pixman)" >> "$REG"
+    Xephyr ":$N" -screen "$TAM" -title "CarinaeOS Wayland (teste)" -no-host-grab -nolisten tcp -br >> "$REG" 2>&1 &
+    XEPHYR_PID=$!
+    for _ in $(seq 1 50); do [ -e "/tmp/.X11-unix/X$N" ] && break; sleep 0.1; done
+    export DISPLAY=":$N"
+    export WLR_RENDERER=pixman
+    # sem placa a desenhar, as apps Qt Quick (a Aurora) também desenham por software
+    export QT_QUICK_BACKEND=software
+fi
+
+FORA=$DISPLAY_FORA
+t0=$(date +%s)
+gravidade-wl --janela --tamanho "$TAM" --arrancar "$ARR" >> "$REG" 2>&1
+r=$?
+echo "== $(date '+%F %T') saiu ($r)" >> "$REG"
+fechar; XEPHYR_PID=""
+# só é "não arrancou" se caiu logo no início (sair com Ctrl+Alt+Esc não é erro)
+if [ "$r" -ne 0 ] && [ $(( $(date +%s) - t0 )) -lt 5 ] && command -v zenity >/dev/null; then
+    DISPLAY="$FORA" zenity --error --width=420 --title="CarinaeOS Wayland" --text="A Gravidade-wl não arrancou.\nVeja: $REG" 2>/dev/null
+fi
+exit 0

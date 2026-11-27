@@ -20,6 +20,8 @@ cd "$DEST/ambiente"
 ./instalar-universal.sh "$@" < /dev/tty
 # por cima: os ícones (a estrela da Dock), a Central, Boas-vindas, Supernova, Música, papéis de parede…
 sudo bash "$DEST/instalar-camada.sh" "$DEST" < /dev/tty
+# a sessão Wayland (em teste), ao lado da X11; se não compilar nesta distribuição, a X11 fica na mesma
+bash "$DEST/wayland/instalar-wayland.sh" < /dev/tty || echo "  (a sessão Wayland não ficou instalada; a X11 está pronta)"
 echo
-echo "Pronto. Termine a sessão e, no ecrã de entrada, escolha \"CarinaeOS (Gravidade)\"."
+echo "Pronto. Termine a sessão e, no ecrã de entrada, escolha \"CarinaeOS (Gravidade)\" (X11) ou \"CarinaeOS Wayland (em teste)\"."
 echo "As áreas de trabalho criam-se com Windows+Seta para baixo (e mudam com Windows+Setas)."

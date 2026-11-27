@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<protocol name="carinae_lock_v1">
+  <copyright>
+    CarinaeOS — protocolo próprio do bloqueio do ecrã (Gravidade-wl e carinae-bloqueio-wl).
+    SPDX-License-Identifier: GPL-2.0-or-later
+  </copyright>
+
+  <description summary="bloquear o ecrã">
+    Só o programa carinae-bloqueio-wl pode usar este protocolo (a Gravidade-wl esconde-o dos outros).
+
+    Ao pedir "lock", a Gravidade-wl esconde logo tudo (fica um ecrã preto), tira o teclado e o rato a
+    todas as janelas e só os dá às superfícies do bloqueio. Só sai do bloqueio com "unlock_and_destroy",
+    que o programa de bloqueio só manda depois de a senha ser aceite pelo PAM.
+    Se o programa de bloqueio acabar sem desbloquear (cair, ser morto), o ecrã CONTINUA bloqueado
+    e a Gravidade-wl volta a lançar o carinae-bloqueio-wl.
+  </description>
+
+  <interface name="carinae_lock_manager_v1" version="1">
+    <request name="destroy" type="destructor"/>
+    <request name="lock">
+      <arg name="lock" type="new_id" interface="carinae_lock_v1"/>
+    </request>
+  </interface>
+
+  <interface name="carinae_lock_v1" version="1">
+    <request name="destroy" type="destructor">
+      <description summary="larga o objeto SEM desbloquear (o ecrã continua bloqueado)"/>
+    </request>
+
+    <request name="get_lock_surface">
+      <description summary="uma janela do ecrã de bloqueio (uma por monitor)"/>
+      <arg name="id" type="new_id" interface="carinae_lock_surface_v1"/>
+      <arg name="surface" type="object" interface="wl_surface"/>
+    </request>
+
+    <request name="unlock_and_destroy" type="destructor">
+      <description summary="a senha foi aceite: desbloquear"/>
+    </request>
+
+    <event name="locked">
+      <description summary="o ecrã está tapado: já nada de fora se vê nem recebe teclas"/>
+    </event>
+
+    <event name="finished">
+      <description summary="recusado (já há outro bloqueio a decorrer): destrua o objeto e saia"/>
+    </event>
+  </interface>
+
+  <interface name="carinae_lock_surface_v1" version="1">
+    <request name="destroy" type="destructor"/>
+    <request name="set_position">
+      <arg name="x" type="int"/>
+      <arg name="y" type="int"/>
+    </request>
+  </interface>
+</protocol>

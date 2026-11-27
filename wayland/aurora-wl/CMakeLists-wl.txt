@@ -1,0 +1,98 @@
+# CarinaeOS — Aurora para Wayland (aurora-wl).
+# O montar.sh junta numa pasta à parte o código da Aurora de hoje com as peças Wayland desta pasta e
+# põe este ficheiro lá como CMakeLists.txt. O código e a instalação da Aurora X11 não são tocados.
+cmake_minimum_required(VERSION 3.16)
+project(aurora-wl VERSION 0.1 LANGUAGES C CXX)
+include(GNUInstallDirs)
+
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_AUTOMOC ON)
+
+find_package(Qt6 6.4 REQUIRED COMPONENTS Core Gui Widgets Qml Quick QuickControls2 DBus)
+if(NOT TARGET Qt6::GuiPrivate)
+    message(FATAL_ERROR "faltam os cabeçalhos privados do Qt (pacote qt6-base-private-dev)")
+endif()
+find_package(PkgConfig REQUIRED)
+pkg_check_modules(WLC REQUIRED IMPORTED_TARGET wayland-client)
+pkg_get_variable(WAYLAND_SCANNER wayland-scanner wayland_scanner)
+if(NOT WAYLAND_SCANNER)
+    find_program(WAYLAND_SCANNER wayland-scanner REQUIRED)
+endif()
+
+qt_standard_project_setup()
+
+# --- o nosso protocolo: o wayland-scanner faz o código do lado da Aurora a partir do XML ---
+set(PROTOCOLO ${CMAKE_CURRENT_SOURCE_DIR}/protocolos/carinae-shell-v1.xml)
+set(PROTO_H ${CMAKE_CURRENT_BINARY_DIR}/carinae-shell-v1-client-protocol.h)
+set(PROTO_C ${CMAKE_CURRENT_BINARY_DIR}/carinae-shell-v1-protocol.c)
+add_custom_command(OUTPUT ${PROTO_H}
+    COMMAND ${WAYLAND_SCANNER} client-header ${PROTOCOLO} ${PROTO_H}
+    DEPENDS ${PROTOCOLO})
+add_custom_command(OUTPUT ${PROTO_C}
+    COMMAND ${WAYLAND_SCANNER} private-code ${PROTOCOLO} ${PROTO_C}
+    DEPENDS ${PROTOCOLO})
+set_source_files_properties(${PROTO_C} PROPERTIES SKIP_AUTOMOC ON)
+
+# --- CarinaeOS.Compat: o que substitui o Plasma (Kirigami, PlasmaCore, TaskManager, Kicker...) ---
+set_source_files_properties(qml-modulos/Compat/Units.qml qml-modulos/Compat/Theme.qml
+    PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
+
+qt_add_library(carinae_compat STATIC)
+qt_add_qml_module(carinae_compat
+    URI CarinaeOS.Compat
+    VERSION 1.0
+    OUTPUT_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/CarinaeOS/Compat
+    RESOURCE_PREFIX /qt/qml
+    SOURCES
+        src/wl/gestor.h src/wl/gestor.cpp
+        src/catalogo.h src/catalogo.cpp
+        src/compat/datasource.h src/compat/datasource.cpp
+        src/compat/icon.h src/compat/icon.cpp
+        src/compat/tasksmodel.h src/compat/tasksmodel.cpp
+        src/compat/rootmodel.h src/compat/rootmodel.cpp
+        src/compat/menu.h src/compat/menu.cpp
+        src/compat/windowthumbnail.h src/compat/windowthumbnail.cpp
+        src/compat/mpris.h src/compat/mpris.cpp
+    QML_FILES
+        qml-modulos/Compat/Units.qml
+        qml-modulos/Compat/Theme.qml
+        qml-modulos/Compat/Label.qml
+        qml-modulos/Compat/Button.qml
+        qml-modulos/Compat/ActivityInfo.qml
+        qml-modulos/Compat/Types.qml
+        qml-modulos/Compat/Dialog.qml
+        qml-modulos/Compat/DashboardWindow.qml
+)
+target_sources(carinae_compat PRIVATE ${PROTO_H} ${PROTO_C})
+target_include_directories(carinae_compat PUBLIC src src/compat ${CMAKE_CURRENT_BINARY_DIR})
+target_link_libraries(carinae_compat PUBLIC Qt6::Core Qt6::Gui Qt6::GuiPrivate Qt6::Widgets Qt6::Qml Qt6::Quick Qt6::DBus PkgConfig::WLC)
+
+# --- CarinaeOS.Base: Plasmoid (configuração da Dock), Sistema, KWindowSystem ---
+qt_add_library(carinae_base STATIC)
+qt_add_qml_module(carinae_base
+    URI CarinaeOS.Base
+    VERSION 1.0
+    OUTPUT_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/CarinaeOS/Base
+    RESOURCE_PREFIX /qt/qml
+    SOURCES
+        src/base/plasmoid.h src/base/plasmoid.cpp
+        src/base/sistema.h src/base/sistema.cpp
+        src/base/bandeja.h src/base/bandeja.cpp
+        src/base/vigia.h src/base/vigia.cpp
+        src/base/areatransferencia.h src/base/areatransferencia.cpp
+        src/base/notificacoes.h src/base/notificacoes.cpp
+    QML_FILES
+        qml-modulos/Base/PlasmoidItem.qml
+)
+target_include_directories(carinae_base PUBLIC src src/base)
+target_link_libraries(carinae_base PUBLIC carinae_compat)
+
+qt_add_executable(aurora-wl src/main.cpp)
+target_compile_definitions(aurora-wl PRIVATE CARINAE_QML_FONTE="${CMAKE_CURRENT_SOURCE_DIR}/qml")
+target_link_libraries(aurora-wl PRIVATE
+    carinae_compatplugin carinae_baseplugin carinae_compat carinae_base
+    Qt6::Widgets Qt6::Quick Qt6::QuickControls2)
+
+install(TARGETS aurora-wl RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+install(DIRECTORY qml/ DESTINATION ${CMAKE_INSTALL_DATADIR}/carinaeos-wl/shell)

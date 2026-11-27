@@ -1,0 +1,231 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<protocol name="carinae_shell_v1">
+  <copyright>
+    CarinaeOS — protocolo próprio entre a Gravidade-wl (o gestor de janelas) e a Aurora (o ambiente).
+    SPDX-License-Identifier: GPL-2.0-or-later
+  </copyright>
+
+  <description summary="o que a Aurora precisa de pedir à Gravidade-wl">
+    Só a Aurora (o programa aurora-wl) pode usar este protocolo: a Gravidade-wl esconde-o dos outros.
+
+    Uma janela normal da Aurora (um xdg_toplevel) passa a ser uma peça do ambiente pedindo um
+    carinae_shell_surface_v1 para a sua wl_surface: o papel de parede, a barra de cima, a Dock, os
+    avisos, o Launchpad. Essas janelas não têm moldura, ficam onde a Aurora diz, na camada certa,
+    não aparecem na lista de janelas e só recebem o teclado quando a Aurora quer.
+
+    O carinae_task_manager_v1 dá à Aurora a lista das janelas abertas (para a Dock) e deixa-a
+    ativar, minimizar, maximizar e fechar essas janelas.
+  </description>
+
+  <interface name="carinae_shell_v1" version="1">
+    <request name="destroy" type="destructor"/>
+
+    <request name="get_shell_surface">
+      <description summary="tornar uma janela da Aurora numa peça do ambiente"/>
+      <arg name="id" type="new_id" interface="carinae_shell_surface_v1"/>
+      <arg name="surface" type="object" interface="wl_surface"/>
+    </request>
+
+    <request name="get_task_manager">
+      <description summary="a lista das janelas abertas"/>
+      <arg name="id" type="new_id" interface="carinae_task_manager_v1"/>
+    </request>
+
+    <request name="toggle_desktop">
+      <description summary="mostrar a área de trabalho / voltar a mostrar as janelas"/>
+    </request>
+
+    <request name="set_workspace">
+      <description summary="mudar já para a área de trabalho n (a contar do 0); a animação é da Aurora"/>
+      <arg name="workspace" type="uint"/>
+    </request>
+
+    <request name="set_workspace_count">
+      <description summary="quantas áreas de trabalho há (as janelas das que saem vão para a última)"/>
+      <arg name="count" type="uint"/>
+    </request>
+
+    <request name="remove_workspace">
+      <description summary="apagar a área n: as janelas dela passam para a anterior, as de baixo sobem uma"/>
+      <arg name="workspace" type="uint"/>
+    </request>
+
+    <request name="set_pointer_tracking">
+      <description summary="receber (ou não) a posição do rato em todo o ecrã: canto ativo, agitar o cursor"/>
+      <arg name="enabled" type="uint"/>
+    </request>
+
+    <request name="set_gamma">
+      <description summary="luz noturna e brilho em todos os monitores (em milésimos: 1000 = normal)">
+        Os três primeiros são a "gama" de cada cor, como no xrandr --gamma (menos de 1000 = menos dessa cor);
+        o último é o brilho.
+      </description>
+      <arg name="red" type="uint"/>
+      <arg name="green" type="uint"/>
+      <arg name="blue" type="uint"/>
+      <arg name="brightness" type="uint"/>
+    </request>
+
+    <event name="switcher">
+      <description summary="o Alt+Tab: as janelas pela ordem (ids das tarefas) e a escolhida; lista vazia = acabou"/>
+      <arg name="tasks" type="array"/>
+      <arg name="index" type="uint"/>
+    </event>
+
+    <event name="workspaces">
+      <description summary="a área de trabalho à vista e quantas há (chega logo ao ligar e sempre que muda)"/>
+      <arg name="current" type="uint"/>
+      <arg name="count" type="uint"/>
+    </event>
+
+    <event name="zones">
+      <description summary="arrastar com Shift: as zonas à vista na área útil deste monitor; width 0 = escondê-las">
+        highlighted é a zona debaixo do rato (a contar do 0; -1 nenhuma). As zonas vêm de
+        ~/.config/carinaeos/zonas.conf (a Aurora desenha-as a partir do mesmo ficheiro).
+      </description>
+      <arg name="highlighted" type="int"/>
+      <arg name="x" type="int"/>
+      <arg name="y" type="int"/>
+      <arg name="width" type="int"/>
+      <arg name="height" type="int"/>
+    </event>
+
+    <event name="pointer">
+      <description summary="onde está o rato (só depois de set_pointer_tracking 1)"/>
+      <arg name="x" type="int"/>
+      <arg name="y" type="int"/>
+    </event>
+  </interface>
+
+  <interface name="carinae_shell_surface_v1" version="1">
+    <enum name="role">
+      <entry name="overlay" value="0" summary="por cima das janelas (Launchpad, menus da barra, prévias)"/>
+      <entry name="background" value="1" summary="o papel de parede: por baixo de tudo"/>
+      <entry name="panel" value="2" summary="barra de cima, Dock: por cima das janelas normais"/>
+      <entry name="notification" value="3" summary="avisos: por cima de tudo"/>
+    </enum>
+
+    <enum name="keyboard">
+      <entry name="none" value="0" summary="nunca recebe o teclado"/>
+      <entry name="on_demand" value="1" summary="recebe o teclado quando se clica nela"/>
+    </enum>
+
+    <enum name="edge">
+      <entry name="none" value="0"/>
+      <entry name="top" value="1"/>
+      <entry name="bottom" value="2"/>
+    </enum>
+
+    <request name="destroy" type="destructor"/>
+
+    <request name="set_role">
+      <arg name="role" type="uint" enum="role"/>
+    </request>
+
+    <request name="set_position">
+      <description summary="onde fica (coordenadas do ecrã todo, as mesmas que o QScreen da Aurora)"/>
+      <arg name="x" type="int"/>
+      <arg name="y" type="int"/>
+    </request>
+
+    <request name="set_keyboard">
+      <arg name="mode" type="uint" enum="keyboard"/>
+    </request>
+
+    <request name="set_exclusive_zone">
+      <description summary="reservar espaço que as janelas maximizadas não tapam">
+        Só para os painéis. Na borda de cima: reserva do topo da janela até "size" píxeis abaixo.
+        Na borda de baixo: reserva os últimos "size" píxeis da janela até ao fundo do monitor.
+        size 0 (ou edge none) tira a reserva.
+      </description>
+      <arg name="edge" type="uint" enum="edge"/>
+      <arg name="size" type="int"/>
+    </request>
+
+    <request name="focus">
+      <description summary="dar já o teclado a esta janela (Launchpad, Visão geral)"/>
+    </request>
+  </interface>
+
+  <interface name="carinae_task_manager_v1" version="1">
+    <request name="destroy" type="destructor"/>
+
+    <event name="task">
+      <description summary="há uma janela nova na lista (vêm a seguir os dados e um done)"/>
+      <arg name="task" type="new_id" interface="carinae_task_v1"/>
+    </event>
+  </interface>
+
+  <interface name="carinae_task_v1" version="1">
+    <enum name="state" bitfield="true">
+      <entry name="active" value="1"/>
+      <entry name="minimized" value="2"/>
+      <entry name="maximized" value="4"/>
+      <entry name="fullscreen" value="8"/>
+      <entry name="attention" value="16"/>
+    </enum>
+
+    <request name="destroy" type="destructor"/>
+    <request name="activate"/>
+    <request name="set_minimized">
+      <arg name="minimized" type="uint"/>
+    </request>
+    <request name="set_maximized">
+      <arg name="maximized" type="uint"/>
+    </request>
+    <request name="close"/>
+    <request name="set_workspace">
+      <description summary="levar esta janela para a área n"/>
+      <arg name="workspace" type="uint"/>
+    </request>
+    <request name="capture">
+      <description summary="uma fotografia do conteúdo da janela (para as miniaturas da Dock e do Alt+Tab)"/>
+      <arg name="capture" type="new_id" interface="carinae_capture_v1"/>
+    </request>
+
+    <event name="id">
+      <description summary="um número que identifica a janela enquanto ela existir"/>
+      <arg name="id" type="uint"/>
+    </event>
+    <event name="title">
+      <arg name="title" type="string"/>
+    </event>
+    <event name="app_id">
+      <arg name="app_id" type="string"/>
+    </event>
+    <event name="pid">
+      <arg name="pid" type="uint"/>
+    </event>
+    <event name="state">
+      <arg name="state" type="uint" enum="state"/>
+    </event>
+    <event name="workspace">
+      <description summary="em que área de trabalho está a janela"/>
+      <arg name="workspace" type="uint"/>
+    </event>
+    <event name="done">
+      <description summary="fim de um conjunto de mudanças"/>
+    </event>
+    <event name="closed">
+      <description summary="a janela fechou: o objeto já não serve (destrua-o)"/>
+    </event>
+  </interface>
+
+  <interface name="carinae_capture_v1" version="1">
+    <description summary="uma fotografia de uma janela, uma vez">
+      Logo a seguir a ser criado chega "size" (o tamanho da imagem) ou "failed". A Aurora cria então um
+      wl_buffer de memória partilhada (wl_shm, ARGB8888) desse tamanho e pede "copy"; chega "ready"
+      (a imagem está no buffer) ou "failed". Depois destrói-se o objeto.
+    </description>
+    <request name="destroy" type="destructor"/>
+    <request name="copy">
+      <arg name="buffer" type="object" interface="wl_buffer"/>
+    </request>
+    <event name="size">
+      <arg name="width" type="uint"/>
+      <arg name="height" type="uint"/>
+    </event>
+    <event name="ready"/>
+    <event name="failed"/>
+  </interface>
+</protocol>

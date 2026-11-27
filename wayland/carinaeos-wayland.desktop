@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=CarinaeOS Wayland (em teste)
+Comment=A sessão Wayland do CarinaeOS: Gravidade-wl + Aurora-wl, tudo nativo (a sessão X11 continua a principal)
+Exec=/usr/local/bin/startcarinae-wl
+TryExec=/usr/local/bin/startcarinae-wl
+DesktopNames=CarinaeOS

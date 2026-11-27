@@ -1,0 +1,39 @@
+#!/bin/bash
+# CarinaeOS — sair, bloquear, suspender, reiniciar e desligar na sessão Wayland (a da Gravidade-wl).
+# É o par do carinae-sessao (que é da sessão X11 de hoje e não deve ser usado aqui).
+#   carinaeos-wl-sessao sair | bloquear | suspender | reiniciar | desligar   [--sem-perguntar]
+acao=${1:-}
+perguntar=1
+for a in "$@"; do [ "$a" = "--sem-perguntar" ] && perguntar=0; done
+
+confirmar() {
+    [ "$perguntar" = 0 ] && return 0
+    command -v zenity >/dev/null || return 0
+    zenity --question --width=360 --title="CarinaeOS" --text="$1" 2>/dev/null
+}
+
+case "$acao" in
+    sair)
+        confirmar "Terminar a sessão Wayland?" || exit 0
+        # a Gravidade-wl sai limpa ao receber SIGTERM (fecha esta sessão; a de hoje continua)
+        if [ -n "${CARINAE_WL_PID:-}" ]; then kill -TERM "$CARINAE_WL_PID"; else pkill -TERM -u "$USER" -x gravidade-wl; fi ;;
+    bloquear)
+        # o carinae-bloqueio-wl pede o bloqueio à Gravidade-wl (protocolo carinae-lock-v1): ela tapa tudo e,
+        # se o ecrã de bloqueio cair, continua bloqueada e lança-o outra vez
+        if command -v carinae-bloqueio-wl >/dev/null; then
+            setsid carinae-bloqueio-wl >/dev/null 2>&1 < /dev/null &
+        else
+            # sem ecrã de bloqueio: falhar FECHADO — termina a sessão Wayland em vez de a deixar aberta
+            echo "carinaeos-wl-sessao: falta o carinae-bloqueio-wl — a terminar a sessão por segurança" >&2
+            if [ -n "${CARINAE_WL_PID:-}" ]; then kill -TERM "$CARINAE_WL_PID"; else pkill -TERM -u "$USER" -x gravidade-wl; fi
+        fi ;;
+    suspender)
+        systemctl suspend ;;
+    reiniciar)
+        confirmar "Reiniciar o computador?" && systemctl reboot ;;
+    desligar)
+        confirmar "Desligar o computador?" && systemctl poweroff ;;
+    *)
+        echo "uso: carinaeos-wl-sessao sair|bloquear|suspender|reiniciar|desligar [--sem-perguntar]" >&2
+        exit 1 ;;
+esac
