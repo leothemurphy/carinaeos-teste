@@ -37,7 +37,7 @@ done
 [ -n "$FAMILIA" ] || erro "Ainda não sei instalar em \"$PRETTY_NAME\". Instale à mão os pacotes de LEIA-ME e corra: cmake -S . -B construcao && sudo cmake --install construcao"
 echo "Sistema: $PRETTY_NAME  (família $FAMILIA)"
 # numa máquina virtual: o ajudante dela (o ecrã acompanha a janela, área de transferência partilhada)
-VIRT=$(systemd-detect-virt --vm 2>/dev/null); [ "$VIRT" = none ] && VIRT=""
+VIRT=$(systemd-detect-virt --vm 2>/dev/null || true); [ "$VIRT" = none ] && VIRT=""
 [ -n "$VIRT" ] && echo "Máquina virtual: $VIRT"
 convidado() {    # convidado debian|fedora|arch|suse -> o pacote do ajudante desta máquina virtual
     case "$VIRT:$1" in

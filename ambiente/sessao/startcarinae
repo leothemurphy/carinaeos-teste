@@ -108,7 +108,7 @@ command -v carinae-vigia-bandeja >/dev/null && carinae-vigia-bandeja &
 command -v xsetroot >/dev/null && xsetroot -cursor_name left_ptr
 # máquinas virtuais: o ajudante de cada uma (o ecrã acompanha o tamanho da janela, área de transferência
 # partilhada). Arrancam já, antes das janelas, para a Aurora nascer logo com o tamanho certo.
-VIRT=$(systemd-detect-virt --vm 2>/dev/null); [ "$VIRT" = none ] && VIRT=""
+VIRT=$(systemd-detect-virt --vm 2>/dev/null || true); [ "$VIRT" = none ] && VIRT=""
 if [ -n "$VIRT" ]; then
     marca "máquina virtual: $VIRT"
     case "$VIRT" in
