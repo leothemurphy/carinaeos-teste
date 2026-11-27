@@ -32,7 +32,7 @@ quero_apt="ca-certificates xwayland libxcb-xfixes0-dev libxcb-render0-dev build-
     libxcb-errors-dev seatd"
 quero_dnf="ca-certificates xorg-x11-server-Xwayland xorg-x11-server-Xwayland-devel gcc gcc-c++ cmake pkgconf-pkg-config meson ninja-build git wayland-devel wayland-protocols-devel
     libxkbcommon-devel cairo-devel libdrm-devel libxcb-devel xcb-util-wm-devel libinput-devel systemd-devel
-    libseat-devel pixman-devel hwdata qt6-qtbase-devel qt6-qtbase-private-devel qt6-qtdeclarative-devel
+    libseat-devel pixman-devel hwdata hwdata-devel qt6-qtbase-devel qt6-qtbase-private-devel qt6-qtdeclarative-devel
     qt6-qtwayland qt6-qtwayland-devel pam-devel mesa-libgbm-devel mesa-libEGL-devel mesa-libGLES-devel
     libdisplay-info-devel libliftoff-devel vulkan-loader-devel glslang xcb-util-renderutil-devel
     xcb-util-errors-devel"

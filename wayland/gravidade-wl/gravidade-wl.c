@@ -196,6 +196,7 @@ struct servidor {
     bool bloqueado;                    /* o ecrã está bloqueado: nada de fora se vê nem recebe teclas */
     struct wl_resource *bloqueio;      /* o carinae_lock_v1 do programa de bloqueio que está a correr */
     struct wl_event_source *relancar;  /* volta a lançar o carinae-bloqueio-wl se ele cair */
+    struct wl_event_source *batida;    /* dá "frames" às janelas escondidas, para não ficarem presas */
     struct wl_global *fotografia_global; /* carinae-screenshot-v1 */
     /* energia (carinae-power-v1) */
     struct wl_global *energia_global;
@@ -243,6 +244,7 @@ struct monitor {
     struct servidor *s;
     struct wlr_output *wlr_output;
     bool desligado;                    /* desligado nas Telas (a energia não o volta a acender) */
+    bool gama_pendente;                /* a gama nova vai no próximo desenho (sem "Device or resource busy") */
     struct wl_listener frame;
     struct wl_listener pedido_estado;
     struct wl_listener destruir;
@@ -300,6 +302,10 @@ struct janela {
     uint32_t estado_enviado;
     struct wl_list tarefas;            /* recursos carinae_task_v1 desta janela */
     struct wl_listener app_id;
+    /* fechar uma app que não responde: pedimos para fechar e "batemos à porta" (ping); sem resposta, terminamos */
+    struct wl_listener sem_resposta;
+    bool fecho_pedido;
+    int fecho_tentativas;
 };
 
 /* uma wl_surface que a Aurora marcou como peça do ambiente (pode chegar antes ou depois da janela xdg) */
@@ -402,8 +408,26 @@ static void j_ativar(struct janela *j, bool sim) {
 }
 
 static void j_fechar(struct janela *j) {
-    if (j->xs) wlr_xwayland_surface_close(j->xs);
-    else wlr_xdg_toplevel_send_close(j->xdg);
+    if (j->xs) { wlr_xwayland_surface_close(j->xs); return; }
+    wlr_xdg_toplevel_send_close(j->xdg);
+    /* se a app estiver presa, o ping fica sem resposta e janela_sem_resposta termina-a */
+    j->fecho_pedido = true;
+    wlr_xdg_surface_ping(j->xdg->base);
+}
+
+/* a app não respondeu ao ping depois de lhe pedirmos para fechar: está presa. 1.ª vez SIGTERM, depois SIGKILL */
+static void janela_sem_resposta(struct wl_listener *l, void *data) {
+    (void)data;
+    struct janela *j = wl_container_of(l, j, sem_resposta);
+    if (!j->fecho_pedido || j->shell || !j->xdg || !j->xdg->base->resource) return;
+    pid_t pid = 0; uid_t uid; gid_t gid;
+    wl_client_get_credentials(wl_resource_get_client(j->xdg->base->resource), &pid, &uid, &gid);
+    if (pid <= 1 || pid == getpid() || uid != getuid()) return;
+    const int sinal = j->fecho_tentativas++ == 0 ? SIGTERM : SIGKILL;
+    wlr_log(WLR_INFO, NOME ": a janela \"%s\" (pid %d) não responde: a terminar (%s)",
+            j->xdg->title ? j->xdg->title : "?", (int)pid, sinal == SIGTERM ? "SIGTERM" : "SIGKILL");
+    kill(pid, sinal);
+    if (sinal == SIGTERM) wlr_xdg_surface_ping(j->xdg->base);   /* se nem assim sair, a próxima falta mata-a */
 }
 
 /* avisa a app do estado (as apps X11 só sabem do ecrã inteiro e de minimizada) */
@@ -723,6 +747,8 @@ static void por_na_camada(struct janela *j, bool a_frente) {
     struct wlr_scene_tree *c = (j->ecra_inteiro && a_frente) ? j->s->camada_cheio : j->s->camada_janelas;
     if (j->arvore->node.parent != c) wlr_scene_node_reparent(&j->arvore->node, c);
 }
+
+static bool e_teclado_virtual(struct janela *j);
 
 /* uma janela normal só se vê se está mapeada, não minimizada e na área de trabalho à vista */
 static void atualizar_visivel(struct janela *j) {
@@ -1805,6 +1831,16 @@ static void aplicar_gama(struct servidor *s, struct wlr_output *o) {
             t[c * n + i] = (uint16_t)(v * 65535.0 + 0.5);
         }
     }
+    /* com o monitor já a desenhar, a gama vai junto com o próximo desenho: mandá-la à parte, a meio de uma troca
+       de imagem, dava "Atomic commit failed: Device or resource busy" e saltava imagens */
+    struct monitor *m;
+    wl_list_for_each(m, &s->monitores, link) {
+        if (m->wlr_output != o) continue;
+        free(t);
+        m->gama_pendente = true;
+        wlr_output_schedule_frame(o);
+        return;
+    }
     struct wlr_output_state st;
     wlr_output_state_init(&st);
     wlr_output_state_set_gamma_lut(&st, n, t, t + n, t + 2 * n);
@@ -1813,13 +1849,46 @@ static void aplicar_gama(struct servidor *s, struct wlr_output *o) {
     free(t);
 }
 
+/* a tabela de gama (luz noturna + brilho) dentro de um estado; falso se o monitor não aceita gama */
+static bool gama_no_estado(struct servidor *s, struct wlr_output *o, struct wlr_output_state *st) {
+    const size_t n = wlr_output_get_gamma_size(o);
+    if (n < 2) return false;
+    uint16_t *t = calloc(3 * n, sizeof(uint16_t));
+    if (!t) return false;
+    const double brilho = s->gama[3] / 1000.0;
+    for (int c = 0; c < 3; ++c) {
+        double g = s->gama[c] / 1000.0;
+        if (g < 0.1) g = 0.1;
+        for (size_t i = 0; i < n; ++i) {
+            double v = pow((double)i / (double)(n - 1), 1.0 / g) * brilho;
+            if (v < 0) v = 0;
+            if (v > 1) v = 1;
+            t[c * n + i] = (uint16_t)(v * 65535.0 + 0.5);
+        }
+    }
+    wlr_output_state_set_gamma_lut(st, n, t, t + n, t + 2 * n);
+    free(t);
+    return true;
+}
+
 /* ---- monitores -------------------------------------------------------------------------------- */
 static void monitor_frame(struct wl_listener *l, void *data) {
     (void)data;
     struct monitor *m = wl_container_of(l, m, frame);
     struct wlr_scene_output *so = wlr_scene_get_scene_output(m->s->cena, m->wlr_output);
     if (!so) return;                   /* desligado nas Telas */
-    wlr_scene_output_commit(so, NULL);
+    if (m->gama_pendente) {
+        struct wlr_output_state st;
+        wlr_output_state_init(&st);
+        gama_no_estado(m->s, m->wlr_output, &st);
+        if (wlr_scene_output_build_state(so, &st, NULL) && wlr_output_commit_state(m->wlr_output, &st))
+            m->gama_pendente = false;
+        else
+            wlr_output_schedule_frame(m->wlr_output);   /* tenta outra vez no próximo */
+        wlr_output_state_finish(&st);
+    } else {
+        wlr_scene_output_commit(so, NULL);
+    }
     struct timespec agora;
     clock_gettime(CLOCK_MONOTONIC, &agora);
     wlr_scene_output_send_frame_done(so, &agora);
@@ -2163,6 +2232,7 @@ static void janela_destruir(struct wl_listener *l, void *data) {
     wl_list_remove(&j->pedido_minimizar.link);
     wl_list_remove(&j->titulo.link);
     wl_list_remove(&j->app_id.link);
+    wl_list_remove(&j->sem_resposta.link);
     wl_list_remove(&j->link_todas);
     tarefas_fechar(j);
     if (j->na_lista) { wl_list_remove(&j->link); j->na_lista = false; }
@@ -2173,6 +2243,38 @@ static void janela_destruir(struct wl_listener *l, void *data) {
     if (j->s->agarrada == j) largar(j->s);
     wlr_scene_node_destroy(&j->arvore->node);
     free(j);
+}
+
+/* As janelas escondidas (noutra área de trabalho, minimizadas ou tapadas) não recebem "frames" da cena. Muitas apps
+   (Qt, GTK, Chromium/Electron, tudo o que usa o Mesa com vsync) ficam então paradas à espera dentro do
+   eglSwapBuffers — e uma app parada nem o "fechar" ouve. Quatro vezes por segundo damos-lhes um frame para não
+   ficarem presas (como fazem o KWin e o Mutter); as que estão à vista continuam com os frames do monitor. */
+#define BATIDA_MS 250
+static void frame_para(struct wlr_surface *sup, int sx, int sy, void *dados) {
+    (void)sx; (void)sy;
+    wlr_surface_send_frame_done(sup, dados);
+}
+static void frame_tapada(struct wlr_scene_buffer *sb, int sx, int sy, void *dados) {
+    (void)sx; (void)sy;
+    if (sb->primary_output) return;    /* um monitor mostra-a: recebe os frames dele */
+    struct wlr_scene_surface *ss = wlr_scene_surface_try_from_buffer(sb);
+    if (ss && ss->surface) wlr_surface_send_frame_done(ss->surface, dados);
+}
+static int batida_janelas(void *dados) {
+    struct servidor *s = dados;
+    struct timespec agora;
+    clock_gettime(CLOCK_MONOTONIC, &agora);
+    struct janela *j;
+    wl_list_for_each(j, &s->todas, link_todas) {
+        if (!j->xdg || !j->xdg->base->surface->mapped) continue;
+        if (j->shell) continue;
+        if (!j->arvore->node.enabled)
+            wlr_xdg_surface_for_each_surface(j->xdg->base, frame_para, &agora);
+        else   /* à vista mas talvez tapada por outra: só as partes que nenhum monitor está a mostrar */
+            wlr_scene_node_for_each_buffer(&j->conteudo->node, frame_tapada, &agora);
+    }
+    wl_event_source_timer_update(s->batida, BATIDA_MS);
+    return 0;
 }
 
 static void nova_janela(struct wl_listener *l, void *data) {
@@ -2212,6 +2314,8 @@ static void nova_janela(struct wl_listener *l, void *data) {
     wl_signal_add(&xdg->events.set_title, &j->titulo);
     j->app_id.notify = janela_app_id;
     wl_signal_add(&xdg->events.set_app_id, &j->app_id);
+    j->sem_resposta.notify = janela_sem_resposta;
+    wl_signal_add(&xdg->base->events.ping_timeout, &j->sem_resposta);
 
     /* a Aurora pode ter marcado esta superfície antes de ela ser uma janela */
     struct sup_shell *ss;
@@ -3787,6 +3891,9 @@ int main(int argc, char **argv) {
     wl_list_init(&s.janelas);
     wl_list_init(&s.todas);
     s.xdg_shell = wlr_xdg_shell_create(s.display, 3);
+    s.xdg_shell->ping_timeout = 3000;   /* 3 s sem responder = presa (ver janela_sem_resposta) */
+    s.batida = wl_event_loop_add_timer(wl_display_get_event_loop(s.display), batida_janelas, &s);
+    wl_event_source_timer_update(s.batida, BATIDA_MS);
     s.nova_janela.notify = nova_janela;
     wl_signal_add(&s.xdg_shell->events.new_toplevel, &s.nova_janela);
     s.novo_popup.notify = novo_popup;
