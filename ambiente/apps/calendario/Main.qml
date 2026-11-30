@@ -1,6 +1,7 @@
 // CarinaeOS — Calendário: o mês inteiro, o dia escolhido e os eventos (a mesma agenda do relógio da barra)
 import QtQuick
 import QtQuick.Controls
+import "file:///usr/local/share/carinaeos/comum/tema"
 
 ApplicationWindow {
     id: janela
@@ -8,14 +9,14 @@ ApplicationWindow {
     minimumWidth: 900; minimumHeight: 600
     visible: true
     title: "Calendário"
-    color: "#0c0a14"
+    color: Tema.c("#0c0a14")
     font.family: "Inter"; font.pixelSize: 14
 
-    readonly property color ambar: "#ffb46e"
-    readonly property color rosa: "#ff6f91"
-    readonly property color texto: "#f6f2ff"
-    readonly property color suave: "#b9b0cc"
-    readonly property color cartao: Qt.rgba(1, 1, 1, 0.05)
+    readonly property color ambar: Tema.c("#ffb46e")
+    readonly property color rosa: Tema.c("#ff6f91")
+    readonly property color texto: Tema.c("#f6f2ff")
+    readonly property color suave: Tema.c("#b9b0cc")
+    readonly property color cartao: Tema.rgba(1, 1, 1, 0.05)
 
     property int ano: 2026
     property int mes: 0                  // 0 = janeiro
@@ -53,14 +54,14 @@ ApplicationWindow {
         property bool principal: false
         signal carregado()
         width: tPil.implicitWidth + 30; height: 34; radius: 17
-        color: principal ? janela.ambar : Qt.rgba(1, 1, 1, mPil.containsMouse ? 0.14 : 0.08)
-        Text { id: tPil; anchors.centerIn: parent; text: pil.texto; color: pil.principal ? "#1a0f14" : janela.texto; font.weight: pil.principal ? Font.Bold : Font.Normal }
+        color: principal ? janela.ambar : Tema.rgba(1, 1, 1, mPil.containsMouse ? 0.14 : 0.08)
+        Text { id: tPil; anchors.centerIn: parent; text: pil.texto; color: pil.principal ? Tema.c("#1a0f14") : janela.texto; font.weight: pil.principal ? Font.Bold : Font.Normal }
         MouseArea { id: mPil; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: pil.carregado() }
     }
     // campo de texto escuro
     component Campo: TextField {
-        color: janela.texto; placeholderTextColor: Qt.rgba(1, 1, 1, 0.35); selectByMouse: true
-        background: Rectangle { radius: 10; color: Qt.rgba(1, 1, 1, 0.07); border.color: parent.activeFocus ? janela.ambar : Qt.rgba(1, 1, 1, 0.12) }
+        color: janela.texto; placeholderTextColor: Tema.rgba(1, 1, 1, 0.35); selectByMouse: true
+        background: Rectangle { radius: 10; color: Tema.rgba(1, 1, 1, 0.07); border.color: parent.activeFocus ? janela.ambar : Tema.rgba(1, 1, 1, 0.12) }
     }
     // escolha entre várias opções (pílulas), em vez de um ComboBox claro do estilo Basic
     component Escolha: Flow {
@@ -75,7 +76,7 @@ ApplicationWindow {
                 required property var modelData
                 readonly property bool sim: esc.valor === modelData[0]
                 width: tEsc.implicitWidth + 20; height: 28; radius: 14
-                color: sim ? Qt.rgba(1, 0.7, 0.43, 0.25) : Qt.rgba(1, 1, 1, mEsc.containsMouse ? 0.10 : 0.05)
+                color: sim ? Tema.rgba(1, 0.7, 0.43, 0.25) : Tema.rgba(1, 1, 1, mEsc.containsMouse ? 0.10 : 0.05)
                 border.color: sim ? janela.ambar : "transparent"
                 Text { id: tEsc; anchors.centerIn: parent; text: modelData[1]; color: sim ? janela.ambar : janela.texto; font.pixelSize: 12 }
                 MouseArea { id: mEsc; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: esc.escolhido(modelData[0]) }
@@ -87,8 +88,8 @@ ApplicationWindow {
     Rectangle {
         id: lado
         width: 250; height: parent.height
-        color: Qt.rgba(1, 1, 1, 0.035)
-        Rectangle { anchors.right: parent.right; width: 1; height: parent.height; color: Qt.rgba(1, 1, 1, 0.07) }
+        color: Tema.rgba(1, 1, 1, 0.035)
+        Rectangle { anchors.right: parent.right; width: 1; height: parent.height; color: Tema.rgba(1, 1, 1, 0.07) }
         Column {
             x: 18; y: 22; width: parent.width - 36; spacing: 14
             Row {
@@ -103,13 +104,13 @@ ApplicationWindow {
                 delegate: Rectangle {
                     required property var modelData
                     width: parent.width; height: 36; radius: 9
-                    color: mCal.containsMouse ? Qt.rgba(1, 1, 1, 0.06) : "transparent"
+                    color: mCal.containsMouse ? Tema.rgba(1, 1, 1, 0.06) : "transparent"
                     Rectangle {          // a caixa: cheia com a cor quando o calendário está à vista
                         x: 8; anchors.verticalCenter: parent.verticalCenter
                         width: 16; height: 16; radius: 5
                         color: modelData.visivel ? modelData.cor : "transparent"
                         border.color: modelData.cor; border.width: 2
-                        Text { anchors.centerIn: parent; visible: modelData.visivel; text: "✓"; color: "#1a0f14"; font.pixelSize: 11; font.bold: true }
+                        Text { anchors.centerIn: parent; visible: modelData.visivel; text: "✓"; color: Tema.c("#1a0f14"); font.pixelSize: 11; font.bold: true }
                     }
                     Text { x: 34; width: parent.width - 70; anchors.verticalCenter: parent.verticalCenter; elide: Text.ElideRight
                            text: modelData.nome; color: modelData.visivel ? janela.texto : janela.suave; font.pixelSize: 13 }
@@ -166,9 +167,9 @@ ApplicationWindow {
                     id: celula
                     required property var modelData
                     width: grade.cw; height: grade.ch
-                    color: janela.diaEscolhido === modelData.data ? Qt.rgba(1, 0.7, 0.43, 0.10)
-                         : mCel.containsMouse ? Qt.rgba(1, 1, 1, 0.04) : "transparent"
-                    border.color: Qt.rgba(1, 1, 1, 0.06)
+                    color: janela.diaEscolhido === modelData.data ? Tema.rgba(1, 0.7, 0.43, 0.10)
+                         : mCel.containsMouse ? Tema.rgba(1, 1, 1, 0.04) : "transparent"
+                    border.color: Tema.rgba(1, 1, 1, 0.06)
                     opacity: modelData.doMes ? 1 : 0.38
                     Rectangle {          // o número do dia (hoje: círculo âmbar/rosa)
                         x: 6; y: 6; width: 26; height: 26; radius: 13
@@ -176,7 +177,7 @@ ApplicationWindow {
                         color: "transparent"
                         Text { anchors.centerIn: parent; text: celula.modelData.dia; font.pixelSize: 13
                                font.weight: celula.modelData.hoje ? Font.Bold : Font.Normal
-                               color: celula.modelData.hoje ? "#1a0f14" : (celula.modelData.fimDeSemana ? janela.suave : janela.texto) }
+                               color: celula.modelData.hoje ? Tema.c("#1a0f14") : (celula.modelData.fimDeSemana ? janela.suave : janela.texto) }
                     }
                     Column {
                         x: 4; y: 36; width: parent.width - 8; spacing: 2
@@ -202,7 +203,7 @@ ApplicationWindow {
                 }
             }
         }
-        Gradient { id: fundoHoje; orientation: Gradient.Horizontal; GradientStop { position: 0; color: "#ffb46e" } GradientStop { position: 1; color: "#ff6f91" } }
+        Gradient { id: fundoHoje; orientation: Gradient.Horizontal; GradientStop { position: 0; color: Tema.c("#ffb46e") } GradientStop { position: 1; color: Tema.c("#ff6f91") } }
     }
 
     // ---- o dia escolhido / o formulário ------------------------------------------------------------
@@ -210,8 +211,8 @@ ApplicationWindow {
         id: painel
         anchors.right: parent.right
         width: 340; height: parent.height
-        color: Qt.rgba(1, 1, 1, 0.035)
-        Rectangle { width: 1; height: parent.height; color: Qt.rgba(1, 1, 1, 0.07) }
+        color: Tema.rgba(1, 1, 1, 0.035)
+        Rectangle { width: 1; height: parent.height; color: Tema.rgba(1, 1, 1, 0.07) }
 
         // o dia
         Flickable {
@@ -236,7 +237,7 @@ ApplicationWindow {
                         id: ev
                         required property var modelData
                         width: colDia.width; height: colEv.implicitHeight + 22; radius: 12
-                        color: mEv.containsMouse ? Qt.rgba(1, 1, 1, 0.09) : janela.cartao
+                        color: mEv.containsMouse ? Tema.rgba(1, 1, 1, 0.09) : janela.cartao
                         Rectangle { width: 4; height: parent.height; radius: 2; color: ev.modelData.cor }
                         Column {
                             id: colEv
@@ -254,7 +255,7 @@ ApplicationWindow {
                             visible: !ev.modelData.soLeitura
                             anchors.right: parent.right; anchors.rightMargin: 8; anchors.top: parent.top; anchors.topMargin: 8
                             width: 28; height: 28; radius: 14
-                            color: Qt.rgba(1, 0.43, 0.57, mApagar.containsMouse ? 0.35 : 0)
+                            color: Tema.rgba(1, 0.43, 0.57, mApagar.containsMouse ? 0.35 : 0)
                             Text { anchors.centerIn: parent; text: "🗑"; font.pixelSize: 13; color: janela.texto }
                             MouseArea { id: mApagar; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                                         onClicked: agenda.apagar(ev.modelData.id) }
@@ -311,7 +312,7 @@ ApplicationWindow {
         anchors.bottom: parent.bottom; anchors.bottomMargin: 18
         x: lado.width + (centro.width - width) / 2
         width: Math.min(560, tAviso.implicitWidth + 60); height: 42; radius: 21
-        color: "#2a2140"; border.color: Qt.rgba(1, 0.7, 0.45, 0.4)
+        color: Tema.c("#2a2140"); border.color: Tema.rgba(1, 0.7, 0.45, 0.4)
         Text { id: tAviso; anchors.centerIn: parent; text: agenda.mensagem; color: janela.texto; font.pixelSize: 13 }
         MouseArea { anchors.fill: parent; onClicked: agenda.esquecerMensagem() }
         Timer { running: agenda.mensagem !== "" && agenda.mensagem.indexOf("Não") !== 0; interval: 3500; onTriggered: agenda.esquecerMensagem() }

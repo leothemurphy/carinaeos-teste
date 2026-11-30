@@ -25,6 +25,7 @@
 
 #include <poll.h>
 #include <signal.h>
+#include <sys/stat.h>
 #include <sys/time.h>
 #include <unistd.h>
 
@@ -50,14 +51,42 @@ static const int MAX_AREAS = 8;    // áreas de trabalho: até 8; quantas há mu
 static int nAreas = 1;              // (a Aurora guarda quantas e como são, em carinaeos-shell.json "areas")
 
 struct Cor { double r, g, b; };
-static const Cor COR_TITULO_ATIVO   = {0.125, 0.118, 0.157};
-static const Cor COR_TITULO_INATIVO = {0.090, 0.086, 0.110};
-static const Cor COR_TEXTO_ATIVO    = {0.945, 0.933, 0.965};
-static const Cor COR_TEXTO_INATIVO  = {0.55, 0.54, 0.60};
+// as cores da moldura: claras (o visual Lótus) ou escuras (~/.config/carinaeos/molduras: "escuro")
+static Cor COR_TITULO_ATIVO   = {0.953, 0.949, 0.980};
+static Cor COR_TITULO_INATIVO = {0.910, 0.906, 0.941};
+static Cor COR_TEXTO_ATIVO    = {0.165, 0.153, 0.251};
+static Cor COR_TEXTO_INATIVO  = {0.545, 0.533, 0.612};
+static bool temaClaro = true;
 static const Cor COR_FECHAR  = {1.00, 0.373, 0.341};   // #ff5f57
 static const Cor COR_MINIMIZAR = {0.996, 0.737, 0.180}; // #febc2e
 static const Cor COR_MAXIMIZAR = {0.157, 0.784, 0.251}; // #28c840
-static const Cor COR_BOTAO_INATIVO = {0.33, 0.32, 0.37};
+static Cor COR_BOTAO_INATIVO = {0.80, 0.79, 0.84};
+// relê o ficheiro só quando ele muda (é visto de cada vez que uma moldura se desenha: custa um stat)
+static void atualizarTema() {
+    static long visto = -2;
+    const char *h = getenv("HOME");
+    std::string p = std::string(h ? h : "") + "/.config/carinaeos/molduras";
+    struct stat st;
+    long m = stat(p.c_str(), &st) == 0 ? (long)st.st_mtime : -1;
+    if (m == visto) return;
+    visto = m;
+    bool claro = true;
+    if (m >= 0) {
+        std::ifstream f(p);
+        std::string t;
+        if (f >> t && t == "escuro") claro = false;
+    }
+    temaClaro = claro;
+    if (claro) {
+        COR_TITULO_ATIVO = {0.953, 0.949, 0.980}; COR_TITULO_INATIVO = {0.910, 0.906, 0.941};
+        COR_TEXTO_ATIVO = {0.165, 0.153, 0.251};  COR_TEXTO_INATIVO = {0.545, 0.533, 0.612};
+        COR_BOTAO_INATIVO = {0.80, 0.79, 0.84};
+    } else {
+        COR_TITULO_ATIVO = {0.125, 0.118, 0.157}; COR_TITULO_INATIVO = {0.090, 0.086, 0.110};
+        COR_TEXTO_ATIVO = {0.945, 0.933, 0.965};  COR_TEXTO_INATIVO = {0.55, 0.54, 0.60};
+        COR_BOTAO_INATIVO = {0.33, 0.32, 0.37};
+    }
+}
 
 static uint32_t pixel(Cor c) {
     return 0xff000000u | (uint32_t(c.r * 255) << 16) | (uint32_t(c.g * 255) << 8) | uint32_t(c.b * 255);
@@ -486,6 +515,7 @@ static void desenhar(Cliente *c) {
         cairo_xcb_surface_set_size(c->sup, W, H);
     }
     bool ativa = (c == focada);
+    atualizarTema();
     cairo_t *cr = cairo_create(c->sup);
     cairo_set_operator(cr, CAIRO_OPERATOR_SOURCE);
     corCairo(cr, ativa ? COR_TITULO_ATIVO : COR_TITULO_INATIVO);
@@ -493,7 +523,8 @@ static void desenhar(Cliente *c) {
     cairo_set_operator(cr, CAIRO_OPERATOR_OVER);
     if (c->topo() > 0) {
         // linha fina por baixo do título
-        cairo_set_source_rgba(cr, 1, 1, 1, ativa ? 0.06 : 0.03);
+        if (temaClaro) cairo_set_source_rgba(cr, 0.16, 0.12, 0.35, ativa ? 0.10 : 0.06);
+        else cairo_set_source_rgba(cr, 1, 1, 1, ativa ? 0.06 : 0.03);
         cairo_rectangle(cr, 0, TITULO - 1, W, 1);
         cairo_fill(cr);
         // estilo Windows / só fechar: os botões em caixinhas claras, iguais em todas as janelas
@@ -524,7 +555,7 @@ static void desenhar(Cliente *c) {
                 cairo_set_source(cr, g);
                 cairo_fill_preserve(cr);
                 cairo_pattern_destroy(g);
-                cairo_set_source_rgba(cr, 0, 0, 0, 0.35 * a);
+                cairo_set_source_rgba(cr, 0, 0, 0, (temaClaro ? 0.16 : 0.35) * a);
                 cairo_set_line_width(cr, 1);
                 cairo_stroke(cr);
                 // o símbolo

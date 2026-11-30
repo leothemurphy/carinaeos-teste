@@ -4,6 +4,10 @@
 #   atualizar sistema              ponto de restauro + apt full-upgrade + flatpak update
 #   atualizar restaurar NOME       volta o sistema ao ponto NOME (os seus arquivos em /home não mudam) e reinicia
 #   atualizar apagar NOME          apaga um ponto de restauro
+#   atualizar exportar NOME PASTA sim|nao DONO
+#                                  guarda o ponto NOME num só arquivo cifrado com senha (lida da 1.ª linha da
+#                                  entrada), na PASTA (um disco ou pen); "sim" junta as pastas pessoais (/home)
+#                                  tal como estão agora. É este arquivo que a ISO restaura (formato em LEIA-ME).
 # As linhas "@passo texto" e "@feito" são para o app mostrar o progresso.
 set -o pipefail
 export DEBIAN_FRONTEND=noninteractive LANG=C.UTF-8
@@ -12,11 +16,33 @@ PREFIXO="CarinaeOS:"
 
 passo() { echo "@passo $*"; }
 
+# espaço livre na partição do sistema, em MB
+livre_mb() { df -Pm / | awk 'NR==2 {print $4}'; }
+
+# apaga um ponto de restauro. O Timeshift recusa-se a fazer seja o que for com menos de 1 GB livre
+# ("Not enough disk space"), e era aí que mais falta fazia apagar: nesse caso apaga-se a pasta à mão.
+apagar_ponto() {
+    local nome=$1 d=/timeshift/snapshots/$1
+    timeshift --delete --snapshot "$nome" --scripted 2>&1 | tail -2
+    if [ -d "$d" ]; then
+        passo "A apagar o ponto de restauro diretamente…"
+        rm -rf --one-file-system -- "$d"
+    fi
+    [ ! -d "$d" ]
+}
+
 configurar() {
-    # na primeira vez: modo rsync, guardado na própria partição do sistema
+    # modo rsync, guardado na própria partição do sistema. Também quando a configuração aponta para outro
+    # disco: um sistema copiado de outro disco (HD -> SSD) trazia o UUID do disco antigo, e os pontos iam
+    # parar à partição do sistema antigo (e o app, que os procura em /timeshift, não os via).
+    local uuid
+    uuid=$(findmnt -no UUID /)
+    if [ -s /etc/timeshift/timeshift.json ] && [ -n "$uuid" ] \
+       && ! grep -q "\"backup_device_uuid\" *: *\"$uuid\"" /etc/timeshift/timeshift.json; then
+        cp -a /etc/timeshift/timeshift.json "/etc/timeshift/timeshift.json.outro-disco-$(date +%Y%m%d-%H%M%S)"
+        sed -i -E "s/(\"backup_device_uuid\" *: *\")[^\"]*\"/\1$uuid\"/" /etc/timeshift/timeshift.json
+    fi
     if [ ! -s /etc/timeshift/timeshift.json ] || ! grep -q '"backup_device_uuid" *: *"[^"]' /etc/timeshift/timeshift.json; then
-        local uuid
-        uuid=$(findmnt -no UUID /)
         mkdir -p /etc/timeshift
         cat > /etc/timeshift/timeshift.json <<EOF
 {
@@ -49,6 +75,11 @@ ponto() {
     command -v timeshift >/dev/null || { echo "@erro Falta o Timeshift (sudo apt install timeshift)."; return 1; }
     configurar
     passo "Criando o ponto de restauro…"
+    if [ "$(livre_mb)" -lt 1500 ]; then
+        echo "Só há $(livre_mb) MB livres no disco do sistema."
+        echo "@erro O disco do sistema está quase cheio (menos de 1,5 GB livres): não há espaço para o ponto de restauro. Apague pontos antigos ou liberte espaço."
+        return 1
+    fi
     timeshift --create --scripted --comments "$PREFIXO $1" 2>&1 | grep -vE '^\s*$' | tail -3
     local r=${PIPESTATUS[0]}
     [ "$r" -eq 0 ] || { echo "@erro Não foi possível criar o ponto de restauro."; return 1; }
@@ -58,7 +89,7 @@ ponto() {
         [ -f "$d/info.json" ] && grep -q "\"comments\" *: *\"$PREFIXO" "$d/info.json" && basename "$d"; done | sort)
     local n=$(( ${#lista[@]} - MANTER ))
     for ((i = 0; i < n; i++)); do
-        timeshift --delete --snapshot "${lista[$i]}" --scripted >/dev/null 2>&1
+        apagar_ponto "${lista[$i]}" >/dev/null 2>&1
     done
     return 0
 }
@@ -68,7 +99,12 @@ ponto)
     ponto "${2:-Ponto criado à mão}" && echo "@feito"
     ;;
 sistema)
-    ponto "Antes da atualização de $(date '+%d/%m/%Y %H:%M')" || exit 1
+    # só aplicativos Flatpak? Não mexem no sistema (e o ponto de restauro nem os guarda): não é preciso ponto
+    if [ -n "$(apt list --upgradable 2>/dev/null | grep '/')" ]; then
+        ponto "Antes da atualização de $(date '+%d/%m/%Y %H:%M')" || exit 1
+    else
+        echo "Só há aplicativos Flatpak para atualizar: não é preciso ponto de restauro."
+    fi
     passo "Procurando atualizações…"
     apt-get update -q 2>&1 | tail -2
     passo "Instalando as atualizações do sistema…"
@@ -93,10 +129,132 @@ restaurar)
 apagar)
     # só nomes de pontos de restauro do Timeshift (AAAA-MM-DD_HH-MM-SS)
     echo "$2" | grep -Eqx '[0-9]{4}-[0-9]{2}-[0-9]{2}_[0-9]{2}-[0-9]{2}-[0-9]{2}' || exit 2
-    timeshift --delete --snapshot "$2" --scripted 2>&1 | tail -2 && echo "@feito"
+    passo "A apagar o ponto de restauro…"
+    if apagar_ponto "$2"; then echo "@feito"; else echo "@erro Não consegui apagar o ponto de restauro."; exit 1; fi
+    ;;
+exportar)
+    # só nomes de pontos de restauro do Timeshift (AAAA-MM-DD_HH-MM-SS)
+    nome=$2 pasta=$3 casa=$4 dono=$5
+    echo "$nome" | grep -Eqx '[0-9]{4}-[0-9]{2}-[0-9]{2}_[0-9]{2}-[0-9]{2}-[0-9]{2}' || exit 2
+    snap=/timeshift/snapshots/$nome/localhost
+    [ -d "$snap" ] || { echo "@erro Este ponto de restauro já não existe."; exit 1; }
+    case "$pasta" in /*) ;; *) echo "@erro Escolha uma pasta num disco ou pen."; exit 1 ;; esac
+    pasta=$(realpath -e -- "$pasta" 2>/dev/null) || { echo "@erro A pasta escolhida não existe (o disco foi desligado?)."; exit 1; }
+    [ -d "$pasta" ] && [ -w "$pasta" ] || { echo "@erro Não consigo escrever nessa pasta."; exit 1; }
+    case "$pasta/" in /timeshift/*|/proc/*|/sys/*|/run/user/*|/dev/*) echo "@erro Escolha uma pasta num disco ou pen."; exit 1 ;; esac
+    IFS= read -r senha || senha=""
+    [ "${#senha}" -ge 6 ] || { echo "@erro A senha tem de ter pelo menos 6 caracteres."; exit 1; }
+    command -v gpg >/dev/null || { echo "@erro Falta o gpg para cifrar (sudo apt install gnupg)."; exit 1; }
+    if command -v zstd >/dev/null; then comp=zstd; COMPRIMIR=(zstd -T0 -3 -q); else comp=gzip; COMPRIMIR=(gzip -1); fi
+
+    passo "A medir o que vai ser guardado…"
+    sis=$(du -sb --one-file-system "$snap" 2>/dev/null | cut -f1)
+    casa_b=0
+    if [ "$casa" = sim ]; then
+        casa_b=$(du -sb --one-file-system --exclude='*/.cache' --exclude='*/.local/share/Trash' /home 2>/dev/null | cut -f1)
+    fi
+    total=$(( ${sis:-0} + ${casa_b:-0} ))
+    livre=$(df -PB1 "$pasta" | awk 'NR==2 {print $4}')
+    fs=$(findmnt -no FSTYPE -T "$pasta")
+    # comprimido costuma ficar em metade ou menos; pede-se pelo menos 60% do total livre
+    if [ "$livre" -lt $(( total * 6 / 10 )) ]; then
+        echo "@erro Não há espaço suficiente: são $(numfmt --to=iec "$total") para guardar e só há $(numfmt --to=iec "$livre") livres no destino."
+        exit 1
+    fi
+
+    base="CarinaeOS-restauro-$nome"
+    final="$pasta/$base.carinae"
+    tmp="$pasta/$base.parcial"
+    rm -f -- "$tmp" "$tmp".[0-9][0-9][0-9]
+    dir=$(mktemp -d /run/carinaeos-exportar.XXXXXX)
+    trap 'rm -rf -- "$dir"' EXIT
+
+    # o que vai lá dentro (também fica ao lado, em claro, para a ISO e o app mostrarem sem a senha)
+    comentario=$(python3 -c 'import json,sys; c=json.load(open(sys.argv[1])).get("comments") or ""; print(json.dumps(c.replace("CarinaeOS:","").strip() or "Ponto de restauro"))' "/timeshift/snapshots/$nome/info.json" 2>/dev/null || echo '"Ponto de restauro"')
+    pacotes=$(grep -c '^Package: ' "$snap/var/lib/dpkg/status" 2>/dev/null || echo 0)
+    flatpaks=$(ls "$snap/var/lib/flatpak/app" 2>/dev/null | wc -l)
+    utilizadores=$(awk -F: '$3 >= 1000 && $3 < 60000 {printf "%s\"%s\"", (n++ ? "," : ""), $1}' "$snap/etc/passwd")
+    pessoais="[]"
+    if [ "$casa" = sim ]; then
+        pessoais=$(for h in /home/*/; do printf '{"pasta":"%s","bytes":%s}\n' "$(basename "$h")" "$(du -sb --one-file-system --exclude=.cache --exclude=Trash "$h" 2>/dev/null | cut -f1)"; done | paste -sd, | sed 's/^/[/; s/$/]/')
+    fi
+    cat > "$dir/carinaeos-restauro.json" <<EOF
+{
+  "formato": 1,
+  "ponto": "$nome",
+  "comentario": $comentario,
+  "exportado": "$(date -Iseconds)",
+  "computador": "$(tr -cd 'A-Za-z0-9._-' < /etc/hostname 2>/dev/null)",
+  "sistema_bytes": ${sis:-0},
+  "pastas_pessoais": $( [ "$casa" = sim ] && echo true || echo false ),
+  "pessoais": $pessoais,
+  "utilizadores": [${utilizadores}],
+  "pacotes": ${pacotes:-0},
+  "flatpaks": ${flatpaks:-0},
+  "compressao": "$comp",
+  "cifra": "gpg-aes256",
+  "partido_em": $( [ "$fs" = vfat ] && echo '"3900M"' || echo null ),
+  "raiz_uuid": "$(findmnt -no UUID /)",
+  "efi": "$(findmnt -no SOURCE /boot/efi 2>/dev/null)"
+}
+EOF
+    lsblk -J -b -o NAME,SIZE,TYPE,FSTYPE,UUID,PARTUUID,LABEL,PARTTYPE,MOUNTPOINTS > "$dir/discos.json" 2>/dev/null
+    cp -a /etc/fstab "$dir/fstab" 2>/dev/null
+
+    # tar -> compressão -> gpg (AES-256, com a senha) -> o disco (partido em pedaços de 3,9 GB num FAT32)
+    prog="$dir/progresso"
+    # dois tar seguidos (extrair com --ignore-zeros): 1) o ponto, o sistema todo como estava nesse dia;
+    # 2) se pedido, as pastas pessoais como estão agora (o ponto não as guarda)
+    TAR=(tar --create --numeric-owner --xattrs --xattrs-include='*' --acls --sparse -f -)
+    {
+        "${TAR[@]}" -C "$dir" carinaeos-restauro.json discos.json fstab \
+            -C "$snap" --exclude='./home/*' --exclude='./timeshift' . || [ $? -eq 1 ]
+        if [ "$casa" = sim ]; then
+            "${TAR[@]}" -C / --exclude='./home/*/.cache' --exclude='./home/*/.local/share/Trash' \
+                --exclude='*.carinae' --exclude='*.carinae.[0-9][0-9][0-9]' --exclude='*.carinae.json' \
+                --exclude='*.carinae.sha256' --exclude='CarinaeOS-restauro-*.parcial*' \
+                --exclude="./${tmp#/}" --exclude="./${tmp#/}.*" ./home || [ $? -eq 1 ]
+        fi
+    } 2>"$dir/tar.err" | dd bs=4M status=progress 2>"$prog" | "${COMPRIMIR[@]}" \
+      | gpg --batch --yes --quiet --pinentry-mode loopback --passphrase-fd 3 --symmetric --cipher-algo AES256 --compress-algo none -o - 3<<<"$senha" \
+      | if [ "$fs" = vfat ]; then split -b 3900M -d -a 3 - "$tmp."; else cat > "$tmp"; fi &
+    tubo=$!
+    while kill -0 "$tubo" 2>/dev/null; do
+        lido=$(tr '\r' '\n' < "$prog" 2>/dev/null | grep -Eo '^[0-9]+' | tail -1)
+        if [ -n "$lido" ] && [ "$total" -gt 0 ]; then
+            pct=$(( lido * 100 / total )); [ "$pct" -gt 99 ] && pct=99
+            passo "A guardar a cópia cifrada… $pct% ($(numfmt --to=iec "$lido") de $(numfmt --to=iec "$total"))"
+        fi
+        sleep 3
+    done
+    wait "$tubo"; r=$?
+    # o tar avisa de ficheiros que mudaram enquanto lia a /home (normal com o computador em uso): não é erro
+    if grep -vE 'file changed as we read it|socket ignored|Removing leading' "$dir/tar.err" | grep -q .; then
+        grep -vE 'file changed as we read it|socket ignored' "$dir/tar.err" | tail -5
+    fi
+    if [ "$r" -ne 0 ] || { [ ! -s "$tmp" ] && [ ! -s "$tmp.000" ]; }; then
+        rm -f -- "$tmp" "$tmp".[0-9][0-9][0-9]
+        echo "@erro Não foi possível guardar a cópia (o disco encheu ou foi desligado?)."
+        exit 1
+    fi
+    if [ -s "$tmp" ]; then
+        mv -f -- "$tmp" "$final"; partes=("$final")
+    else
+        partes=()
+        for p in "$tmp".[0-9][0-9][0-9]; do mv -f -- "$p" "$final.${p##*.}"; partes+=("$final.${p##*.}"); done
+    fi
+    cp "$dir/carinaeos-restauro.json" "$final.json"
+    passo "A verificar a cópia…"
+    ( cd "$pasta" && sha256sum -- "${partes[@]##*/}" > "$final.sha256" )
+    sync
+    if [ -n "$dono" ] && id "$dono" >/dev/null 2>&1; then
+        chown "$dono": "${partes[@]}" "$final.json" "$final.sha256" 2>/dev/null || true
+    fi
+    echo "@arquivo $final"
+    echo "@feito"
     ;;
 *)
-    echo "uso: atualizar ponto [comentário] | sistema | restaurar NOME | apagar NOME" >&2
+    echo "uso: atualizar ponto [comentário] | sistema | restaurar NOME | apagar NOME | exportar NOME PASTA sim|nao DONO" >&2
     exit 2
     ;;
 esac

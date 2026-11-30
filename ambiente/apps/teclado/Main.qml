@@ -3,6 +3,7 @@
 // duas vezes no Shift prende-o).
 import QtQuick
 import QtQuick.Window
+import "file:///usr/local/share/carinaeos/comum/tema"
 
 Window {
     id: janela
@@ -16,7 +17,7 @@ Window {
     x: Screen.virtualX + (Screen.width - width) / 2
     y: Screen.virtualY + Screen.height - height - 8
 
-    readonly property color ambar: "#ffb347"
+    readonly property color ambar: Tema.c("#ffb347")
     property bool shift: false
     property bool shiftPreso: false
     property bool caps: false
@@ -75,19 +76,19 @@ Window {
     Rectangle {
         anchors.fill: parent
         radius: 16
-        color: Qt.rgba(0.08, 0.07, 0.12, 0.96)
-        border.color: Qt.rgba(1, 1, 1, 0.12)
+        color: Tema.rgba(0.08, 0.07, 0.12, 0.96)
+        border.color: Tema.rgba(1, 1, 1, 0.12)
 
         // a pega: arrastar para mudar o teclado de sítio; × fecha
         Item {
             id: pega
             anchors { left: parent.left; right: parent.right; top: parent.top }
             height: 30
-            Rectangle { anchors.centerIn: parent; width: 60; height: 5; radius: 3; color: Qt.rgba(1, 1, 1, 0.25) }
+            Rectangle { anchors.centerIn: parent; width: 60; height: 5; radius: 3; color: Tema.rgba(1, 1, 1, 0.25) }
             Text {
                 anchors { left: parent.left; leftMargin: 14; verticalCenter: parent.verticalCenter }
                 text: "Teclado no ecrã" + (janela.shiftPreso ? "  ·  Shift preso" : "")
-                color: Qt.rgba(1, 1, 1, 0.55); font.pixelSize: 12
+                color: Tema.rgba(1, 1, 1, 0.55); font.pixelSize: 12
             }
             MouseArea {
                 anchors.fill: parent
@@ -96,7 +97,7 @@ Window {
             }
             Text {
                 anchors { right: parent.right; rightMargin: 14; verticalCenter: parent.verticalCenter }
-                text: "✕"; color: fechar.containsMouse ? janela.ambar : Qt.rgba(1, 1, 1, 0.7); font.pixelSize: 15
+                text: "✕"; color: fechar.containsMouse ? janela.ambar : Tema.rgba(1, 1, 1, 0.7); font.pixelSize: 15
                 MouseArea { id: fechar; anchors.fill: parent; anchors.margins: -8; hoverEnabled: true; onClicked: Qt.quit() }
             }
         }
@@ -121,13 +122,13 @@ Window {
                             height: janela.u
                             radius: 9
                             color: toque.pressed ? janela.ambar
-                                 : aceso ? Qt.rgba(1, 0.70, 0.28, 0.35)
-                                 : toque.containsMouse ? Qt.rgba(1, 1, 1, 0.16) : Qt.rgba(1, 1, 1, 0.09)
-                            border.color: aceso ? janela.ambar : Qt.rgba(1, 1, 1, 0.08)
+                                 : aceso ? Tema.rgba(1, 0.70, 0.28, 0.35)
+                                 : toque.containsMouse ? Tema.rgba(1, 1, 1, 0.16) : Tema.rgba(1, 1, 1, 0.09)
+                            border.color: aceso ? janela.ambar : Tema.rgba(1, 1, 1, 0.08)
                             Text {
                                 anchors.centerIn: parent
                                 text: janela.rotulo(tecla.modelData)
-                                color: toque.pressed ? "#1b1030" : "white"
+                                color: toque.pressed ? Tema.c("#1b1030") : Tema.c("#ffffff")
                                 font.pixelSize: tecla.modelData.length > 3 ? janela.u * 0.30 : janela.u * 0.40
                             }
                             MouseArea {

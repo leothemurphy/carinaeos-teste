@@ -46,6 +46,7 @@
 #include <limits.h>
 #include <math.h>
 #include <signal.h>
+#include <sys/wait.h>
 #include <stdbool.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -84,6 +85,9 @@
 #include <wlr/types/wlr_damage_ring.h>
 #include <wlr/types/wlr_idle_inhibit_v1.h>
 #include <wlr/types/wlr_scene.h>
+#include <wlr/types/wlr_screencopy_v1.h>        /* acesso remoto (wayvnc): ver o ecrã */
+#include <wlr/types/wlr_virtual_keyboard_v1.h>  /* acesso remoto (wayvnc): teclado à distância */
+#include <wlr/types/wlr_virtual_pointer_v1.h>   /* acesso remoto (wayvnc): rato à distância */
 #include <wlr/types/wlr_seat.h>
 #include <wlr/types/wlr_subcompositor.h>
 #include <wlr/types/wlr_xcursor_manager.h>
@@ -117,10 +121,12 @@
 #define BOTAO_H 20
 #define BOTAO_PASSO 32
 struct cor { double r, g, b; };
-static const struct cor COR_TITULO_ATIVO   = { 0.125, 0.118, 0.157 };
-static const struct cor COR_TITULO_INATIVO = { 0.090, 0.086, 0.110 };
-static const struct cor COR_TEXTO_ATIVO    = { 0.945, 0.933, 0.965 };
-static const struct cor COR_TEXTO_INATIVO  = { 0.55, 0.54, 0.60 };
+/* as cores da moldura: claras (o visual Lótus) ou escuras (~/.config/carinaeos/molduras: "escuro") */
+static struct cor COR_TITULO_ATIVO   = { 0.953, 0.949, 0.980 };
+static struct cor COR_TITULO_INATIVO = { 0.910, 0.906, 0.941 };
+static struct cor COR_TEXTO_ATIVO    = { 0.165, 0.153, 0.251 };
+static struct cor COR_TEXTO_INATIVO  = { 0.545, 0.533, 0.612 };
+static bool tema_claro = true;
 enum { BOTAO_NENHUM = -1, BOTAO_FECHAR = 0, BOTAO_MINIMIZAR = 1, BOTAO_MAXIMIZAR = 2 };
 
 enum modo_cursor { CURSOR_NORMAL, CURSOR_MOVER, CURSOR_REDIMENSIONAR };
@@ -172,6 +178,9 @@ struct servidor {
 
     struct wlr_seat *seat;
     struct wl_listener nova_entrada;
+    /* acesso remoto: só o programa wayvnc vê estes três (filtro_globais) */
+    struct wl_global *copia_global, *vteclado_global, *vrato_global;
+    struct wl_listener novo_vteclado, novo_vrato;
     struct wl_listener backend_destruido;
     bool backend_morto;                /* o backend acabou sozinho (ex.: fechou-se a janela de teste) */
     struct wl_listener pedido_cursor;
@@ -338,6 +347,7 @@ struct teclado {
     struct wl_list link;
     struct servidor *s;
     struct wlr_keyboard *wlr_keyboard;
+    bool virtual;                     /* teclado do wayvnc: fica com a disposição que ele mandou */
     struct wl_listener modificadores;
     struct wl_listener tecla;
     struct wl_listener destruir;
@@ -465,8 +475,15 @@ static void colocar(struct janela *j, int x, int y) {
 
 static void correr(const char *comando) {
     if (!comando || !*comando) return;
+    /* lançar com "dois forks": o programa fica filho do init (nada de zombies) SEM ignorar o SIGCHLD.
+       (Ignorar o SIGCHLD passava para os programas lançados e para o Xwayland: o Xwayland não conseguia
+       esperar pelo xkbcomp -> "Failed to compile keymap" -> morria, e os programas X11 não abriam.) */
+    const pid_t raiz = getpid();
     pid_t p = fork();
+    if (p > 0) { waitpid(p, NULL, 0); return; }
     if (p == 0) {
+        signal(SIGCHLD, SIG_DFL);
+        if (fork() != 0) _exit(0);
         setsid();
         /* os programas lá dentro falam Wayland; os antigos (X11) usam o nosso Xwayland */
         if (g_display_x[0]) setenv("DISPLAY", g_display_x, 1);
@@ -480,7 +497,7 @@ static void correr(const char *comando) {
         setenv("XDG_CURRENT_DESKTOP", "CarinaeOS", 1);
         /* para o carinaeos-wl-sessao saber que Gravidade-wl terminar ("Terminar sessão") */
         char pid[16];
-        snprintf(pid, sizeof(pid), "%d", (int)getppid());
+        snprintf(pid, sizeof(pid), "%d", (int)raiz);
         setenv("CARINAE_WL_PID", pid, 1);
         if (!getenv("GRAVIDADE_WL_DEBUG")) {
             FILE *nada = freopen("/dev/null", "w", stdout);
@@ -535,6 +552,35 @@ static const struct wlr_buffer_impl bc_impl = {
 
 static void cor_cairo(cairo_t *cr, struct cor c) { cairo_set_source_rgba(cr, c.r, c.g, c.b, 1.0); }
 
+/* relê ~/.config/carinaeos/molduras só quando muda (visto a cada moldura desenhada: custa um stat) */
+static void atualizar_tema(void) {
+    static long visto = -2;
+    const char *h = getenv("HOME");
+    char p[1024];
+    snprintf(p, sizeof(p), "%s/.config/carinaeos/molduras", h ? h : "");
+    struct stat st;
+    const long m = stat(p, &st) == 0 ? (long)st.st_mtime : -1;
+    if (m == visto) return;
+    visto = m;
+    bool claro = true;
+    if (m >= 0) {
+        FILE *f = fopen(p, "r");
+        if (f) {
+            char t[32] = {0};
+            if (fgets(t, sizeof(t), f) && strncmp(t, "escuro", 6) == 0) claro = false;
+            fclose(f);
+        }
+    }
+    tema_claro = claro;
+    if (claro) {
+        COR_TITULO_ATIVO = (struct cor){ 0.953, 0.949, 0.980 }; COR_TITULO_INATIVO = (struct cor){ 0.910, 0.906, 0.941 };
+        COR_TEXTO_ATIVO = (struct cor){ 0.165, 0.153, 0.251 };  COR_TEXTO_INATIVO = (struct cor){ 0.545, 0.533, 0.612 };
+    } else {
+        COR_TITULO_ATIVO = (struct cor){ 0.125, 0.118, 0.157 }; COR_TITULO_INATIVO = (struct cor){ 0.090, 0.086, 0.110 };
+        COR_TEXTO_ATIVO = (struct cor){ 0.945, 0.933, 0.965 };  COR_TEXTO_INATIVO = (struct cor){ 0.55, 0.54, 0.60 };
+    }
+}
+
 /* centro do botão i (0 fechar, 1 minimizar, 2 maximizar), em coordenadas da moldura */
 static double centro_botao_x(int W, int lado, int i) {
     const int dir = W - lado - 8 - BOTAO_W / 2;
@@ -552,6 +598,7 @@ static void desenhar_moldura(struct janela *j) {
     const int lado = margem_lado(j), topo = margem_topo(j);
     const int W = g.width + 2 * lado, H = g.height + topo + lado;
     const bool ativa = janela_ativa(j);
+    atualizar_tema();
 
     struct buffer_cairo *b = calloc(1, sizeof(*b));
     if (!b) return;
@@ -563,7 +610,8 @@ static void desenhar_moldura(struct janela *j) {
     cor_cairo(cr, ativa ? COR_TITULO_ATIVO : COR_TITULO_INATIVO);
     cairo_paint(cr);
     /* linha fina por baixo do título */
-    cairo_set_source_rgba(cr, 1, 1, 1, ativa ? 0.06 : 0.03);
+    if (tema_claro) cairo_set_source_rgba(cr, 0.16, 0.12, 0.35, ativa ? 0.10 : 0.06);
+    else cairo_set_source_rgba(cr, 1, 1, 1, ativa ? 0.06 : 0.03);
     cairo_rectangle(cr, 0, TITULO - 1, W, 1);
     cairo_fill(cr);
 
@@ -592,7 +640,7 @@ static void desenhar_moldura(struct janela *j) {
         cairo_set_source(cr, gr);
         cairo_fill_preserve(cr);
         cairo_pattern_destroy(gr);
-        cairo_set_source_rgba(cr, 0, 0, 0, 0.35 * a);
+        cairo_set_source_rgba(cr, 0, 0, 0, (tema_claro ? 0.16 : 0.35) * a);
         cairo_set_line_width(cr, 1);
         cairo_stroke(cr);
         if (fechar_vermelho) cairo_set_source_rgba(cr, 1, 1, 1, 1);
@@ -1361,7 +1409,7 @@ static int escolhas_mudaram(int fd, uint32_t mascara, void *dados) {
     }
     if (teclado) {
         struct teclado *t;
-        wl_list_for_each(t, &s->teclados, link) aplicar_teclado(s, t->wlr_keyboard);
+        wl_list_for_each(t, &s->teclados, link) if (!t->virtual) aplicar_teclado(s, t->wlr_keyboard);
         wlr_log(WLR_INFO, NOME ": teclado: as escolhas novas foram aplicadas");
     }
     if (rato) {
@@ -1384,12 +1432,14 @@ static void vigiar_escolhas(struct servidor *s) {
     wl_event_loop_add_fd(wl_display_get_event_loop(s->display), fd, WL_EVENT_READABLE, escolhas_mudaram, s);
 }
 
-static void novo_teclado(struct servidor *s, struct wlr_input_device *dev) {
+static void teclado_ligar(struct servidor *s, struct wlr_input_device *dev, bool virtual) {
     struct wlr_keyboard *wk = wlr_keyboard_from_input_device(dev);
     struct teclado *t = calloc(1, sizeof(*t));
+    if (!t) return;
     t->s = s;
     t->wlr_keyboard = wk;
-    aplicar_teclado(s, wk);           /* disposição, repetição e Num Lock (teclado.json) */
+    t->virtual = virtual;
+    if (!virtual) aplicar_teclado(s, wk);   /* disposição, repetição e Num Lock (teclado.json) */
     t->modificadores.notify = teclado_modificadores;
     wl_signal_add(&wk->events.modifiers, &t->modificadores);
     t->tecla.notify = teclado_tecla;
@@ -1398,6 +1448,28 @@ static void novo_teclado(struct servidor *s, struct wlr_input_device *dev) {
     wl_signal_add(&dev->events.destroy, &t->destruir);
     wlr_seat_set_keyboard(s->seat, wk);
     wl_list_insert(&s->teclados, &t->link);
+}
+
+static void novo_teclado(struct servidor *s, struct wlr_input_device *dev) {
+    teclado_ligar(s, dev, false);
+}
+
+/* ---- acesso remoto (wayvnc): o teclado e o rato que vêm do telemóvel ---------------------------- */
+static void novo_vteclado(struct wl_listener *l, void *data) {
+    struct servidor *s = wl_container_of(l, s, novo_vteclado);
+    struct wlr_virtual_keyboard_v1 *vk = data;
+    teclado_ligar(s, &vk->keyboard.base, true);
+    wlr_seat_set_capabilities(s->seat, WL_SEAT_CAPABILITY_POINTER | WL_SEAT_CAPABILITY_KEYBOARD);
+    wlr_log(WLR_INFO, NOME ": acesso remoto: teclado ligado");
+}
+
+static void novo_vrato(struct wl_listener *l, void *data) {
+    struct servidor *s = wl_container_of(l, s, novo_vrato);
+    struct wlr_virtual_pointer_v1_new_pointer_event *ev = data;
+    struct wlr_input_device *dev = &ev->new_pointer->pointer.base;
+    wlr_cursor_attach_input_device(s->cursor, dev);
+    if (ev->suggested_output) wlr_cursor_map_input_to_output(s->cursor, dev, ev->suggested_output);
+    wlr_log(WLR_INFO, NOME ": acesso remoto: rato ligado");
 }
 
 static void nova_entrada(struct wl_listener *l, void *data) {
@@ -1759,7 +1831,14 @@ static void cursor_button(struct wl_listener *l, void *data) {
     }
 
     if (ev->state == WL_POINTER_BUTTON_STATE_RELEASED) {
-        if (s->modo != CURSOR_NORMAL) { acabar_arrasto(s); return; }
+        if (s->modo != CURSOR_NORMAL) {
+            acabar_arrasto(s);
+            /* quando foi a própria app que pediu para ser arrastada (Chrome, apps GTK com a barra delas), ela
+               recebeu o "carregar" e tem de receber o "largar": sem isto ficava à espera dele e deixava de
+               responder aos cliques na barra (não fechava nem se movia outra vez) */
+            wlr_seat_pointer_notify_button(s->seat, ev->time_msec, ev->button, ev->state);
+            return;
+        }
         if (j && !sup) { clique_moldura(j, ev, false); return; }
         /* soltou fora do botão carregado: apaga-o */
         struct janela *k;
@@ -1886,8 +1965,11 @@ static void monitor_frame(struct wl_listener *l, void *data) {
         else
             wlr_output_schedule_frame(m->wlr_output);   /* tenta outra vez no próximo */
         wlr_output_state_finish(&st);
-    } else {
-        wlr_scene_output_commit(so, NULL);
+    } else if (!wlr_scene_output_commit(so, NULL)) {
+        /* a placa recusou esta imagem (Intel com dois monitores: "Atomic commit failed: Device or resource busy",
+           porque o outro monitor ainda estava a trocar a dele). Sem pedir outra, este monitor ficava parado até
+           alguma coisa mexer — e as janelas dele (o ElegooSlicer) paravam à espera. Tenta no próximo. */
+        wlr_output_schedule_frame(m->wlr_output);
     }
     struct timespec agora;
     clock_gettime(CLOCK_MONOTONIC, &agora);
@@ -2484,6 +2566,17 @@ static void xwayland_pronto(struct wl_listener *l, void *data) {
     (void)data;
     struct servidor *s = wl_container_of(l, s, xwayland_pronto);
     wlr_xwayland_set_seat(s->xwayland, s->seat);
+    /* a seta por omissão dos programas X11: sem isto o Xwayland mostrava o "X" antigo do X11
+       sobre as janelas que não escolhem cursor (ElegooSlicer, WinBox…) */
+    if (wlr_xcursor_manager_load(s->cursores, 1)) {
+        struct wlr_xcursor *xc = wlr_xcursor_manager_get_xcursor(s->cursores, "default", 1);
+        if (!xc) xc = wlr_xcursor_manager_get_xcursor(s->cursores, "left_ptr", 1);
+        if (xc && xc->image_count > 0) {
+            struct wlr_xcursor_image *im = xc->images[0];
+            wlr_xwayland_set_cursor(s->xwayland, im->buffer, im->width * 4, im->width, im->height,
+                                    (int32_t)im->hotspot_x, (int32_t)im->hotspot_y);
+        }
+    }
     wlr_log(WLR_INFO, NOME ": Xwayland pronto em DISPLAY=%s", s->xwayland->display_name);
 }
 
@@ -3746,6 +3839,8 @@ static bool filtro_globais(const struct wl_client *c, const struct wl_global *g,
     if (g == s->fotografia_global) return programa_e(c, "carinae-captura-wl");
     if (g == s->energia_global) return programa_e(c, "carinae-energia-wl");
     if (g == s->monitores_global) return programa_e(c, "carinae-monitores-wl");
+    /* ver o ecrã e mexer no teclado e no rato à distância: só o wayvnc (Configurações › Acesso remoto) */
+    if (g == s->copia_global || g == s->vteclado_global || g == s->vrato_global) return programa_e(c, "wayvnc");
     return true;
 }
 
@@ -3811,7 +3906,7 @@ int main(int argc, char **argv) {
     s.mod = s.aninhado ? (WLR_MODIFIER_CTRL | WLR_MODIFIER_ALT) : WLR_MODIFIER_LOGO;
 
     wlr_log_init(debug ? WLR_DEBUG : WLR_INFO, NULL);
-    signal(SIGCHLD, SIG_IGN);   /* os programas lançados não ficam zombies */
+    signal(SIGCHLD, SIG_DFL);   /* NÃO ignorar: passava para o Xwayland e partia-o (ver correr()) */
 
     s.display = wl_display_create();
     /* na sessão própria o wlroots abre a sessão do logind (placa, teclado, rato, trocar de consola) */
@@ -3931,6 +4026,22 @@ int main(int argc, char **argv) {
     s.pedido_selecao.notify = pedido_selecao;
     wl_signal_add(&s.seat->events.request_set_selection, &s.pedido_selecao);
 
+    /* acesso remoto pelo wayvnc (só ele vê estes três: filtro_globais) */
+    struct wlr_screencopy_manager_v1 *copia = wlr_screencopy_manager_v1_create(s.display);
+    struct wlr_virtual_keyboard_manager_v1 *vteclados = wlr_virtual_keyboard_manager_v1_create(s.display);
+    struct wlr_virtual_pointer_manager_v1 *vratos = wlr_virtual_pointer_manager_v1_create(s.display);
+    if (copia) s.copia_global = copia->global;
+    if (vteclados) {
+        s.vteclado_global = vteclados->global;
+        s.novo_vteclado.notify = novo_vteclado;
+        wl_signal_add(&vteclados->events.new_virtual_keyboard, &s.novo_vteclado);
+    } else wl_list_init(&s.novo_vteclado.link);
+    if (vratos) {
+        s.vrato_global = vratos->global;
+        s.novo_vrato.notify = novo_vrato;
+        wl_signal_add(&vratos->events.new_virtual_pointer, &s.novo_vrato);
+    } else wl_list_init(&s.novo_vrato.link);
+
     /* Xwayland: os programas antigos (só X11) — arranca só quando o primeiro precisar ("lazy") */
     if (!sem_x11) {
         s.xwayland = wlr_xwayland_create(s.display, s.compositor, true);
@@ -4005,6 +4116,8 @@ int main(int argc, char **argv) {
     wl_list_remove(&s.cursor_frame.link);
     wl_list_remove(&s.pedido_cursor.link);
     wl_list_remove(&s.pedido_selecao.link);
+    wl_list_remove(&s.novo_vteclado.link);
+    wl_list_remove(&s.novo_vrato.link);
     if (!s.backend_morto) {
         wl_list_remove(&s.backend_destruido.link);
         wl_list_remove(&s.nova_entrada.link);

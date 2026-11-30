@@ -2,7 +2,7 @@
 Type=Application
 Name=Carinae Monitor
 Comment=Processos, desempenho, velocidade da internet e aplicativos de inicialização
-Icon=utilities-system-monitor
+Icon=carinaeos-monitor
 Exec=carinaeos-monitor
 Terminal=false
 StartupWMClass=carinaeos-monitor

@@ -26,9 +26,8 @@ Window {
         }
         if (p === "") {     // nem isso: o padrão do CarinaeOS, no tamanho mais próximo do ecrã
             const w = ecra ? ecra.width * (ecra.devicePixelRatio || 1) : 1920;
-            const t = w > 5120 ? "7680x4320" : w > 3840 ? "5120x2880" : w > 2560 ? "3840x2160"
-                    : w > 1920 ? "2560x1440" : w > 1366 ? "1920x1080" : "1366x768";
-            p = "/usr/share/wallpapers/CarinaeOS-Fusao/contents/images/" + t + ".jpg";
+            const t = w > 3840 ? "7680x4320" : w > 2560 ? "3840x2160" : w > 1920 ? "2560x1440" : "1920x1080";
+            p = "/usr/share/wallpapers/CarinaeOS-Lago/contents/images/" + t + ".jpg";
         }
         return p.startsWith("/") ? "file://" + p : p;
     }

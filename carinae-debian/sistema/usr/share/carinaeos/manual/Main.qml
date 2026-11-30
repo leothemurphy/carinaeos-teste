@@ -1,6 +1,7 @@
 // CarinaeOS - Manual do sistema
 import QtQuick
 import QtQuick.Controls
+import "file:///usr/local/share/carinaeos/comum/tema"
 
 ApplicationWindow {
     id: janela
@@ -8,18 +9,18 @@ ApplicationWindow {
     minimumWidth: 760; minimumHeight: 500
     visible: true
     title: "Manual do CarinaeOS"
-    color: "#0f0c18"
+    color: Tema.c("#0f0c18")
     font.family: "Inter"; font.pixelSize: 14
-    readonly property color texto: "#f2ecfa"
-    readonly property color suave: "#b9b0cc"
-    readonly property color ambar: "#ffb46e"
+    readonly property color texto: Tema.c("#f2ecfa")
+    readonly property color suave: Tema.c("#b9b0cc")
+    readonly property color ambar: Tema.c("#ffb46e")
     property var achados: []
 
     Rectangle {
         id: lado
         width: 290; height: parent.height
-        color: Qt.rgba(1, 1, 1, 0.04)
-        Rectangle { anchors.right: parent.right; width: 1; height: parent.height; color: Qt.rgba(1, 1, 1, 0.07) }
+        color: Tema.rgba(1, 1, 1, 0.04)
+        Rectangle { anchors.right: parent.right; width: 1; height: parent.height; color: Tema.rgba(1, 1, 1, 0.07) }
         Column {
             id: topo
             x: 14; y: 18; width: parent.width - 28; spacing: 12
@@ -48,7 +49,7 @@ ApplicationWindow {
                 readonly property bool busca: procura.text.length >= 2
                 width: ListView.view.width; radius: 8
                 height: busca ? 54 : 36
-                color: (!busca && manual.atual === index) ? Qt.rgba(1, 0.62, 0.45, 0.24) : (ma.containsMouse ? Qt.rgba(1, 1, 1, 0.05) : "transparent")
+                color: (!busca && manual.atual === index) ? Tema.rgba(1, 0.62, 0.45, 0.24) : (ma.containsMouse ? Tema.rgba(1, 1, 1, 0.05) : "transparent")
                 Column {
                     x: 10; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 20
                     Text { width: parent.width; elide: Text.ElideRight; color: janela.texto; font.pixelSize: 13
@@ -74,7 +75,7 @@ ApplicationWindow {
             readOnly: true; selectByMouse: true; wrapMode: Text.Wrap
             textFormat: manual.html !== "" ? TextEdit.RichText : TextEdit.MarkdownText
             text: manual.html !== "" ? manual.html : manual.texto
-            color: janela.texto; selectionColor: "#7a4f9c"
+            color: janela.texto; selectionColor: Tema.c("#7a4f9c")
             font.pixelSize: 15
             onLinkActivated: (url) => manual.seguirLigacao(url)
             HoverHandler { cursorShape: parent.hoveredLink ? Qt.PointingHandCursor : Qt.IBeamCursor }

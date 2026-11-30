@@ -1,5 +1,6 @@
 // CarinaeOS - Casa: o círculo colorido do ícone (como nos cartões Mushroom)
 import QtQuick
+import "file:///usr/local/share/carinaeos/comum/tema"
 
 Rectangle {
     id: f
@@ -8,15 +9,15 @@ Rectangle {
     property int tamanho: 40
     property bool clicavel: false
     signal clicado()
-    readonly property color cor: tinta !== "" ? tinta : "#6f6f6f"
+    readonly property color cor: tinta !== "" ? tinta : Tema.c("#6f6f6f")
 
     width: tamanho; height: tamanho; radius: tamanho / 2
-    color: Qt.rgba(cor.r, cor.g, cor.b, tinta !== "" ? 0.2 : 0.18)
+    color: Tema.rgba(cor.r, cor.g, cor.b, tinta !== "" ? 0.2 : 0.18)
     Behavior on color { ColorAnimation { duration: 200 } }
     Text {
         anchors.centerIn: parent
         text: f.icone; font.family: "Material Design Icons"; font.pixelSize: Math.round(f.tamanho * 0.5)
-        color: f.tinta !== "" ? f.tinta : "#9e9e9e"
+        color: f.tinta !== "" ? f.tinta : Tema.c("#9e9e9e")
         Behavior on color { ColorAnimation { duration: 200 } }
     }
     MouseArea { anchors.fill: parent; visible: f.clicavel; cursorShape: Qt.PointingHandCursor; onClicked: f.clicado() }

@@ -3,6 +3,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 import QtQuick.Window
+import "file:///usr/local/share/carinaeos/comum/tema"
 
 ApplicationWindow {
     id: janela
@@ -12,13 +13,13 @@ ApplicationWindow {
     color: "transparent"
     title: "Carinae Emojis"
     font.family: "Inter"; font.pixelSize: 13
-    palette.window: "#2b2a32"; palette.windowText: "#f2f0f6"; palette.base: "#24232a"; palette.text: "#f2f0f6"
-    palette.button: "#3a3942"; palette.buttonText: "#f2f0f6"; palette.highlight: "#7aa7ff"; palette.highlightedText: "#10131c"
-    palette.toolTipBase: "#2f2e37"; palette.toolTipText: "#f2f0f6"; palette.placeholderText: "#8a8597"
+    palette.window: Tema.c("#2b2a32"); palette.windowText: Tema.c("#f2f0f6"); palette.base: Tema.c("#24232a"); palette.text: Tema.c("#f2f0f6")
+    palette.button: Tema.c("#3a3942"); palette.buttonText: Tema.c("#f2f0f6"); palette.highlight: Tema.c("#7aa7ff"); palette.highlightedText: Tema.c("#10131c")
+    palette.toolTipBase: Tema.c("#2f2e37"); palette.toolTipText: Tema.c("#f2f0f6"); palette.placeholderText: Tema.c("#8a8597")
 
-    readonly property color texto: "#f2f0f6"
-    readonly property color suave: "#a8a3b6"
-    readonly property color realce: "#7aa7ff"
+    readonly property color texto: Tema.c("#f2f0f6")
+    readonly property color suave: Tema.c("#a8a3b6")
+    readonly property color realce: Tema.c("#7aa7ff")
     readonly property string fonteEmoji: "Noto Color Emoji"
     property bool jaAtiva: false
     property string sobre: ""
@@ -35,8 +36,8 @@ ApplicationWindow {
     Rectangle {
         anchors.fill: parent
         radius: 12
-        color: "#24232b"
-        border.color: Qt.rgba(1, 1, 1, 0.1)
+        color: Tema.c("#24232b")
+        border.color: Tema.rgba(1, 1, 1, 0.1)
 
         ColumnLayout {
             anchors.fill: parent; anchors.margins: 10; spacing: 8
@@ -49,14 +50,14 @@ ApplicationWindow {
                 // tom de pele
                 Rectangle {
                     Layout.preferredWidth: 34; Layout.preferredHeight: 30; radius: 6
-                    color: mtom.containsMouse ? Qt.rgba(1, 1, 1, 0.08) : "transparent"
+                    color: mtom.containsMouse ? Tema.rgba(1, 1, 1, 0.08) : "transparent"
                     Text { anchors.centerIn: parent; text: emojis.tons[emojis.tom]; font.family: janela.fonteEmoji; font.pixelSize: 18 }
                     MouseArea { id: mtom; anchors.fill: parent; hoverEnabled: true; onClicked: escolhaTom.visible = !escolhaTom.visible }
                     ToolTip.visible: mtom.containsMouse; ToolTip.text: "Tom de pele"; ToolTip.delay: 500
                 }
                 Rectangle {
                     Layout.preferredWidth: 30; Layout.preferredHeight: 30; radius: 6
-                    color: mfe.containsMouse ? "#c42b1c" : "transparent"
+                    color: mfe.containsMouse ? Tema.c("#c42b1c") : "transparent"
                     Text { anchors.centerIn: parent; text: "✕"; color: janela.texto }
                     MouseArea { id: mfe; anchors.fill: parent; hoverEnabled: true; onClicked: Qt.quit() }
                 }
@@ -70,7 +71,7 @@ ApplicationWindow {
                     model: emojis.tons
                     Rectangle {
                         width: 34; height: 32; radius: 6
-                        color: index === emojis.tom ? Qt.rgba(0.48, 0.65, 1, 0.3) : (mt.containsMouse ? Qt.rgba(1, 1, 1, 0.08) : "transparent")
+                        color: index === emojis.tom ? Tema.rgba(0.48, 0.65, 1, 0.3) : (mt.containsMouse ? Tema.rgba(1, 1, 1, 0.08) : "transparent")
                         Text { anchors.centerIn: parent; text: modelData; font.family: janela.fonteEmoji; font.pixelSize: 18 }
                         MouseArea { id: mt; anchors.fill: parent; hoverEnabled: true; onClicked: { emojis.definirTom(index); escolhaTom.visible = false; } }
                     }
@@ -80,7 +81,7 @@ ApplicationWindow {
             // pesquisa (escrever logo procura)
             Rectangle {
                 Layout.fillWidth: true; Layout.preferredHeight: 34; radius: 8
-                color: Qt.rgba(1, 1, 1, 0.06); border.color: busca.activeFocus ? janela.realce : Qt.rgba(1, 1, 1, 0.08)
+                color: Tema.rgba(1, 1, 1, 0.06); border.color: busca.activeFocus ? janela.realce : Tema.rgba(1, 1, 1, 0.08)
                 Text { x: 10; anchors.verticalCenter: parent.verticalCenter; text: "⌕"; color: janela.suave; font.pixelSize: 16 }
                 TextField {
                     id: busca
@@ -108,7 +109,7 @@ ApplicationWindow {
                     Rectangle {
                         Layout.fillWidth: true; Layout.preferredHeight: 34; radius: 6
                         readonly property bool ativo: emojis.grupo === modelData.id
-                        color: ativo ? Qt.rgba(1, 1, 1, 0.09) : (mg.containsMouse ? Qt.rgba(1, 1, 1, 0.05) : "transparent")
+                        color: ativo ? Tema.rgba(1, 1, 1, 0.09) : (mg.containsMouse ? Tema.rgba(1, 1, 1, 0.05) : "transparent")
                         Text { anchors.centerIn: parent; text: modelData.icone; font.family: janela.fonteEmoji; font.pixelSize: 17; opacity: parent.ativo ? 1 : 0.75 }
                         Rectangle { visible: parent.ativo; anchors.bottom: parent.bottom; anchors.horizontalCenter: parent.horizontalCenter; width: 14; height: 3; radius: 2; color: janela.realce }
                         MouseArea { id: mg; anchors.fill: parent; hoverEnabled: true; onClicked: { emojis.escolherGrupo(modelData.id); grade.positionViewAtBeginning(); } }
@@ -125,12 +126,12 @@ ApplicationWindow {
                 model: emojis.lista
                 boundsBehavior: Flickable.StopAtBounds
                 ScrollBar.vertical: ScrollBar {}
-                highlight: Rectangle { radius: 8; color: Qt.rgba(0.48, 0.65, 1, 0.22) }
+                highlight: Rectangle { radius: 8; color: Tema.rgba(0.48, 0.65, 1, 0.22) }
                 highlightMoveDuration: 0
                 keyNavigationEnabled: true
                 delegate: Item {
                     width: grade.cellWidth; height: grade.cellHeight
-                    Rectangle { anchors.fill: parent; anchors.margins: 2; radius: 8; color: me.containsMouse ? Qt.rgba(1, 1, 1, 0.08) : "transparent" }
+                    Rectangle { anchors.fill: parent; anchors.margins: 2; radius: 8; color: me.containsMouse ? Tema.rgba(1, 1, 1, 0.08) : "transparent" }
                     Text { anchors.centerIn: parent; text: modelData.e; font.family: janela.fonteEmoji; font.pixelSize: 24 }
                     MouseArea {
                         id: me; anchors.fill: parent; hoverEnabled: true

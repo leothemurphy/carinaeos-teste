@@ -2,6 +2,7 @@
 // uma região, a janela ativa, o ecrã inteiro, daqui a uns segundos, ou gravar um vídeo.
 import QtQuick
 import QtQuick.Window
+import "file:///usr/local/share/carinaeos/comum/tema"
 
 Window {
     id: sel
@@ -12,11 +13,11 @@ Window {
     signal cancelado()
 
     visible: false
-    color: "black"
+    color: Tema.c("#000000")
     title: "Captura"
 
-    readonly property color ambar: "#ffb347"
-    readonly property color vermelho: "#e5484d"
+    readonly property color ambar: Tema.c("#ffb347")
+    readonly property color vermelho: Tema.c("#e5484d")
     // no Wayland a janela tapa só o ecrã principal: onde ele começa dentro da fotografia
     readonly property int dx: captura.wayland ? Math.max(0, Screen.virtualX - captura.origemX) : 0
     readonly property int dy: captura.wayland ? Math.max(0, Screen.virtualY - captura.origemY) : 0
@@ -61,7 +62,7 @@ Window {
     Item {
         anchors.fill: parent
         readonly property rect r: sel.temRegiao ? sel.regiao : Qt.rect(0, 0, 0, 0)
-        readonly property color sombra: Qt.rgba(0, 0, 0, 0.42)
+        readonly property color sombra: Tema.rgba(0, 0, 0, 0.42)
         Rectangle { x: 0; y: 0; width: parent.width; height: parent.r.y; color: parent.sombra }
         Rectangle { x: 0; y: parent.r.y + parent.r.height; width: parent.width; height: parent.height - y; color: parent.sombra }
         Rectangle { x: 0; y: parent.r.y; width: parent.r.x; height: parent.r.height; color: parent.sombra }
@@ -79,8 +80,8 @@ Window {
         x: Math.min(sel.regiao.x, sel.width - width - 8)
         y: sel.regiao.y > 36 ? sel.regiao.y - 32 : sel.regiao.y + sel.regiao.height + 6
         width: tamanho.implicitWidth + 16; height: 26; radius: 6
-        color: "#e01b1a22"
-        Text { id: tamanho; anchors.centerIn: parent; color: "white"; font.pixelSize: 13; font.family: "Inter"
+        color: Tema.c("#e01b1a22")
+        Text { id: tamanho; anchors.centerIn: parent; color: Tema.c("#ffffff"); font.pixelSize: 13; font.family: "Inter"
                text: Math.round(sel.regiao.width) + " × " + Math.round(sel.regiao.height) }
     }
 
@@ -108,8 +109,8 @@ Window {
         Rectangle {
             anchors.horizontalCenter: parent.horizontalCenter
             width: barra.implicitWidth + 16; height: 56; radius: 16
-            color: "#f21b1a22"
-            border.color: Qt.rgba(1, 1, 1, 0.12)
+            color: Tema.c("#f21b1a22")
+            border.color: Tema.rgba(1, 1, 1, 0.12)
             Row {
                 id: barra
                 anchors.centerIn: parent
@@ -132,22 +133,22 @@ Window {
             visible: sel.modo === "gravar"
             anchors.horizontalCenter: parent.horizontalCenter
             width: linhaGravar.implicitWidth + 24; height: 50; radius: 14
-            color: "#f21b1a22"
-            border.color: Qt.rgba(1, 1, 1, 0.12)
+            color: Tema.c("#f21b1a22")
+            border.color: Tema.rgba(1, 1, 1, 0.12)
             Row {
                 id: linhaGravar
                 anchors.centerIn: parent
                 spacing: 6
-                Text { anchors.verticalCenter: parent.verticalCenter; text: "Som:"; color: "#a8a3b6"; font.pixelSize: 13; rightPadding: 4 }
+                Text { anchors.verticalCenter: parent.verticalCenter; text: "Som:"; color: Tema.c("#a8a3b6"); font.pixelSize: 13; rightPadding: 4 }
                 Repeater {
                     model: [["nenhum", "Sem som"], ["computador", "Do computador"], ["microfone", "Microfone"], ["ambos", "Os dois"]]
                     delegate: Rectangle {
                         required property var modelData
                         anchors.verticalCenter: parent.verticalCenter
                         width: rot.implicitWidth + 20; height: 30; radius: 15
-                        color: sel.som === modelData[0] ? sel.ambar : Qt.rgba(1, 1, 1, 0.08)
+                        color: sel.som === modelData[0] ? sel.ambar : Tema.rgba(1, 1, 1, 0.08)
                         Text { id: rot; anchors.centerIn: parent; text: modelData[1]; font.pixelSize: 13
-                               color: sel.som === modelData[0] ? "#1b1030" : "white" }
+                               color: sel.som === modelData[0] ? Tema.c("#1b1030") : Tema.c("#ffffff") }
                         MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: sel.som = modelData[0] }
                     }
                 }
@@ -155,8 +156,8 @@ Window {
                 Rectangle {
                     anchors.verticalCenter: parent.verticalCenter
                     width: rotG.implicitWidth + 28; height: 34; radius: 17
-                    color: gravador.temFfmpeg ? sel.vermelho : Qt.rgba(1, 1, 1, 0.15)
-                    Text { id: rotG; anchors.centerIn: parent; color: "white"; font.pixelSize: 14; font.weight: Font.DemiBold
+                    color: gravador.temFfmpeg ? sel.vermelho : Tema.rgba(1, 1, 1, 0.15)
+                    Text { id: rotG; anchors.centerIn: parent; color: Tema.c("#ffffff"); font.pixelSize: 14; font.weight: Font.DemiBold
                            text: !gravador.temFfmpeg ? "Instalar o ffmpeg (para gravar)"
                                  : sel.temRegiao ? "● Gravar esta região" : "● Gravar o ecrã todo" }
                     MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: sel.comecarGravacao() }
@@ -169,9 +170,9 @@ Window {
             text: gravador.erro !== "" ? gravador.erro
                   : sel.modo === "gravar" ? "Arraste para escolher a parte a gravar, ou grave o ecrã todo · Esc: cancelar"
                   : "Arraste para escolher a região · clique duplo: ecrã inteiro · Esc: cancelar"
-            color: gravador.erro !== "" ? "#ffb0b0" : "#e8e2f4"
+            color: gravador.erro !== "" ? Tema.c("#ffb0b0") : Tema.c("#e8e2f4")
             font.pixelSize: 13; font.family: "Inter"
-            style: Text.Outline; styleColor: "#a0000000"
+            style: Text.Outline; styleColor: Tema.c("#a0000000")
         }
     }
 
@@ -186,11 +187,11 @@ Window {
         id: b
         property string glifo: ""
         property string rotulo: ""
-        property color corGlifo: "white"
+        property color corGlifo: Tema.c("#ffffff")
         property bool ativo: false
         signal clicado()
         width: conteudo.implicitWidth + 22; height: 40; radius: 10
-        color: ativo ? Qt.rgba(1, 0.7, 0.28, 0.22) : area.containsMouse ? Qt.rgba(1, 1, 1, 0.08) : "transparent"
+        color: ativo ? Tema.rgba(1, 0.7, 0.28, 0.22) : area.containsMouse ? Tema.rgba(1, 1, 1, 0.08) : "transparent"
         border.color: ativo ? sel.ambar : "transparent"
         Row {
             id: conteudo
@@ -198,9 +199,9 @@ Window {
             spacing: 7
             Text { anchors.verticalCenter: parent.verticalCenter; text: b.glifo; color: b.corGlifo; font.pixelSize: 16 }
             Text { anchors.verticalCenter: parent.verticalCenter; text: b.rotulo; visible: b.rotulo !== ""
-                   color: "white"; font.pixelSize: 13; font.family: "Inter" }
+                   color: Tema.c("#ffffff"); font.pixelSize: 13; font.family: "Inter" }
         }
         MouseArea { id: area; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: b.clicado() }
     }
-    component Separador: Rectangle { width: 1; height: 28; anchors.verticalCenter: parent.verticalCenter; color: Qt.rgba(1, 1, 1, 0.14) }
+    component Separador: Rectangle { width: 1; height: 28; anchors.verticalCenter: parent.verticalCenter; color: Tema.rgba(1, 1, 1, 0.14) }
 }

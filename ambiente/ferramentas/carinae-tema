@@ -1,0 +1,88 @@
+#!/usr/bin/python3
+# CarinaeOS — o modo claro / escuro do sistema inteiro, numa só ordem:
+#   carinae-tema claro | escuro | alternar | (sem nada: diz o atual)
+# Muda: os nossos apps (Tema.qml), a barra de cima, a Dock e a Pesquisa (Aurora), as molduras das janelas
+# (Gravidade X11 e Wayland), os programas Qt e GTK e o papel de parede (claro: Lago/Prado/Amanhecer;
+# escuro: Estrelas/Aurora Boreal/Cerejeira — lembra-se do último que usou em cada modo).
+# Um papel de parede escolhido de fora dos nossos fica, a não ser com --papel.
+import json, os, subprocess, sys
+CASA = os.path.expanduser('~')
+CFG = os.path.join(CASA, '.config', 'carinaeos')
+W = '/usr/share/wallpapers/CarinaeOS-%s/contents/images/2560x1440.jpg'   # leve: os ecrãs são 1080p
+CLAROS = ['Lago', 'Prado', 'Amanhecer']
+ESCUROS = ['Estrelas', 'AuroraBoreal', 'Cerejeira']
+PAR = dict(zip(CLAROS, ESCUROS)); PAR.update(zip(ESCUROS, CLAROS))
+
+def ler(p, padrao):
+    try:
+        return json.load(open(p, encoding='utf-8'))
+    except (OSError, ValueError):
+        return padrao
+
+def gravar(p, d):
+    os.makedirs(os.path.dirname(p), exist_ok=True)
+    t = p + '.tmp'
+    with open(t, 'w', encoding='utf-8') as f:
+        json.dump(d, f, ensure_ascii=False, indent=1)
+    os.replace(t, p)
+
+def escrever(p, texto):
+    os.makedirs(os.path.dirname(p), exist_ok=True)
+    t = p + '.tmp'
+    open(t, 'w', encoding='utf-8').write(texto)
+    os.replace(t, p)
+
+def nome_lotus(caminho):
+    for n in CLAROS + ESCUROS:
+        if '/CarinaeOS-%s/' % n in (caminho or ''):
+            return n
+    return None
+
+ap = ler(os.path.join(CFG, 'aparencia.json'), {})
+atual = ap.get('tema', 'escuro')
+args = [a for a in sys.argv[1:] if not a.startswith('--')]
+pedido = args[0] if args else ''
+if pedido not in ('claro', 'escuro', 'alternar'):
+    print(atual); sys.exit(0 if not pedido else 2)
+novo = ('escuro' if atual == 'claro' else 'claro') if pedido == 'alternar' else pedido
+ap['tema'] = novo
+forcar = '--papel' in sys.argv or ap.get('papelNosso', True)
+
+mudar_papel = None
+for nf in ('carinaeos-shell.json', 'carinaeos-shell-wl.json'):
+    p = os.path.join(CASA, '.config', nf)
+    sh = ler(p, None)
+    if not isinstance(sh, dict):
+        continue
+    n = nome_lotus(sh.get('papel', ''))
+    if n is not None:
+        ap['papelEscuro' if n in ESCUROS else 'papelClaro'] = n
+    elif not forcar:
+        continue
+    alvo = ap.get('papelEscuro' if novo == 'escuro' else 'papelClaro') or ('Estrelas' if novo == 'escuro' else 'Lago')
+    if (alvo in ESCUROS) != (novo == 'escuro'):
+        alvo = PAR[alvo]
+    caminho = W % alvo
+    if not os.path.exists(caminho):
+        continue
+    sh['papel'] = caminho
+    sh['papel2'] = caminho
+    # as áreas deixam de ter papel próprio (senão a troca não se via); o que tinham fica guardado
+    for a in sh.get('areas') or []:
+        if isinstance(a, dict) and a.get('papel'):
+            a.setdefault('papelAntesTema', a['papel'])
+            del a['papel']
+    gravar(p, sh)
+    mudar_papel = alvo
+if forcar:
+    ap['papelNosso'] = True
+gravar(os.path.join(CFG, 'aparencia.json'), ap)
+escrever(os.path.join(CFG, 'aparencia.conf'), '[General]\ntema=%s\n' % novo)
+escrever(os.path.join(CFG, 'molduras'), novo + '\n')
+for c in (['carinae-aparencia-gtk', '--forcar'], ['carinae-aparencia-qt', '--forcar']):
+    try:
+        subprocess.run(c, capture_output=True, timeout=30)
+    except (OSError, subprocess.SubprocessError):
+        pass
+subprocess.run(['pkill', '-HUP', '-u', str(os.getuid()), '-x', 'gravidade'], capture_output=True)
+print('modo %s%s' % (novo, (' · papel de parede: ' + mudar_papel) if mudar_papel else ''))

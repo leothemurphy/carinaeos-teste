@@ -1,0 +1,12 @@
+{
+ "KPlugin": {
+  "Id": "CarinaeOS-Carina",
+  "Name": "Céu de Carina",
+  "Authors": [
+   {
+    "Name": "CarinaeOS"
+   }
+  ],
+  "License": "CC-BY-SA-4.0"
+ }
+}

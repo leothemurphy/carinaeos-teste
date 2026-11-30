@@ -7,6 +7,7 @@ import QtQuick
 import QtQuick.Window
 import CarinaeOS.Base
 import CarinaeOS.Compat as C
+import "file:///usr/local/share/carinaeos/comum/tema"
 
 QtObject {
     id: agenda
@@ -222,13 +223,13 @@ QtObject {
                     width: lista.width
                     height: corpo.implicitHeight + 28
                     radius: 16
-                    color: Qt.rgba(0.10, 0.09, 0.14, 0.97)
+                    color: Tema.rgba(0.10, 0.09, 0.14, 0.97)
                     border.width: 1.5
-                    border.color: Qt.rgba(1, 0.71, 0.43, brilho.valor)
+                    border.color: Tema.rgba(1, 0.71, 0.43, brilho.valor)
                     // a borda respira devagar: é um lembrete que está à espera
                     QtObject { id: brilho; property real valor: 0.5 }
                     SequentialAnimation {
-                        running: true; loops: Animation.Infinite
+                        running: true; loops: 2; onFinished: brilho.valor = 0.85   // CarinaeOS leve: respira 2x e fica
                         NumberAnimation { target: brilho; property: "valor"; to: 0.95; duration: 1100; easing.type: Easing.InOutSine }
                         NumberAnimation { target: brilho; property: "valor"; to: 0.35; duration: 1100; easing.type: Easing.InOutSine }
                     }
@@ -241,13 +242,13 @@ QtObject {
                         Row {
                             spacing: 8
                             width: parent.width
-                            C.Icon { source: "view-calendar-day"; width: 18; height: 18; isMask: true; color: "#ffb46e" }
-                            Text { text: "LEMBRETE"; color: "#ffb46e"; font.pixelSize: 11; font.weight: Font.Bold; font.letterSpacing: 1.2
+                            C.Icon { source: "view-calendar-day"; width: 18; height: 18; isMask: true; color: Tema.c("#ffb46e") }
+                            Text { text: "LEMBRETE"; color: Tema.c("#ffb46e"); font.pixelSize: 11; font.weight: Font.Bold; font.letterSpacing: 1.2
                                    anchors.verticalCenter: parent.verticalCenter }
                         }
-                        Text { width: parent.width; text: cartao.modelData.titulo; color: "#f6f2ff"; font.pixelSize: 16; font.weight: Font.DemiBold; wrapMode: Text.Wrap }
-                        Text { width: parent.width; text: cartao.modelData.quando; color: "#b9b0cc"; font.pixelSize: 13 }
-                        Text { width: parent.width; visible: text !== ""; text: cartao.modelData.nota; color: "#e3dcf0"; font.pixelSize: 13; wrapMode: Text.Wrap }
+                        Text { width: parent.width; text: cartao.modelData.titulo; color: Tema.c("#f6f2ff"); font.pixelSize: 16; font.weight: Font.DemiBold; wrapMode: Text.Wrap }
+                        Text { width: parent.width; text: cartao.modelData.quando; color: Tema.c("#b9b0cc"); font.pixelSize: 13 }
+                        Text { width: parent.width; visible: text !== ""; text: cartao.modelData.nota; color: Tema.c("#e3dcf0"); font.pixelSize: 13; wrapMode: Text.Wrap }
 
                         // os botões normais…
                         Row {
@@ -261,8 +262,8 @@ QtObject {
                         Rectangle {
                             visible: cartao.confirmar
                             width: parent.width; height: 44; radius: 12
-                            color: Qt.rgba(1, 0.71, 0.43, 0.12)
-                            Text { x: 12; anchors.verticalCenter: parent.verticalCenter; text: "Já leu este lembrete?"; color: "#f6f2ff"; font.pixelSize: 13 }
+                            color: Tema.rgba(1, 0.71, 0.43, 0.12)
+                            Text { x: 12; anchors.verticalCenter: parent.verticalCenter; text: "Já leu este lembrete?"; color: Tema.c("#f6f2ff"); font.pixelSize: 13 }
                             Row {
                                 anchors.right: parent.right; anchors.rightMargin: 6; anchors.verticalCenter: parent.verticalCenter
                                 spacing: 6
@@ -275,8 +276,8 @@ QtObject {
                     Rectangle {
                         anchors.right: parent.right; anchors.top: parent.top; anchors.margins: 10
                         width: 24; height: 24; radius: 12
-                        color: Qt.rgba(1, 1, 1, xRato.containsMouse ? 0.16 : 0.06)
-                        Text { anchors.centerIn: parent; text: "✕"; color: "#f6f2ff"; font.pixelSize: 11 }
+                        color: Tema.rgba(1, 1, 1, xRato.containsMouse ? 0.16 : 0.06)
+                        Text { anchors.centerIn: parent; text: "✕"; color: Tema.c("#f6f2ff"); font.pixelSize: 11 }
                         MouseArea { id: xRato; anchors.fill: parent; hoverEnabled: true; onClicked: cartao.confirmar = true }
                     }
                 }
@@ -290,8 +291,8 @@ QtObject {
         property bool destaque: false
         signal clicado()
         width: t.implicitWidth + 24; height: 30; radius: 15
-        color: destaque ? (bRato.containsMouse ? "#ffc58c" : "#ffb46e") : Qt.rgba(1, 1, 1, bRato.containsMouse ? 0.14 : 0.08)
-        Text { id: t; anchors.centerIn: parent; text: b.texto; color: b.destaque ? "#1b1030" : "#f6f2ff"; font.pixelSize: 12; font.weight: Font.DemiBold }
+        color: destaque ? (bRato.containsMouse ? Tema.c("#ffc58c") : Tema.c("#ffb46e")) : Tema.rgba(1, 1, 1, bRato.containsMouse ? 0.14 : 0.08)
+        Text { id: t; anchors.centerIn: parent; text: b.texto; color: b.destaque ? Tema.c("#1b1030") : Tema.c("#f6f2ff"); font.pixelSize: 12; font.weight: Font.DemiBold }
         MouseArea { id: bRato; anchors.fill: parent; hoverEnabled: true; onClicked: b.clicado() }
     }
 }

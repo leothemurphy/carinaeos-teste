@@ -287,6 +287,69 @@ def desktop_sistema(app_id):
     return None
 
 
+MARCA_LOCAL = 'X-CarinaeOS-Cadeado-Exec='
+
+
+def desktop_local(app_id):
+    """Um app que só existe na pasta do utilizador (sites, AppImages, Pake, apps do Chrome, o que a Órbita
+    instalou…): o .desktop dele, se não for uma das cópias que o cadeado faz para os apps do sistema."""
+    f = os.path.join(LOCAL_APPS, app_id)
+    try:
+        t = open(f, encoding='utf-8').read()
+    except OSError:
+        return None
+    return None if 'X-CarinaeOS-Cadeado=true' in t else f
+
+
+def desktop_app(app_id):
+    """O .desktop que o lançador usa: o da pasta do utilizador ganha ao do sistema."""
+    return desktop_local(app_id) or desktop_sistema(app_id)
+
+
+def _trancar_local(f, app_id, trancar):
+    """Os apps da pasta do utilizador trancam-se no próprio .desktop (não há outro por cima dele):
+    o Exec passa a ser o do cadeado e o original fica guardado em X-CarinaeOS-Cadeado-Exec."""
+    linhas = open(f, encoding='utf-8').read().splitlines()
+    tem = any(l.startswith(MARCA_LOCAL) for l in linhas)
+    if trancar == tem:
+        return
+    saida, secao, guardado, tryexec = [], '', None, None
+    for l in linhas:
+        if l.startswith('['):
+            secao = l.strip()
+        if secao == '[Desktop Entry]':
+            if l.startswith(MARCA_LOCAL):
+                guardado = l[len(MARCA_LOCAL):]
+                continue
+            if l.startswith('X-CarinaeOS-Cadeado-TryExec='):
+                tryexec = l[len('X-CarinaeOS-Cadeado-TryExec='):]
+                continue
+        saida.append(l)
+    final, secao = [], ''
+    for l in saida:
+        if l.startswith('['):
+            secao = l.strip()
+        if secao == '[Desktop Entry]':
+            if trancar and l.startswith('TryExec='):
+                final.append('X-CarinaeOS-Cadeado-TryExec=' + l[8:])
+                continue
+            if l.startswith('Exec='):
+                if trancar:
+                    exec_orig = l[5:]
+                    codigos = ' '.join(c2 for c2 in ('%U', '%u', '%F', '%f') if c2 in exec_orig)
+                    final.append(MARCA_LOCAL + exec_orig)
+                    l = ('Exec=carinaeos-cadeado abrir-app %s %s' % (app_id, codigos)).rstrip()
+                elif guardado is not None:
+                    l = 'Exec=' + guardado
+        final.append(l)
+        if not trancar and l.strip() == '[Desktop Entry]' and tryexec:
+            final.append('TryExec=' + tryexec)
+    tmp = f + '.cadeado-tmp'
+    with open(tmp, 'w', encoding='utf-8') as h:
+        h.write('\n'.join(final) + '\n')
+    os.replace(tmp, f)
+
+
 def ler_desktop(f):
     cp = configparser.RawConfigParser(strict=False, interpolation=None)
     cp.optionxform = str
@@ -296,7 +359,7 @@ def ler_desktop(f):
 
 def apps_instalados():
     vistos = {}
-    for d in reversed(pastas_sistema()):
+    for d in list(reversed(pastas_sistema())) + [LOCAL_APPS]:
         if not os.path.isdir(d):
             continue
         for n in os.listdir(d):
@@ -323,7 +386,24 @@ def aplicar_bloqueios(c):
                 os.remove(f)
         except Exception:
             pass
+    # os apps da pasta do utilizador: destrancar os que saíram da lista, trancar os que estão nela
+    for n in os.listdir(LOCAL_APPS):
+        f = os.path.join(LOCAL_APPS, n)
+        if not n.endswith('.desktop') or not os.path.isfile(f):
+            continue
+        try:
+            if MARCA_LOCAL in open(f, encoding='utf-8').read() and n not in c['apps']:
+                _trancar_local(f, n, False)
+        except Exception:
+            pass
     for app_id in c['apps']:
+        local = desktop_local(app_id)
+        if local:
+            try:
+                _trancar_local(local, app_id, True)
+            except Exception:
+                pass
+            continue
         orig = desktop_sistema(app_id)
         if not orig:
             continue
@@ -343,6 +423,8 @@ def aplicar_bloqueios(c):
                 saida.append('X-CarinaeOS-Cadeado=true')
         with open(os.path.join(LOCAL_APPS, app_id), 'w', encoding='utf-8') as f:
             f.write('\n'.join(saida) + '\n')
+    if shutil.which('update-desktop-database'):
+        subprocess.run(['update-desktop-database', LOCAL_APPS], capture_output=True)
     if shutil.which('kbuildsycoca6'):
         subprocess.run(['kbuildsycoca6'], capture_output=True)
 
@@ -460,7 +542,7 @@ def id_app(x):
 
 
 def nome_app(app_id):
-    f = desktop_sistema(app_id)
+    f = desktop_app(app_id)
     if not f:
         return app_id
     e = ler_desktop(f)['Desktop Entry']
@@ -469,7 +551,7 @@ def nome_app(app_id):
 
 def trancar_app(x, trancar=True):
     app_id = id_app(x)
-    if not desktop_sistema(app_id):
+    if not desktop_app(app_id):
         erro('Só se podem trancar aplicativos instalados (%s).' % app_id)
         return 1
     c = ler_conf()
@@ -523,17 +605,19 @@ def estado():
 
 def abrir_app(app_id, args):
     c = ler_conf()
-    orig = desktop_sistema(app_id)
+    orig = desktop_app(app_id)
     if not orig:
         erro('Aplicativo não encontrado: ' + app_id)
         return 1
     e = ler_desktop(orig)['Desktop Entry']
     nome = e.get('Name[pt_BR]') or e.get('Name') or app_id
+    # app da pasta do utilizador, trancado no próprio .desktop: o comando original está guardado
+    exec_app = e.get('X-CarinaeOS-Cadeado-Exec') or e.get('Exec', '')
     if app_id in c.get('apps', []):
         if not confirmar(c, 'Abrir “%s”' % nome, 'Este aplicativo está trancado. Digite a senha dos aplicativos.', 'Abrir'):
             return 1
     cmd = []
-    for p in shlex.split(e.get('Exec', '')):
+    for p in shlex.split(exec_app):
         if p in ('%U', '%F'):
             cmd += args
         elif p in ('%u', '%f'):

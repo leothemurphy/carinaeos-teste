@@ -1,10 +1,11 @@
 // CarinaeOS — Documentos: ícones de linha ao estilo do Windows 11 (desenhados aqui, em SVG)
 import QtQuick
+import "file:///usr/local/share/carinaeos/comum/tema"
 
 Image {
     id: ico
     property string nome: ""
-    property color cor: "white"
+    property color cor: Tema.c("#ffffff")
     property real espessura: 1.5
     property int lado: 16
     width: lado; height: lado

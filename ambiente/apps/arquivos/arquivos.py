@@ -65,6 +65,49 @@ ESTILO = _ler_estilo()
 # a Lixeira (a do freedesktop, a mesma do "gio trash"): os ficheiros e, à parte, de onde vieram
 LIXO = os.path.join(os.environ.get('XDG_DATA_HOME') or os.path.join(HOME, '.local/share'), 'Trash')
 LIXO_F = os.path.join(LIXO, 'files')
+
+
+# ---- pastas de rede: NUNCA perguntar ao servidor só para desenhar a janela ----------------------------
+# Um os.path.isdir()/os.stat() numa partilha SMB (gvfs) ou num disco de rede (cifs/nfs) vai à rede: com o servidor
+# lento, a dormir ou com o disco parado, a janela inteira ficava presa à espera (os Documentos "demoravam uma
+# eternidade" a abrir). Aqui só se olha para a lista local de partilhas montadas, que responde logo.
+GVFS = os.path.join(os.environ.get('XDG_RUNTIME_DIR', '/run/user/%d' % os.getuid()), 'gvfs')
+FS_REDE = ('cifs', 'smb3', 'smbfs', 'nfs', 'nfs4', 'fuse.sshfs', 'fuse.rclone', 'davfs', 'fuse.gvfsd-fuse')
+
+
+def montagens_rede():
+    """Os pontos de montagem de rede (de /proc/mounts: não toca em nenhum deles)."""
+    saida = []
+    try:
+        with open('/proc/mounts', encoding='utf-8', errors='replace') as f:
+            for linha in f:
+                c = linha.split()
+                if len(c) >= 3 and c[2] in FS_REDE:
+                    saida.append(c[1].replace('\\040', ' '))
+    except OSError:
+        pass
+    return saida
+
+
+def e_rede(caminho):
+    """Verdadeiro se o caminho está numa partilha de rede (sem lá ir)."""
+    if not caminho:
+        return False
+    if caminho == GVFS or caminho.startswith(GVFS + '/'):
+        return True
+    return any(caminho == m or caminho.startswith(m.rstrip('/') + '/') for m in montagens_rede())
+
+
+def gvfs_ligado(ponto):
+    """A partilha está montada? Vê-se pelo nome na lista do gvfs, sem perguntar ao servidor."""
+    if not ponto:
+        return False
+    if not ponto.startswith(GVFS + '/'):
+        return gvfs_ligado(ponto)
+    try:
+        return os.path.basename(ponto.rstrip('/')) in os.listdir(GVFS)
+    except OSError:
+        return False
 LIXO_I = os.path.join(LIXO, 'info')
 
 
@@ -813,7 +856,9 @@ class Arquivos(QObject):
             if os.path.isdir(raiz):
                 for n in sorted(os.listdir(raiz)):
                     p = os.path.join(raiz, n)
-                    if os.path.isdir(p) and os.path.ismount(p):
+                    if p not in tipos:      # só o que está montado (lido do /proc/mounts, sem lá ir)
+                        continue
+                    if True:
                         fs = tipos.get(p, '')
                         remoto = fs in ('cifs', 'smb3', 'nfs', 'nfs4', 'fuse.sshfs')
                         discos.append(dict(nome=n, caminho=p,
@@ -855,7 +900,7 @@ class Arquivos(QObject):
         if True:
             for i, r in enumerate(self._redes):
                 ponto = self._ponto_gvfs(r.get('url', ''))
-                ligado = bool(ponto) and os.path.isdir(ponto)
+                ligado = bool(ponto) and gvfs_ligado(ponto)
                 saida.append(dict(nome=r.get('nome') or r['url'], rede=True, redeIndice=i,
                                   caminho=ponto if ligado else '',
                                   url=r.get('url', ''), ligado=ligado,
@@ -898,7 +943,7 @@ class Arquivos(QObject):
         if caminho.startswith('smb://') or caminho.startswith('\\\\'):
             url = self._para_smb(caminho)
             ponto = self._ponto_gvfs(url)
-            if ponto and os.path.isdir(ponto):
+            if ponto and gvfs_ligado(ponto):
                 caminho = ponto
             else:
                 partes = [x for x in url[6:].split('/') if x]
@@ -919,6 +964,7 @@ class Arquivos(QObject):
             self._listar()
             self.caminhoMudou.emit()
             return
+        marca('abrir %s' % caminho)
         caminho = os.path.abspath(os.path.expanduser(caminho))
         if not os.path.isdir(caminho):
             self.aviso.emit("Não consigo abrir: %s" % caminho)
@@ -1426,8 +1472,8 @@ class Arquivos(QObject):
         for r in self._redes:
             ponto = self._ponto_gvfs(r.get('url', ''))
             saida.append(dict(nome=r.get('nome') or r.get('url'), url=r.get('url', ''),
-                              ligado=bool(ponto) and os.path.isdir(ponto),
-                              caminho=ponto if ponto and os.path.isdir(ponto) else ''))
+                              ligado=bool(ponto) and gvfs_ligado(ponto),
+                              caminho=ponto if ponto and gvfs_ligado(ponto) else ''))
         return saida
 
     @Slot(str, str)
@@ -1459,7 +1505,7 @@ class Arquivos(QObject):
             return
         url = self._redes[indice]['url']
         ponto = self._ponto_gvfs(url)
-        if ponto and os.path.isdir(ponto):
+        if ponto and gvfs_ligado(ponto):
             self.entrar(ponto)
             return
         r = self._redes[indice]
@@ -1541,7 +1587,7 @@ class Arquivos(QObject):
     def _fimLigarRede(self, indice, erro):
         if 0 <= indice < len(self._redes):
             ponto = self._ponto_gvfs(self._redes[indice]['url'])
-            if ponto and os.path.isdir(ponto):
+            if ponto and gvfs_ligado(ponto):
                 self.entrar(ponto)
                 self.mudou.emit()
                 return
@@ -1825,16 +1871,20 @@ class Arquivos(QObject):
         try:
             if os.environ.get('XDG_CURRENT_DESKTOP', '').startswith('CarinaeOS'):
                 # a Aurora lê o papel de parede de ~/.config/carinaeos-shell.json (e vê a mudança na hora)
-                cfg = os.path.join(HOME, '.config', 'carinaeos-shell.json')
-                try:
-                    j = json.load(open(cfg, encoding='utf-8'))
-                except (OSError, ValueError):
-                    j = {}
-                j['papel'] = imagem
-                j['papel2'] = imagem          # o outro monitor também (a Aurora usa "papel2" nos ecrãs secundários)
-                with open(cfg + '.tmp', 'w', encoding='utf-8') as f:
-                    json.dump(j, f, ensure_ascii=False, indent=1)
-                os.replace(cfg + '.tmp', cfg)
+                # (e a sessão Wayland, do carinaeos-shell-wl.json)
+                for cfg in (os.path.join(HOME, '.config', 'carinaeos-shell.json'),
+                            os.path.join(HOME, '.config', 'carinaeos-shell-wl.json')):
+                    if cfg.endswith('-wl.json') and not os.path.exists(cfg):
+                        continue
+                    try:
+                        j = json.load(open(cfg, encoding='utf-8'))
+                    except (OSError, ValueError):
+                        j = {}
+                    j['papel'] = imagem
+                    j['papel2'] = imagem          # o outro monitor também (a Aurora usa "papel2" nos ecrãs secundários)
+                    with open(cfg + '.tmp', 'w', encoding='utf-8') as f:
+                        json.dump(j, f, ensure_ascii=False, indent=1)
+                    os.replace(cfg + '.tmp', cfg)
             else:
                 subprocess.Popen(['plasma-apply-wallpaperimage', imagem], start_new_session=True)
             # um papel do sistema (…/CarinaeOS-Areia/contents/images/x.jpg) pelo nome do pacote; uma foto pelo nome dela
@@ -2298,7 +2348,7 @@ class Arquivos(QObject):
         for f in self.pastas_utilizador():
             nav.append(dict(nome=f['nome'], caminho=f['caminho'], icone=f['icone'], nivel=0, fixado=True))
         for c in self._fixadas():
-            if os.path.isdir(c):
+            if e_rede(c) or os.path.isdir(c):
                 nav.append(dict(nome=os.path.basename(c) or c, caminho=c, icone=icone_de(c, True), nivel=0,
                                 fixado=True, removivel=True))
         nav.append(dict(nome='Cofre', caminho='', cofre=True, icone='win:cofre', nivel=0))
@@ -2318,7 +2368,7 @@ class Arquivos(QObject):
         nav.append(dict(nome='Rede', caminho='carinae:rede', icone='win:rede', nivel=0, grupo='rede'))
         for i, r in enumerate(self._redes):
             ponto = self._ponto_gvfs(r.get('url', ''))
-            ligado = bool(ponto) and os.path.isdir(ponto)
+            ligado = bool(ponto) and gvfs_ligado(ponto)
             nav.append(dict(nome=r.get('nome') or r['url'], caminho=ponto if ligado else '', icone='win:disco-rede',
                             nivel=1, grupo='rede', rede=True, redeIndice=i, ligado=ligado))
         return nav
@@ -2429,7 +2479,7 @@ class Arquivos(QObject):
         if c == 'carinae:inicio':
             self._pagina_dados = dict(rapido=self.pastas_utilizador() + [
                 dict(nome=os.path.basename(x), caminho=x, icone=icone_de(x, True)) for x in self._fixadas()
-                if os.path.isdir(x)], recentes=self._recentes())
+                if e_rede(x) or os.path.isdir(x)], recentes=self._recentes())
         elif c == 'carinae:computador':
             self._pagina_dados = dict(pastas=self.pastas_utilizador(), unidades=self._unidades(),
                                       redes=self.redes)
@@ -2458,7 +2508,11 @@ class Arquivos(QObject):
                     continue
                 marcas.append((b.get('visited') or b.get('modified') or '', urllib.parse.unquote(href[7:])))
             marcas.sort(reverse=True)
+            redes = montagens_rede()
             for quando, cam in marcas:
+                # os recentes que estão na rede ficam de fora: ver se ainda existem obrigava a ir ao servidor
+                if cam.startswith(GVFS + '/') or any(cam.startswith(m.rstrip('/') + '/') for m in redes):
+                    continue
                 if cam in vistos or not os.path.exists(cam):
                     continue
                 vistos.add(cam)
@@ -2586,7 +2640,7 @@ class Arquivos(QObject):
     @Slot(str, str)
     def _fimMontar(self, ponto, erro):
         self._unid_cache = None
-        if ponto and os.path.isdir(ponto):
+        if ponto and gvfs_ligado(ponto):
             self.entrar(ponto)
         else:
             self.aviso.emit('Não consegui abrir a unidade: %s' % (erro.split(':')[-1].strip() or 'erro'))
@@ -2778,7 +2832,7 @@ class Arquivos(QObject):
         url = 'smb://%s/%s' % (host, partilha)
         ut = self._pagina_dados.get('utilizador', '') if isinstance(self._pagina_dados, dict) else ''
         ponto = self._ponto_gvfs(url)
-        if ponto and os.path.isdir(ponto):
+        if ponto and gvfs_ligado(ponto):
             self.entrar(ponto)
             return
         self.mapearRede(url, ut, '', '', '', False)
@@ -3277,9 +3331,56 @@ def pasta_inicial(argumentos):
     return None, None
 
 
+# ---- registo para diagnóstico: ~/.cache/carinaeos/documentos.log -------------------------------------
+# Tempos do arranque e, se a janela ficar presa mais de 4 s, ONDE ficou presa (a pilha do Python).
+_REG = None
+_T0 = time.monotonic()
+
+
+def _abrir_registo():
+    global _REG
+    try:
+        import faulthandler
+        c = os.path.join(HOME, '.cache/carinaeos/documentos.log')
+        os.makedirs(os.path.dirname(c), exist_ok=True)
+        if os.path.exists(c) and os.path.getsize(c) > 2_000_000:
+            os.replace(c, c + '.anterior')
+        _REG = open(c, 'a', buffering=1, encoding='utf-8')
+        _REG.write('\n== Documentos %s (pid %d, %s) argumentos=%s\n' % (
+            time.strftime('%d/%m %H:%M:%S'), os.getpid(), os.environ.get('XDG_SESSION_TYPE', '?'), sys.argv[1:]))
+        faulthandler.enable(file=_REG)          # se o programa cair, fica a pilha
+    except Exception:
+        _REG = None
+
+
+def marca(texto):
+    if _REG:
+        try:
+            _REG.write('  %6.0f ms  %s\n' % ((time.monotonic() - _T0) * 1000, texto))
+        except Exception:
+            pass
+
+
+def _vigia_presa(app):
+    """De segundo a segundo o programa diz "estou vivo"; se não disser durante 4 s, escreve-se onde está preso."""
+    if not _REG:
+        return
+    import faulthandler
+    def vivo():
+        faulthandler.cancel_dump_traceback_later()
+        faulthandler.dump_traceback_later(4, repeat=False, file=_REG)
+    t = QTimer(app)
+    t.timeout.connect(vivo)
+    t.start(1000)
+    vivo()
+    app._vigia = t
+
+
 def main():
     if '--religar' in sys.argv:
         return religar_partilhas()
+    _abrir_registo()
+    marca('a começar')
     QGuiApplication.setHighDpiScaleFactorRoundingPolicy(Qt.HighDpiScaleFactorRoundingPolicy.PassThrough)
     # a pré-visualização rápida (Espaço) lê ficheiros de texto pelo XMLHttpRequest do QML
     os.environ.setdefault('QML_XHR_ALLOW_FILE_READ', '1')
@@ -3294,7 +3395,9 @@ def main():
     for f in Arquivos.pastas_utilizador():
         PASTAS_ESPECIAIS[f['caminho']] = f['icone']
 
+    marca('QGuiApplication pronta')
     arquivos = Arquivos()
+    marca('Arquivos() pronto (barra lateral e página inicial lidas)')
     # ícones dos ficheiros: no tema escuro, o tema da sessão; no claro, a versão clara dele
     QIcon.setThemeSearchPaths(['/usr/share/icons', '/usr/local/share/icons'] + QIcon.themeSearchPaths())
     atual = QIcon.themeName()
@@ -3329,7 +3432,10 @@ def main():
     else:
         motor.load(os.path.join(AQUI, 'Main.qml'))
     if not motor.rootObjects():
+        marca('o QML não carregou')
         return 1
+    marca('QML carregado: janela aberta')
+    _vigia_presa(app)
 
     # pasta nos argumentos (caminho, file:///..., smb://, \\\\servidor ou carinae:rede): abre lá
     especial = next((a for a in sys.argv[1:] if a.startswith(('carinae:', 'smb://', '\\\\'))), None)
@@ -3341,7 +3447,14 @@ def main():
         if ficheiro:
             arquivos.selecionarPorNome(ficheiro)
 
+    marca('pronto (pasta inicial lida)')
     r = app.exec()
+    marca('fechou (%d)' % r)
+    try:
+        import faulthandler
+        faulthandler.cancel_dump_traceback_later()
+    except Exception:
+        pass
     # apagar o motor do QML antes do objeto "arquivos": assim ao fechar já não aparecem os erros
     # "Cannot read property 'casa'/'caminho' of null" (o 'arquivos' ia-se antes das ligações do QML)
     del motor

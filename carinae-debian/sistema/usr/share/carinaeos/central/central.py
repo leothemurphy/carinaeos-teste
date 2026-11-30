@@ -41,8 +41,30 @@ TRADUZIR = {
 }
 
 
+# na sessão Wayland (Gravidade-wl) sair/reiniciar/desligar são do carinaeos-wl-sessao
+WAYLAND = CARINAE and (os.environ.get('XDG_SESSION_TYPE') == 'wayland' or bool(os.environ.get('WAYLAND_DISPLAY')))
+if WAYLAND:
+    TRADUZIR.update({
+        'qdbus6 org.kde.LogoutPrompt /LogoutPrompt promptReboot': 'carinaeos-wl-sessao reiniciar',
+        'qdbus6 org.kde.LogoutPrompt /LogoutPrompt promptShutDown': 'carinaeos-wl-sessao desligar',
+        'qdbus6 org.kde.LogoutPrompt /LogoutPrompt promptLogout': 'carinaeos-wl-sessao sair',
+    })
+
+
 def traduzir(cmd):
     return TRADUZIR.get(cmd, cmd) if CARINAE else cmd
+
+
+def bus(*args, timeout=10):
+    """Uma chamada D-Bus (sessão) pelo busctl, com a resposta em JSON. O qdbus6 não vem instalado no
+    CarinaeOS (era por ele que o celular e o histórico do Ctrl+C falhavam)."""
+    r = subprocess.run(['busctl', '--user', '--json=short'] + list(args), capture_output=True, text=True, timeout=timeout)
+    if r.returncode != 0:
+        raise RuntimeError((r.stderr or r.stdout).strip() or 'D-Bus falhou')
+    try:
+        return json.loads(r.stdout).get('data') if r.stdout.strip() else None
+    except ValueError:
+        return None
 
 FERRAMENTAS = [
     dict(id='supernova', nome='Supernova', desc='Personalizar: Dock, janelas, efeitos, perfis', icone='carinaeos-supernova', cmd='carinaeos-supernova'),
@@ -391,10 +413,24 @@ def jogos_estado():
 
 # ---- firewall (ufw) ------------------------------------------------------------------------------------
 NOMES_FIREWALL = {'descoberta': 'Encontrar impressoras e computadores da rede', 'kdeconnect': 'KDE Connect (celular)',
-                  'ssh': 'Acesso remoto (SSH)', 'partilha': 'Pastas compartilhadas', 'musica': 'Música para a rede (Home Assistant)'}
+                  'ssh': 'Acesso remoto (SSH)', 'partilha': 'Pastas compartilhadas', 'musica': 'Música para a rede (Home Assistant)',
+                  'vnc': 'Ver este ecrã a partir do celular (VNC)'}
+
+
+FIREWALL_NFT = '/etc/systemd/system/carinaeos-firewall.service'
+
+
+def firewall_nft():
+    try:
+        return 'nft' in open(FIREWALL_NFT, encoding='utf-8').read()
+    except OSError:
+        return False
 
 
 def firewall_estado():
+    if firewall_nft():
+        r = subprocess.run(['systemctl', 'is-active', 'carinaeos-firewall'], capture_output=True, text=True)
+        return 1 if r.stdout.strip() == 'active' else 0
     if not os.path.exists('/usr/sbin/ufw'):
         return -1
     try:
@@ -417,8 +453,8 @@ def firewall_abertos():
 def ssh_estado():
     if not os.path.exists('/usr/sbin/sshd'):
         return -1
-    r = subprocess.run(['systemctl', 'is-active', 'ssh'], capture_output=True, text=True)
-    return 1 if r.stdout.strip() == 'active' else 0
+    r = subprocess.run(['systemctl', 'is-active', 'ssh', 'ssh.socket'], capture_output=True, text=True)
+    return 1 if 'active' in r.stdout.split() else 0
 
 
 def enderecos():
@@ -519,11 +555,14 @@ KDC = 'org.kde.kdeconnect'
 
 def _kdc_prop(caminho, interface, nome):
     try:
-        r = subprocess.run(['qdbus6', KDC, caminho, 'org.freedesktop.DBus.Properties.Get', interface, nome],
-                           capture_output=True, text=True, timeout=4)
-        return r.stdout.strip() if r.returncode == 0 else ''
-    except (OSError, subprocess.SubprocessError):
+        v = bus('get-property', KDC, caminho, interface, nome, timeout=4)
+    except (OSError, subprocess.SubprocessError, RuntimeError):
         return ''
+    if isinstance(v, bool):
+        return 'true' if v else 'false'
+    if isinstance(v, list):
+        return ' '.join(str(x) for x in v)
+    return '' if v is None else str(v)
 
 
 def celulares():
@@ -560,16 +599,17 @@ def montar_celular(ident):
     """Monta os arquivos do celular (SFTP do KDE Connect) e devolve a pasta. Fora do Plasma não há o
     kdeconnect:// do Dolphin, por isso pede-se a montagem ao próprio KDE Connect."""
     caminho = '/modules/kdeconnect/devices/%s/sftp' % ident
-    qdbus(KDC, caminho, 'org.kde.kdeconnect.device.sftp.mountAndWait', timeout=40)
-    pasta = qdbus(KDC, caminho, 'org.kde.kdeconnect.device.sftp.mountPoint', timeout=10)
+    bus('call', KDC, caminho, 'org.kde.kdeconnect.device.sftp', 'mountAndWait', timeout=40)
+    pasta = bus('call', KDC, caminho, 'org.kde.kdeconnect.device.sftp', 'mountPoint', timeout=10)
+    pasta = pasta[0] if isinstance(pasta, list) and pasta else ''
     if not pasta or not os.path.isdir(pasta):
         raise RuntimeError('o celular não deixou montar os arquivos')
     # dentro do ponto de montagem ficam as pastas que o celular partilha; a primeira é o armazenamento
     try:
-        sub = qdbus(KDC, caminho, 'org.kde.kdeconnect.device.sftp.getDirectories', timeout=10).splitlines()
-        sub = [s.split(':', 1)[0].strip() for s in sub if s.strip()]
-        if sub and os.path.isdir(sub[0]):
-            return sub[0]
+        d = bus('call', KDC, caminho, 'org.kde.kdeconnect.device.sftp', 'getDirectories', timeout=10)
+        pastas = list((d[0] if isinstance(d, list) and d else {}).keys())
+        if pastas and os.path.isdir(pastas[0]):
+            return pastas[0]
     except Exception:
         pass
     return pasta
@@ -580,14 +620,17 @@ HIST_AURORA = os.path.join(HOME, '.local/share/carinaeos/area-transferencia.json
 ATALHOS = os.path.join(CFG, 'carinaeos', 'atalhos.conf')
 
 
-def _klipper():
-    import dbus
-    return dbus.Interface(dbus.SessionBus().get_object('org.kde.klipper', '/klipper'), 'org.kde.klipper.klipper')
+def _klipper(metodo, *args):
+    assinatura = ['s'] if args else []
+    d = bus('call', 'org.kde.klipper', '/klipper', 'org.kde.klipper.klipper', metodo, *(assinatura + list(args)), timeout=5)
+    return d[0] if isinstance(d, list) and d else d
 
 
 def historico_clip():
     try:
-        return [str(x) for x in _klipper().getClipboardHistoryMenu()]
+        h = _klipper('getClipboardHistoryMenu')
+        if isinstance(h, list):
+            return [str(x) for x in h]
     except Exception:
         pass
     try:
@@ -598,7 +641,7 @@ def historico_clip():
 
 def copiar_clip(texto):
     try:
-        _klipper().setClipboardContents(texto)
+        _klipper('setClipboardContents', texto)
         return
     except Exception:
         pass
@@ -612,7 +655,7 @@ def copiar_clip(texto):
 
 def limpar_clip():
     try:
-        _klipper().clearClipboardHistory()
+        _klipper('clearClipboardHistory')
     except Exception:
         try:
             os.remove(HIST_AURORA)
@@ -621,7 +664,10 @@ def limpar_clip():
 
 
 def atalho_historico():
-    """A linha 'Super+V = ...' no atalhos.conf da Gravidade (a do utilizador, senão a do sistema)."""
+    """A linha 'Super+V = ...' no atalhos.conf da Gravidade (a do utilizador, senão a do sistema).
+    Na sessão Wayland a Gravidade-wl não lê o atalhos.conf: o botão não aparece (não faria nada)."""
+    if WAYLAND:
+        return True
     for f in (ATALHOS, '/usr/local/share/carinaeos/atalhos.conf', '/usr/share/carinaeos/atalhos.conf'):
         try:
             txt = open(f, encoding='utf-8').read()
@@ -771,6 +817,7 @@ class Central(QObject):
     sshEnderecos = Property('QVariantList', lambda s: enderecos(), notify=mudou)
     usuario = Property(str, lambda s: os.environ.get('USER') or os.path.basename(HOME), constant=True)
     plasma = Property(bool, lambda s: 'KDE' in os.environ.get('XDG_CURRENT_DESKTOP', 'KDE'), constant=True)
+    wayland = Property(bool, lambda s: WAYLAND, constant=True)
     carinae = Property(bool, lambda s: CARINAE, constant=True)
     temGufw = Property(bool, lambda s: bool(shutil.which('gufw')), constant=True)
     historicoClip = Property('QVariantList', lambda s: s._clip, notify=mudou)
@@ -1279,8 +1326,10 @@ class Central(QObject):
                 subprocess.run(base + ['--ring'], check=True, capture_output=True, timeout=15)
                 return 'O %s está tocando ✓' % nome
             if acao == 'texto':
-                txt = subprocess.run(['qdbus6', 'org.kde.klipper', '/klipper', 'getClipboardContents'],
-                                     capture_output=True, text=True, timeout=5).stdout.rstrip('\n')
+                try:
+                    txt = str(_klipper('getClipboardContents') or '')
+                except Exception:
+                    txt = ""
                 if not txt.strip():
                     return 'Não há texto copiado (copie algo com Ctrl+C e tente de novo).'
                 subprocess.run(base + ['--share-text', txt], check=True, capture_output=True, timeout=15)

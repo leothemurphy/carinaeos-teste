@@ -1,0 +1,11 @@
+[Desktop Entry]
+# CarinaeOS: o monitor do KDE já não vem instalado; quem tiver este atalho (ex.: na Dock) abre o Monitor da CarinaeOS.
+# Na lista de aplicativos só aparece o Carinae Monitor (carinaeos-monitor.desktop).
+Type=Application
+Name=Monitor do sistema
+Comment=Processos, desempenho, velocidade da internet e aplicativos de inicialização
+Icon=carinaeos-monitor
+Exec=carinaeos-monitor
+Terminal=false
+NoDisplay=true
+Categories=System;Monitor;

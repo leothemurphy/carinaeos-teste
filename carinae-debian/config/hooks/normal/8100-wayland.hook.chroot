@@ -1,0 +1,33 @@
+#!/bin/sh
+# CarinaeOS - a sessão Wayland (Gravidade-wl, Aurora-wl, bloqueio, energia, captura, monitores e Telas),
+# compilada e instalada ao lado da sessão X11 (hook 8000). Usa o mesmo instalar-wayland.sh das outras
+# distribuições: instala o que falta, compila a wlroots 0.19 se o Debian não a tiver, e instala em /usr/local.
+# No fim saem as ferramentas de compilar; as bibliotecas de que os programas precisam ficam.
+set -e
+SRC=/usr/src/carinaeos-wl/wayland
+[ -f "$SRC/instalar-wayland.sh" ] || { echo "falta $SRC"; exit 1; }
+
+dpkg-query -W -f='${Package}\n' | sort > /tmp/antes-wl.txt
+export HOME=/root
+bash "$SRC/instalar-wayland.sh" || { echo "ERRO: a sessão Wayland não compilou"; cat /root/.cache/carinaeos-wl/compilar.log | tail -60; exit 1; }
+
+# as bibliotecas que os programas Wayland usam ficam marcadas como precisas
+PRECISAS=$(for b in /usr/local/bin/gravidade-wl /usr/local/bin/aurora-wl /usr/local/bin/carinae-*-wl /usr/local/lib/*.so* /usr/local/lib/x86_64-linux-gnu/*.so*; do
+  [ -f "$b" ] && ldd "$b" 2>/dev/null; done | awk '/=> \//{print $3}' | sort -u | xargs -r dpkg -S 2>/dev/null | cut -d: -f1 | sort -u)
+[ -n "$PRECISAS" ] && apt-mark manual $PRECISAS >/dev/null
+# módulos QML e plugins Qt que vieram com as ferramentas também ficam (qt6-wayland, xwayland, seatd…)
+NOVOS=$(dpkg-query -W -f='${Package}\n' | sort | comm -13 /tmp/antes-wl.txt -)
+FICAM=$(echo "$NOVOS" | grep -E '^(lib.*[0-9](t64)?(:amd64)?$|qml6-module-|qt6-.*-plugins?$|qt6-wayland$|libqt6|xwayland$|seatd$|hwdata$)' | grep -vE -- '-(dev|dev-tools|doc)$' || true)
+[ -n "$FICAM" ] && apt-mark manual $FICAM >/dev/null
+TIRAR=$(echo "$NOVOS" | grep -E -- '-dev$|-dev-tools$|^(meson|ninja-build|glslang-tools|build-essential|cmake|git|pkg-config|pkgconf)$' || true)
+[ -n "$TIRAR" ] && DEBIAN_FRONTEND=noninteractive apt-get purge -y $TIRAR
+DEBIAN_FRONTEND=noninteractive apt-get autoremove --purge -y
+rm -rf /root/.cache/carinaeos-wl /tmp/antes-wl.txt
+ldconfig
+
+for b in gravidade-wl aurora-wl carinae-bloqueio-wl carinae-energia-wl startcarinae-wl; do
+  f=/usr/local/bin/$b
+  [ -x "$f" ] || { echo "ERRO: falta $f"; exit 1; }
+  if ldd "$f" 2>/dev/null | grep -q 'not found'; then echo "ERRO: $b sem bibliotecas:"; ldd "$f" | grep 'not found'; exit 1; fi
+done
+echo "sessão Wayland do CarinaeOS instalada"

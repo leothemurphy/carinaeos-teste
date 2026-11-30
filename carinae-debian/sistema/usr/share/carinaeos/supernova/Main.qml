@@ -3,6 +3,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 import QtQuick.Window
+import "file:///usr/local/share/carinaeos/comum/tema"
 
 ApplicationWindow {
     id: janela
@@ -12,14 +13,14 @@ ApplicationWindow {
     minimumHeight: 600
     visible: true
     title: "Supernova"
-    color: "#0d0a13"
+    color: Tema.c("#0d0a13")
 
-    readonly property color ambar: "#ffb46e"
-    readonly property color rosa: "#ff6f91"
-    readonly property color texto: "#f4eee8"
-    readonly property color textoSuave: "#b9aec4"
-    readonly property color cartao: "#1a1524"
-    readonly property color cartaoHover: "#221b2f"
+    readonly property color ambar: Tema.c("#ffb46e")
+    readonly property color rosa: Tema.c("#ff6f91")
+    readonly property color texto: Tema.c("#f4eee8")
+    readonly property color textoSuave: Tema.c("#b9aec4")
+    readonly property color cartao: Tema.c("#1a1524")
+    readonly property color cartaoHover: Tema.c("#221b2f")
     property string secao: "perfis"
 
     font.family: "Inter"
@@ -29,8 +30,8 @@ ApplicationWindow {
     Rectangle {
         anchors.fill: parent
         gradient: Gradient {
-            GradientStop { position: 0.0; color: "#150f1f" }
-            GradientStop { position: 1.0; color: "#0a0810" }
+            GradientStop { position: 0.0; color: Tema.c("#150f1f") }
+            GradientStop { position: 1.0; color: Tema.c("#0a0810") }
         }
     }
     Rectangle {
@@ -50,7 +51,7 @@ ApplicationWindow {
             x: ((index * 104729) % 1000) / 1000 * janela.width
             y: ((index * 1299709) % 1000) / 1000 * janela.height
             width: r > 0.85 ? 2.5 : 1.5; height: width; radius: width / 2
-            color: "white"
+            color: Tema.c("#ffffff")
             opacity: 0.15 + r * 0.35
         }
     }
@@ -64,14 +65,14 @@ ApplicationWindow {
         Rectangle {
             anchors.fill: parent
             radius: height / 2
-            color: sw.ligado ? janela.ambar : "#3a3246"
+            color: sw.ligado ? janela.ambar : Tema.c("#3a3246")
             Behavior on color { ColorAnimation { duration: 160 } }
         }
         Rectangle {
             width: 20; height: 20; radius: 10
             y: 3
             x: sw.ligado ? sw.width - width - 3 : 3
-            color: "white"
+            color: Tema.c("#ffffff")
             Behavior on x { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
         }
         MouseArea {
@@ -86,10 +87,10 @@ ApplicationWindow {
         property color tom: janela.ambar
         width: 46; height: 46; radius: 13
         gradient: Gradient {
-            GradientStop { position: 0.0; color: Qt.rgba(tom.r, tom.g, tom.b, 0.32) }
-            GradientStop { position: 1.0; color: Qt.rgba(tom.r, tom.g, tom.b, 0.12) }
+            GradientStop { position: 0.0; color: Tema.rgba(tom.r, tom.g, tom.b, 0.32) }
+            GradientStop { position: 1.0; color: Tema.rgba(tom.r, tom.g, tom.b, 0.12) }
         }
-        border.color: Qt.rgba(tom.r, tom.g, tom.b, 0.35)
+        border.color: Tema.rgba(tom.r, tom.g, tom.b, 0.35)
         Image {
             anchors.centerIn: parent
             width: 26; height: 26
@@ -107,7 +108,7 @@ ApplicationWindow {
         height: col.implicitHeight + 40
         radius: 18
         color: rato.containsMouse ? janela.cartaoHover : janela.cartao
-        border.color: c.mod.escolhido !== c.mod.padrao ? Qt.rgba(1, 0.7, 0.43, 0.45) : Qt.rgba(1, 1, 1, 0.07)
+        border.color: c.mod.escolhido !== c.mod.padrao ? Tema.rgba(1, 0.7, 0.43, 0.45) : Tema.rgba(1, 1, 1, 0.07)
         opacity: c.mod.disponivel ? 1 : 0.45
         Behavior on color { ColorAnimation { duration: 120 } }
         MouseArea { id: rato; anchors.fill: parent; hoverEnabled: true }
@@ -131,13 +132,13 @@ ApplicationWindow {
                         GradientStop { position: 0; color: janela.rosa }
                         GradientStop { position: 1; color: janela.ambar }
                     }
-                    Text { id: novoTxt; anchors.centerIn: parent; text: "SÓ NO CARINAEOS"; color: "#1a0f14"; font.pixelSize: 9; font.weight: Font.Bold }
+                    Text { id: novoTxt; anchors.centerIn: parent; text: "SÓ NO CARINAEOS"; color: Tema.c("#1a0f14"); font.pixelSize: 9; font.weight: Font.Bold }
                 }
                 Rectangle {
                     visible: !c.mod.disponivel
                     width: indTxt.implicitWidth + 14; height: 20; radius: 10
                     anchors.verticalCenter: parent.verticalCenter
-                    color: Qt.rgba(1, 1, 1, 0.1)
+                    color: Tema.rgba(1, 1, 1, 0.1)
                     Text { id: indTxt; anchors.centerIn: parent; text: "só no KDE Plasma"; color: janela.textoSuave; font.pixelSize: 10; font.weight: Font.DemiBold }
                 }
             }
@@ -156,8 +157,8 @@ ApplicationWindow {
                         required property var modelData
                         readonly property bool escolhido: c.mod.escolhido === modelData.id
                         width: chipRow.implicitWidth + 26; height: 34; radius: 17
-                        color: escolhido ? Qt.rgba(1, 0.7, 0.43, 0.22) : chipRato.containsMouse ? Qt.rgba(1, 1, 1, 0.1) : Qt.rgba(1, 1, 1, 0.05)
-                        border.color: escolhido ? janela.ambar : Qt.rgba(1, 1, 1, 0.1)
+                        color: escolhido ? Tema.rgba(1, 0.7, 0.43, 0.22) : chipRato.containsMouse ? Tema.rgba(1, 1, 1, 0.1) : Tema.rgba(1, 1, 1, 0.05)
+                        border.color: escolhido ? janela.ambar : Tema.rgba(1, 1, 1, 0.1)
                         border.width: escolhido ? 2 : 1
                         Row {
                             id: chipRow
@@ -168,7 +169,7 @@ ApplicationWindow {
                                 width: 16; height: 16; radius: 8
                                 anchors.verticalCenter: parent.verticalCenter
                                 color: chip.modelData.cor || "transparent"
-                                border.color: Qt.rgba(1, 1, 1, 0.5)
+                                border.color: Tema.rgba(1, 1, 1, 0.5)
                             }
                             Text {
                                 text: chip.modelData.nome
@@ -203,8 +204,8 @@ ApplicationWindow {
         id: lateral
         width: 248
         anchors.top: parent.top; anchors.bottom: parent.bottom
-        color: Qt.rgba(1, 1, 1, 0.03)
-        Rectangle { anchors.right: parent.right; width: 1; height: parent.height; color: Qt.rgba(1, 1, 1, 0.06) }
+        color: Tema.rgba(1, 1, 1, 0.03)
+        Rectangle { anchors.right: parent.right; width: 1; height: parent.height; color: Tema.rgba(1, 1, 1, 0.06) }
 
         Column {
             anchors.fill: parent
@@ -237,7 +238,7 @@ ApplicationWindow {
                 delegate: Rectangle {
                     required property var modelData
                     width: lateral.width - 44; height: 40; radius: 10
-                    color: janela.secao === modelData.id ? Qt.rgba(1, 0.7, 0.43, 0.16) : (navRato.containsMouse ? Qt.rgba(1, 1, 1, 0.05) : "transparent")
+                    color: janela.secao === modelData.id ? Tema.rgba(1, 0.7, 0.43, 0.16) : (navRato.containsMouse ? Tema.rgba(1, 1, 1, 0.05) : "transparent")
                     Row {
                         anchors.verticalCenter: parent.verticalCenter
                         x: 12; spacing: 12
@@ -261,8 +262,8 @@ ApplicationWindow {
             Text { text: "Ambiente: " + supernova.nomeAmbiente; color: janela.textoSuave; font.pixelSize: 12 }
             Rectangle {
                 width: 150; height: 32; radius: 16
-                color: resRato.containsMouse ? Qt.rgba(1, 1, 1, 0.1) : Qt.rgba(1, 1, 1, 0.05)
-                border.color: Qt.rgba(1, 1, 1, 0.12)
+                color: resRato.containsMouse ? Tema.rgba(1, 1, 1, 0.1) : Tema.rgba(1, 1, 1, 0.05)
+                border.color: Tema.rgba(1, 1, 1, 0.12)
                 Text { anchors.centerIn: parent; text: "Restaurar padrão"; color: janela.texto; font.pixelSize: 12 }
                 MouseArea { id: resRato; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: supernova.restaurar() }
             }
@@ -279,8 +280,8 @@ ApplicationWindow {
         anchors.bottom: parent.bottom; anchors.bottomMargin: 18
         width: Math.min(parent.width - lateral.width - 60, avisoMsg.implicitWidth + 64)
         height: Math.max(44, avisoMsg.implicitHeight + 22); radius: 22
-        color: "#2a2140"
-        border.color: problema ? Qt.rgba(1, 0.44, 0.57, 0.6) : Qt.rgba(1, 0.7, 0.45, 0.4)
+        color: Tema.c("#2a2140")
+        border.color: problema ? Tema.rgba(1, 0.44, 0.57, 0.6) : Tema.rgba(1, 0.7, 0.45, 0.4)
         Text {
             id: avisoMsg
             anchors.centerIn: parent
@@ -319,8 +320,8 @@ ApplicationWindow {
             readonly property var titulos: ({
                 perfis: ["Perfis", "Mude o visual inteiro com um clique."],
                 dock: ["Dock", "Estilo, tamanho, lupa e o que faz o mouse na Dock."],
-                janelas: ["Janelas", supernova.ambiente === "carinae" ? "Animações, botões, sombras e transparência." : "Animações, Alt+Tab, botões, sombras e transparência."],
-                mesa: ["Área de trabalho", "Papel de parede, cantos, cursor, luz noturna e velocidade."],
+                janelas: ["Janelas", supernova.wayland ? "Como o Alt+Tab mostra as janelas." : supernova.ambiente === "carinae" ? "Animações, botões, sombras e transparência." : "Animações, Alt+Tab, botões, sombras e transparência."],
+                mesa: ["Área de trabalho", supernova.wayland ? "O canto superior esquerdo, o clique no papel de parede, o cursor e a luz noturna." : "Papel de parede, cantos, cursor, luz noturna e velocidade."],
                 ambiente: ["Ambiente de trabalho", "Use o CarinaeOS com KDE Plasma, GNOME ou XFCE."]
             })
 
@@ -334,7 +335,7 @@ ApplicationWindow {
             Rectangle {
                 visible: supernova.ambiente !== "plasma" && supernova.ambiente !== "carinae" && janela.secao !== "ambiente"
                 width: area.availableWidth - 72; height: avisoTxt.implicitHeight + 28; radius: 14
-                color: Qt.rgba(1, 0.7, 0.43, 0.12); border.color: Qt.rgba(1, 0.7, 0.43, 0.4)
+                color: Tema.rgba(1, 0.7, 0.43, 0.12); border.color: Tema.rgba(1, 0.7, 0.43, 0.4)
                 Text {
                     id: avisoTxt
                     x: 16; y: 14; width: parent.width - 32; wrapMode: Text.WordWrap
@@ -354,7 +355,7 @@ ApplicationWindow {
                         required property var modelData
                         width: (parent.width - 16) / 2; height: 150; radius: 18
                         color: pRato.containsMouse ? janela.cartaoHover : janela.cartao
-                        border.color: Qt.rgba(1, 1, 1, 0.07)
+                        border.color: Tema.rgba(1, 1, 1, 0.07)
                         Behavior on color { ColorAnimation { duration: 120 } }
                         IconeRedondo { id: pic; x: 20; y: 20; nome: modelData.icone; tom: modelData.id === "supernova" ? janela.rosa : janela.ambar }
                         Column {
@@ -371,7 +372,7 @@ ApplicationWindow {
                                 GradientStop { position: 0; color: janela.rosa }
                                 GradientStop { position: 1; color: janela.ambar }
                             }
-                            Text { anchors.centerIn: parent; text: "Aplicar"; color: "#1a0f14"; font.weight: Font.Bold }
+                            Text { anchors.centerIn: parent; text: "Aplicar"; color: Tema.c("#1a0f14"); font.weight: Font.Bold }
                             MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: supernova.aplicarPerfil(modelData.id) }
                         }
                         MouseArea { id: pRato; anchors.fill: parent; hoverEnabled: true; z: -1 }
@@ -394,7 +395,7 @@ ApplicationWindow {
             Rectangle {
                 visible: janela.secao === "ambiente"
                 width: area.availableWidth - 72; height: 170; radius: 18
-                color: janela.cartao; border.color: Qt.rgba(1, 1, 1, 0.07)
+                color: janela.cartao; border.color: Tema.rgba(1, 1, 1, 0.07)
                 Column {
                     x: 24; y: 22; width: parent.width - 48; spacing: 10
                     Text { text: "Neste momento: " + supernova.nomeAmbiente; color: janela.texto; font.pixelSize: 17; font.weight: Font.DemiBold }
@@ -405,7 +406,7 @@ ApplicationWindow {
                     Rectangle {
                         width: 220; height: 36; radius: 18
                         gradient: Gradient { orientation: Gradient.Horizontal; GradientStop { position: 0; color: janela.rosa } GradientStop { position: 1; color: janela.ambar } }
-                        Text { anchors.centerIn: parent; text: "Trocar de ambiente…"; color: "#1a0f14"; font.weight: Font.Bold }
+                        Text { anchors.centerIn: parent; text: "Trocar de ambiente…"; color: Tema.c("#1a0f14"); font.weight: Font.Bold }
                         MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: supernova.abrirAmbientes() }
                     }
                 }
@@ -424,7 +425,7 @@ ApplicationWindow {
                     delegate: Rectangle {
                         required property var modelData
                         width: parent.width; height: 96; radius: 16
-                        color: janela.cartao; border.color: Qt.rgba(1, 1, 1, 0.07)
+                        color: janela.cartao; border.color: Tema.rgba(1, 1, 1, 0.07)
                         Text { x: 22; y: 18; text: modelData.nome; color: janela.texto; font.pixelSize: 16; font.weight: Font.DemiBold }
                         Text { anchors.right: parent.right; anchors.rightMargin: 22; y: 18; text: modelData.fmt(barra.value); color: janela.ambar; font.pixelSize: 14 }
                         Slider {
@@ -435,13 +436,13 @@ ApplicationWindow {
                             onPressedChanged: if (!pressed) modelData.acao(value)
                             background: Rectangle {
                                 x: barra.leftPadding; y: barra.topPadding + barra.availableHeight / 2 - 3
-                                width: barra.availableWidth; height: 6; radius: 3; color: "#3a3246"
+                                width: barra.availableWidth; height: 6; radius: 3; color: Tema.c("#3a3246")
                                 Rectangle { width: barra.visualPosition * parent.width; height: parent.height; radius: 3; color: janela.ambar }
                             }
                             handle: Rectangle {
                                 x: barra.leftPadding + barra.visualPosition * (barra.availableWidth - width)
                                 y: barra.topPadding + barra.availableHeight / 2 - height / 2
-                                width: 22; height: 22; radius: 11; color: "white"
+                                width: 22; height: 22; radius: 11; color: Tema.c("#ffffff")
                             }
                         }
                     }

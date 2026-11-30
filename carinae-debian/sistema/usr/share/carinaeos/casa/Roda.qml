@@ -1,6 +1,7 @@
 // CarinaeOS - Casa: a roda de cores das luzes (como a do Home Assistant)
 // matiz = o ângulo, saturação = a distância ao centro (branco no meio)
 import QtQuick
+import "file:///usr/local/share/carinaeos/comum/tema"
 
 Item {
     id: r
@@ -44,7 +45,7 @@ Item {
         y: r.raio + Math.sin(ang) * d - height / 2
         width: 30; height: 30; radius: 15
         color: Qt.hsla(r.mh / 360, r.ms / 100, 1 - r.ms / 200, 1)
-        border.width: 3; border.color: "white"
+        border.width: 3; border.color: Tema.c("#ffffff")
     }
     MouseArea {
         anchors.fill: parent; enabled: r.ativa; preventStealing: true; cursorShape: Qt.CrossCursor

@@ -2,6 +2,7 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
+import "file:///usr/local/share/carinaeos/comum/tema"
 
 ApplicationWindow {
     id: janela
@@ -9,21 +10,21 @@ ApplicationWindow {
     minimumWidth: 820; minimumHeight: 560
     visible: true
     title: "Carinae Monitor"
-    color: "#1e1d24"
+    color: Tema.c("#1e1d24")
     font.family: "Inter"; font.pixelSize: 13
     // as cores dos controlos padrão (menus, caixas, listas) no tema escuro do CarinaeOS
-    palette.window: "#2b2a32"; palette.windowText: "#f2f0f6"; palette.base: "#24232a"; palette.alternateBase: "#2b2a32"
-    palette.text: "#f2f0f6"; palette.button: "#3a3942"; palette.buttonText: "#f2f0f6"; palette.brightText: "#ffffff"
-    palette.highlight: "#7aa7ff"; palette.highlightedText: "#10131c"; palette.light: "#4a4952"; palette.midlight: "#3f3e47"
-    palette.mid: "#55535f"; palette.dark: "#1c1b21"; palette.shadow: "#000000"; palette.toolTipBase: "#2f2e37"; palette.toolTipText: "#f2f0f6"
-    palette.placeholderText: "#8a8597"
+    palette.window: Tema.c("#2b2a32"); palette.windowText: Tema.c("#f2f0f6"); palette.base: Tema.c("#24232a"); palette.alternateBase: Tema.c("#2b2a32")
+    palette.text: Tema.c("#f2f0f6"); palette.button: Tema.c("#3a3942"); palette.buttonText: Tema.c("#f2f0f6"); palette.brightText: Tema.c("#ffffff")
+    palette.highlight: Tema.c("#7aa7ff"); palette.highlightedText: Tema.c("#10131c"); palette.light: Tema.c("#4a4952"); palette.midlight: Tema.c("#3f3e47")
+    palette.mid: Tema.c("#55535f"); palette.dark: Tema.c("#1c1b21"); palette.shadow: Tema.c("#000000"); palette.toolTipBase: Tema.c("#2f2e37"); palette.toolTipText: Tema.c("#f2f0f6")
+    palette.placeholderText: Tema.c("#8a8597")
 
-    readonly property color fundoLado: "#25232c"
-    readonly property color cartao: "#2d2b35"
-    readonly property color linha: Qt.rgba(1, 1, 1, 0.07)
-    readonly property color texto: "#f2f0f6"
-    readonly property color suave: "#a8a3b6"
-    readonly property color realce: "#7aa7ff"
+    readonly property color fundoLado: Tema.c("#25232c")
+    readonly property color cartao: Tema.c("#2d2b35")
+    readonly property color linha: Tema.rgba(1, 1, 1, 0.07)
+    readonly property color texto: Tema.c("#f2f0f6")
+    readonly property color suave: Tema.c("#a8a3b6")
+    readonly property color realce: Tema.c("#7aa7ff")
     property string pagina: monitor.paginaInicial
     property bool lateralAberta: width > 900
 
@@ -70,7 +71,7 @@ ApplicationWindow {
         property bool ativo
         signal clicado()
         width: parent.width; height: 40; radius: 6
-        color: ativo ? Qt.rgba(1, 1, 1, 0.08) : (ma.containsMouse ? Qt.rgba(1, 1, 1, 0.05) : "transparent")
+        color: ativo ? Tema.rgba(1, 1, 1, 0.08) : (ma.containsMouse ? Tema.rgba(1, 1, 1, 0.05) : "transparent")
         Rectangle { visible: bn.ativo; x: 0; anchors.verticalCenter: parent.verticalCenter; width: 3; height: 16; radius: 2; color: janela.realce }
         Text { x: 14; width: 18; anchors.verticalCenter: parent.verticalCenter; text: bn.glifo; color: janela.texto; font.pixelSize: 17; horizontalAlignment: Text.AlignHCenter }
         Text { x: 46; anchors.verticalCenter: parent.verticalCenter; visible: janela.lateralAberta; text: bn.rotulo; color: janela.texto; width: parent.width - 52; elide: Text.ElideRight }
@@ -87,8 +88,8 @@ ApplicationWindow {
         implicitWidth: tt.implicitWidth + 28; implicitHeight: 32; radius: 6
         opacity: enabled ? 1 : 0.4
         color: principal ? (mb.containsMouse ? Qt.lighter(janela.realce, 1.1) : janela.realce)
-                         : (mb.containsMouse ? Qt.rgba(1, 1, 1, 0.12) : Qt.rgba(1, 1, 1, 0.07))
-        Text { id: tt; anchors.centerIn: parent; text: bt.texto; color: bt.principal ? "#10131c" : janela.texto; font.weight: Font.DemiBold }
+                         : (mb.containsMouse ? Tema.rgba(1, 1, 1, 0.12) : Tema.rgba(1, 1, 1, 0.07))
+        Text { id: tt; anchors.centerIn: parent; text: bt.texto; color: bt.principal ? Tema.c("#10131c") : janela.texto; font.weight: Font.DemiBold }
         MouseArea { id: mb; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: bt.clicado() }
     }
 
@@ -104,7 +105,7 @@ ApplicationWindow {
             c.reset();
             const w = width, h = height, n = valores.length;
             if (grelha) {
-                c.strokeStyle = Qt.rgba(1, 1, 1, 0.06); c.lineWidth = 1;
+                c.strokeStyle = Tema.rgba(1, 1, 1, 0.06); c.lineWidth = 1;
                 for (let i = 1; i < 10; i++) { const x = Math.round(w * i / 10) + 0.5; c.beginPath(); c.moveTo(x, 0); c.lineTo(x, h); c.stroke(); }
                 for (let i = 1; i < 5; i++) { const y = Math.round(h * i / 5) + 0.5; c.beginPath(); c.moveTo(0, y); c.lineTo(w, y); c.stroke(); }
             }
@@ -116,7 +117,7 @@ ApplicationWindow {
             }
             c.strokeStyle = cor; c.lineWidth = 1.6; c.stroke();
             c.lineTo(w, h); c.lineTo(0, h); c.closePath();
-            c.fillStyle = Qt.rgba(cor.r, cor.g, cor.b, 0.16); c.fill();
+            c.fillStyle = Tema.rgba(cor.r, cor.g, cor.b, 0.16); c.fill();
         }
     }
 
@@ -175,7 +176,7 @@ ApplicationWindow {
 
         function calor(v, max) {  // fundo amarelado como no Windows, mais forte quanto mais gasta
             const a = Math.min(1, v / max);
-            return a < 0.02 ? "transparent" : Qt.rgba(1, 0.78, 0.35, 0.05 + a * 0.35);
+            return a < 0.02 ? "transparent" : Tema.rgba(1, 0.78, 0.35, 0.05 + a * 0.35);
         }
 
         ColumnLayout {
@@ -185,7 +186,7 @@ ApplicationWindow {
                 Text { text: "Processos"; color: janela.texto; font.pixelSize: 22; font.weight: Font.DemiBold }
                 Item { Layout.fillWidth: true }
                 Rectangle {
-                    Layout.preferredWidth: 260; height: 32; radius: 6; color: Qt.rgba(1, 1, 1, 0.06); border.color: janela.linha
+                    Layout.preferredWidth: 260; height: 32; radius: 6; color: Tema.rgba(1, 1, 1, 0.06); border.color: janela.linha
                     Text { x: 10; anchors.verticalCenter: parent.verticalCenter; text: "⌕"; color: janela.suave; font.pixelSize: 16 }
                     TextField {
                         id: busca; anchors.fill: parent; leftPadding: 30; placeholderText: "Pesquisar um processo"
@@ -218,7 +219,7 @@ ApplicationWindow {
                     id: lin
                     width: lista.width; height: model.cabecalho ? 38 : 34
                     readonly property bool escolhido: model.chave === pp.selecionado
-                    color: escolhido ? Qt.rgba(0.48, 0.65, 1, 0.18) : (lm.containsMouse && !model.cabecalho ? Qt.rgba(1, 1, 1, 0.04) : "transparent")
+                    color: escolhido ? Tema.rgba(0.48, 0.65, 1, 0.18) : (lm.containsMouse && !model.cabecalho ? Tema.rgba(1, 1, 1, 0.04) : "transparent")
                     RowLayout {
                         anchors.fill: parent; spacing: 0
                         Item {
@@ -282,7 +283,7 @@ ApplicationWindow {
                 delegate: Rectangle {
                     width: 240; height: 70; radius: 8
                     readonly property bool ativo: pd.atual && modelData.id === pd.atual.id
-                    color: ativo ? Qt.rgba(1, 1, 1, 0.09) : (dm.containsMouse ? Qt.rgba(1, 1, 1, 0.05) : "transparent")
+                    color: ativo ? Tema.rgba(1, 1, 1, 0.09) : (dm.containsMouse ? Tema.rgba(1, 1, 1, 0.05) : "transparent")
                     Rectangle {
                         x: 10; anchors.verticalCenter: parent.verticalCenter; width: 70; height: 50; color: "transparent"
                         border.color: modelData.cor; border.width: 1
@@ -320,7 +321,7 @@ ApplicationWindow {
                     Rectangle {
                         Layout.fillWidth: true; Layout.preferredHeight: 260; color: "transparent"
                         border.color: pd.atual ? pd.atual.cor : "gray"; border.width: 1
-                        Grafico { anchors.fill: parent; anchors.margins: 1; valores: pd.atual ? pd.atual.hist : []; cor: pd.atual ? pd.atual.cor : "white" }
+                        Grafico { anchors.fill: parent; anchors.margins: 1; valores: pd.atual ? pd.atual.hist : []; cor: pd.atual ? pd.atual.cor : Tema.c("#ffffff") }
                     }
                     // CPU: um tracinho por núcleo
                     Flow {
@@ -329,7 +330,7 @@ ApplicationWindow {
                         Repeater {
                             model: pd.atual ? pd.atual.nucleos : []
                             Rectangle {
-                                width: 26; height: 40; radius: 3; color: Qt.rgba(1, 1, 1, 0.05)
+                                width: 26; height: 40; radius: 3; color: Tema.rgba(1, 1, 1, 0.05)
                                 Rectangle { anchors.bottom: parent.bottom; width: parent.width; radius: 3; height: parent.height * modelData / 100; color: pd.atual.cor; opacity: 0.75 }
                                 ToolTip.visible: nm.containsMouse; ToolTip.text: "Núcleo " + index + ": " + Math.round(modelData) + "%"
                                 MouseArea { id: nm; anchors.fill: parent; hoverEnabled: true }
@@ -338,11 +339,11 @@ ApplicationWindow {
                     }
                     // memória: a barra da composição
                     Rectangle {
-                        Layout.fillWidth: true; height: 28; radius: 4; color: Qt.rgba(1, 1, 1, 0.05); border.color: janela.linha
+                        Layout.fillWidth: true; height: 28; radius: 4; color: Tema.rgba(1, 1, 1, 0.05); border.color: janela.linha
                         visible: pd.atual && pd.atual.memoria !== undefined
-                        Rectangle { height: parent.height; radius: 4; width: parent.width * (pd.atual && pd.atual.memoria ? pd.atual.memoria.usada : 0); color: Qt.rgba(0.77, 0.54, 1, 0.55) }
+                        Rectangle { height: parent.height; radius: 4; width: parent.width * (pd.atual && pd.atual.memoria ? pd.atual.memoria.usada : 0); color: Tema.rgba(0.77, 0.54, 1, 0.55) }
                         Rectangle { height: parent.height; x: parent.width * (pd.atual && pd.atual.memoria ? pd.atual.memoria.usada : 0)
-                                    width: parent.width * (pd.atual && pd.atual.memoria ? Math.min(pd.atual.memoria.cache, 1 - pd.atual.memoria.usada) : 0); color: Qt.rgba(0.77, 0.54, 1, 0.2) }
+                                    width: parent.width * (pd.atual && pd.atual.memoria ? Math.min(pd.atual.memoria.cache, 1 - pd.atual.memoria.usada) : 0); color: Tema.rgba(0.77, 0.54, 1, 0.2) }
                     }
                     // gráficos extra (GPU: codificação/decodificação de vídeo, memória)
                     Repeater {
@@ -387,7 +388,7 @@ ApplicationWindow {
             Rectangle {
                 Layout.preferredWidth: 250; Layout.fillHeight: true
                 visible: pd.atual !== null
-                color: Qt.rgba(1, 1, 1, 0.03); radius: 10; border.color: janela.linha
+                color: Tema.rgba(1, 1, 1, 0.03); radius: 10; border.color: janela.linha
                 Flickable {
                     anchors.fill: parent; anchors.margins: 16
                     contentHeight: lado.implicitHeight; clip: true; boundsBehavior: Flickable.StopAtBounds
@@ -476,13 +477,13 @@ ApplicationWindow {
                                 const cx = width / 2, cy = height / 2 + 10, raio = 120;
                                 const a0 = Math.PI * 0.75, a1 = Math.PI * 2.25;
                                 c.lineCap = "round"; c.lineWidth = 16;
-                                c.strokeStyle = Qt.rgba(1, 1, 1, 0.08);
+                                c.strokeStyle = Tema.rgba(1, 1, 1, 0.08);
                                 c.beginPath(); c.arc(cx, cy, raio, a0, a1); c.stroke();
                                 if (f > 0.001) {
-                                    c.strokeStyle = pv.fase === "upload" ? "#c58aff" : "#7aa7ff";
+                                    c.strokeStyle = pv.fase === "upload" ? Tema.c("#c58aff") : Tema.c("#7aa7ff");
                                     c.beginPath(); c.arc(cx, cy, raio, a0, a0 + (a1 - a0) * f); c.stroke();
                                 }
-                                c.fillStyle = "#a8a3b6"; c.font = "12px Inter"; c.textAlign = "center"; c.textBaseline = "middle";
+                                c.fillStyle = Tema.c("#a8a3b6"); c.font = "12px Inter"; c.textAlign = "center"; c.textBaseline = "middle";
                                 for (let i = 0; i < pv.marcas.length; i++) {
                                     const a = a0 + (a1 - a0) * i / (pv.marcas.length - 1);
                                     c.fillText(String(pv.marcas[i]), cx + Math.cos(a) * (raio - 30), cy + Math.sin(a) * (raio - 30));
@@ -517,20 +518,20 @@ ApplicationWindow {
                         Layout.fillWidth: true; spacing: 10
                         GridLayout {
                             Layout.fillWidth: true; columns: 2; columnSpacing: 10; rowSpacing: 10
-                            Cartao { titulo: "↓  Download"; valor: pv.temValor("download") ? janela.mbps(pv.r.download) : (pv.fase === "download" ? janela.mbps(pv.v.valor) : "—"); unidade: "Mbps"; cor: "#7aa7ff"; vivo: pv.fase === "download" }
-                            Cartao { titulo: "↑  Upload"; valor: pv.temValor("upload") ? janela.mbps(pv.r.upload) : (pv.fase === "upload" ? janela.mbps(pv.v.valor) : "—"); unidade: "Mbps"; cor: "#c58aff"; vivo: pv.fase === "upload" }
-                            Cartao { titulo: "Ping (latência)"; valor: pv.temValor("ping") ? janela.num(pv.r.ping, 0) : "—"; unidade: "ms"; cor: "#5fd39a"
+                            Cartao { titulo: "↓  Download"; valor: pv.temValor("download") ? janela.mbps(pv.r.download) : (pv.fase === "download" ? janela.mbps(pv.v.valor) : "—"); unidade: "Mbps"; cor: Tema.c("#7aa7ff"); vivo: pv.fase === "download" }
+                            Cartao { titulo: "↑  Upload"; valor: pv.temValor("upload") ? janela.mbps(pv.r.upload) : (pv.fase === "upload" ? janela.mbps(pv.v.valor) : "—"); unidade: "Mbps"; cor: Tema.c("#c58aff"); vivo: pv.fase === "upload" }
+                            Cartao { titulo: "Ping (latência)"; valor: pv.temValor("ping") ? janela.num(pv.r.ping, 0) : "—"; unidade: "ms"; cor: Tema.c("#5fd39a")
                                      sub: pv.temValor("jitter") ? "Jitter (variação): " + janela.num(pv.r.jitter, 1) + " ms" : "" }
-                            Cartao { titulo: "Latência com carga"; unidade: "ms"; cor: "#ffb46e"
+                            Cartao { titulo: "Latência com carga"; unidade: "ms"; cor: Tema.c("#ffb46e")
                                      valor: pv.temValor("latDown") ? "↓ " + janela.num(pv.r.latDown, 0) + "   ↑ " + janela.num(pv.r.latUp || 0, 0) : "—"
                                      sub: "Ping enquanto baixa / envia" }
-                            Cartao { titulo: "Perda de pacotes"; cor: "#ff7a9a"; unidade: pv.temValor("perda") ? "%" : ""
+                            Cartao { titulo: "Perda de pacotes"; cor: Tema.c("#ff7a9a"); unidade: pv.temValor("perda") ? "%" : ""
                                      valor: pv.temValor("perda") ? janela.num(pv.r.perda, 1) : (pv.fase === "fim" ? "não medida" : "—") }
                             Cartao { titulo: "Servidor"; cor: janela.suave; unidade: ""
                                      valor: pv.r.servidor || "—"; sub: (pv.r.isp || "") + (pv.r.ip ? "  ·  " + pv.r.ip : "") }
                         }
                         Text { Layout.fillWidth: true; wrapMode: Text.Wrap; visible: text !== ""; color: janela.texto; text: pv.avaliacao }
-                        Text { Layout.fillWidth: true; wrapMode: Text.Wrap; visible: pv.fase === "erro"; color: "#ff8a8a"
+                        Text { Layout.fillWidth: true; wrapMode: Text.Wrap; visible: pv.fase === "erro"; color: Tema.c("#ff8a8a")
                                text: pv.r.erro === "cancelado" ? "Teste parado." : "Não foi possível testar: " + (pv.r.erro || "") + ". Está conectado à internet?" }
                         // a velocidade ao vivo da fase atual
                         Rectangle {
@@ -538,7 +539,7 @@ ApplicationWindow {
                             visible: pv.aCorrer && (pv.fase === "download" || pv.fase === "upload")
                             Grafico {
                                 anchors.fill: parent; anchors.margins: 1; grelha: false
-                                cor: pv.fase === "upload" ? "#c58aff" : "#7aa7ff"
+                                cor: pv.fase === "upload" ? Tema.c("#c58aff") : Tema.c("#7aa7ff")
                                 valores: { const a = pv.v.ao_vivo || []; const m = Math.max(1, ...a) * 1.15; return a.map(x => 100 * x / m); }
                             }
                         }
@@ -551,7 +552,7 @@ ApplicationWindow {
                 Repeater {
                     model: monitor.historicoVel
                     Rectangle {
-                        Layout.fillWidth: true; height: 36; radius: 6; color: index % 2 ? "transparent" : Qt.rgba(1, 1, 1, 0.03)
+                        Layout.fillWidth: true; height: 36; radius: 6; color: index % 2 ? "transparent" : Tema.rgba(1, 1, 1, 0.03)
                         RowLayout {
                             anchors.fill: parent; anchors.leftMargin: 12; anchors.rightMargin: 12; spacing: 12
                             Text { Layout.preferredWidth: 140; text: modelData.quando; color: janela.suave }
@@ -579,7 +580,7 @@ ApplicationWindow {
                 model: monitor.arranque
                 ScrollBar.vertical: ScrollBar {}
                 delegate: Rectangle {
-                    width: ListView.view.width; height: 52; radius: 6; color: am.containsMouse ? Qt.rgba(1, 1, 1, 0.04) : "transparent"
+                    width: ListView.view.width; height: 52; radius: 6; color: am.containsMouse ? Tema.rgba(1, 1, 1, 0.04) : "transparent"
                     MouseArea { id: am; anchors.fill: parent; hoverEnabled: true }
                     Image { x: 10; anchors.verticalCenter: parent.verticalCenter; width: 24; height: 24; sourceSize: Qt.size(48, 48)
                             source: "image://icone/" + (modelData.icone || "application-x-executable") }
@@ -592,8 +593,8 @@ ApplicationWindow {
                         id: chave
                         anchors.right: parent.right; anchors.rightMargin: 14; anchors.verticalCenter: parent.verticalCenter
                         width: 40; height: 20; radius: 10
-                        color: modelData.ligado ? janela.realce : Qt.rgba(1, 1, 1, 0.15)
-                        Rectangle { width: 14; height: 14; radius: 7; y: 3; x: modelData.ligado ? 23 : 3; color: modelData.ligado ? "#10131c" : janela.texto
+                        color: modelData.ligado ? janela.realce : Tema.rgba(1, 1, 1, 0.15)
+                        Rectangle { width: 14; height: 14; radius: 7; y: 3; x: modelData.ligado ? 23 : 3; color: modelData.ligado ? Tema.c("#10131c") : janela.texto
                                     Behavior on x { NumberAnimation { duration: 120 } } }
                         MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: monitor.ligarArranque(modelData.ficheiro, !modelData.ligado) }
                     }
@@ -608,7 +609,7 @@ ApplicationWindow {
         property string titulo; property string total; property string chave
         property int alinhar: Text.AlignRight
         Layout.fillHeight: true
-        color: cm.containsMouse ? Qt.rgba(1, 1, 1, 0.04) : "transparent"
+        color: cm.containsMouse ? Tema.rgba(1, 1, 1, 0.04) : "transparent"
         Column {
             anchors.verticalCenter: parent.verticalCenter
             anchors.left: col.alinhar === Text.AlignLeft ? parent.left : undefined

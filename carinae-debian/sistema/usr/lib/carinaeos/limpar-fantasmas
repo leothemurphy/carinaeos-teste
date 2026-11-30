@@ -1,0 +1,56 @@
+#!/usr/bin/python3 -I
+# CarinaeOS - depois de cada apt/dpkg: tira os atalhos "fantasma" de /usr/local/share/applications
+# (cópias nossas de um .desktop cujo programa já foi desinstalado e que ficariam no lançador só com o nome).
+# Não apaga: move para /var/lib/carinaeos/fantasmas, de onde se podem devolver.
+import os, shlex, shutil, subprocess, time
+
+LOCAL = '/usr/local/share/applications'
+SISTEMA = '/usr/share/applications'
+GUARDA = '/var/lib/carinaeos/fantasmas'
+
+
+def programa(f):
+    try:
+        with open(f, encoding='utf-8', errors='replace') as h:
+            linhas = h.read().splitlines()
+    except OSError:
+        return None
+    grupo, valores = '', {}
+    for l in linhas:
+        if l.startswith('['):
+            grupo = l.strip()
+        elif grupo == '[Desktop Entry]' and '=' in l:
+            k, v = l.split('=', 1)
+            valores.setdefault(k.strip(), v.strip())
+    try:
+        partes = shlex.split(valores.get('TryExec') or valores.get('Exec', ''))
+    except ValueError:
+        return None
+    while partes and (partes[0] == 'env' or ('=' in partes[0] and not partes[0].startswith('/'))):
+        partes.pop(0)
+    return partes[0] if partes else None
+
+
+def existe(p):
+    if p.startswith('/'):
+        return os.path.exists(p)
+    return shutil.which(p, path='/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games') is not None
+
+
+mudou = False
+for nome in sorted(os.listdir(LOCAL)) if os.path.isdir(LOCAL) else []:
+    f = os.path.join(LOCAL, nome)
+    if not nome.endswith('.desktop') or nome.startswith('carinae') or not os.path.isfile(f) or os.path.islink(f):
+        continue
+    if os.path.exists(os.path.join(SISTEMA, nome)):
+        continue                       # o programa original ainda está instalado
+    p = programa(f)
+    if not p or existe(p):
+        continue                       # sem Exec claro, ou o programa existe: fica
+    os.makedirs(GUARDA, mode=0o755, exist_ok=True)
+    shutil.move(f, os.path.join(GUARDA, '%s.%s' % (nome, time.strftime('%Y%m%d-%H%M%S'))))
+    print('CarinaeOS: atalho sem programa retirado do lançador: %s' % nome)
+    mudou = True
+
+if mudou:
+    subprocess.run(['update-desktop-database', '-q', LOCAL], check=False)

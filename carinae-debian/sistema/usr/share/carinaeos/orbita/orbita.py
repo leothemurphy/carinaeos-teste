@@ -1,291 +1,448 @@
 #!/usr/bin/python3
-# CarinaeOS - Orbita: loja de aplicativos (Flathub), instalacao num clique.
-# Os aplicativos ficam na conta do utilizador (flatpak --user): nao e preciso
-# senha de administrador e aparecem logo no Launchpad.
+# CarinaeOS — Órbita: a loja de aplicativos. Junta o Flathub, os repositórios .deb do Debian e o
+# AppImageHub num só catálogo (catalogo.py). Instalar -> fica no lançador -> abre.
+# Segurança: Flathub instala só para o utilizador (isolado); .deb vem dos repositórios do sistema e
+# pede a senha; AppImage é de terceiros, sem verificação, e pede confirmação antes.
+import json
 import os
 import re
 import shlex
+import subprocess
 import sys
+import time
+import unicodedata
 
 sys.path.insert(0, '/usr/share/carinaeos/comum')
 from base import correr, iniciar  # noqa: E402
 
-from PySide6.QtCore import Property, QObject, QProcess, QTimer, Signal, Slot  # noqa: E402
+from PySide6.QtCore import (Property, QAbstractListModel, QByteArray, QModelIndex, QObject, QProcess,  # noqa: E402
+                            QProcessEnvironment, Qt, QTimer, Signal, Slot)
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
+CASA = os.path.expanduser('~')
+CACHE = os.path.join(CASA, '.cache/carinaeos/orbita')
+CATALOGO = os.path.join(CACHE, 'catalogo.json')
+DESCR = os.path.join(CACHE, 'descricoes.json')
+REGISTO = os.path.join(CASA, '.local/share/carinaeos/orbita-instalados.json')
 FLATHUB = 'https://dl.flathub.org/repo/flathub.flatpakrepo'
-ICONES = [os.path.expanduser('~/.local/share/flatpak/appstream/flathub/x86_64/active/icons/128x128'),
-          '/var/lib/flatpak/appstream/flathub/x86_64/active/icons/128x128']
+INSTALAR = '/usr/local/bin/carinae-instalar'
 
-# ---- vitrine: os aplicativos que as pessoas mais procuram ------------------
-C = [
-    ('navegadores', 'Navegadores', 'internet-web-browser', [
-        ('com.google.Chrome', 'Google Chrome', 'O navegador do Google, rápido e com sincronização.'),
-        ('org.mozilla.firefox', 'Firefox', 'Navegador livre, focado em privacidade.'),
-        ('com.brave.Browser', 'Brave', 'Navegador com bloqueio de anúncios integrado.'),
-        ('com.microsoft.Edge', 'Microsoft Edge', 'O navegador da Microsoft.'),
-        ('com.opera.Opera', 'Opera', 'Navegador com VPN e mensageiros na barra lateral.'),
-        ('com.vivaldi.Vivaldi', 'Vivaldi', 'Navegador muito personalizável.'),
-    ]),
-    ('escritorio', 'Escritório', 'x-office-document', [
-        ('org.libreoffice.LibreOffice', 'LibreOffice', 'Texto, planilhas e apresentações, compatível com Office.'),
-        ('org.onlyoffice.desktopeditors', 'ONLYOFFICE', 'Editor de documentos com visual parecido com o Office.'),
-        ('md.obsidian.Obsidian', 'Obsidian', 'Notas e conhecimento pessoal em Markdown.'),
-        ('org.mozilla.Thunderbird', 'Thunderbird', 'E-mail, agenda e contatos.'),
-        ('com.github.xournalpp.xournalpp', 'Xournal++', 'Anotar PDFs e escrever à mão.'),
-    ]),
-    ('comunicacao', 'Comunicação', 'internet-chat', [
-        ('com.discordapp.Discord', 'Discord', 'Voz, vídeo e chat com amigos e comunidades.'),
-        ('org.telegram.desktop', 'Telegram', 'Mensagens rápidas e seguras.'),
-        ('io.github.mimbrero.WhatsAppDesktop', 'WhatsApp', 'WhatsApp no computador (cliente não oficial).'),
-        ('org.signal.Signal', 'Signal', 'Mensagens privadas e criptografadas.'),
-        ('us.zoom.Zoom', 'Zoom', 'Reuniões e videochamadas.'),
-        ('com.slack.Slack', 'Slack', 'Comunicação para equipes.'),
-    ]),
-    ('midia', 'Música e vídeo', 'applications-multimedia', [
-        ('com.spotify.Client', 'Spotify', 'Música e podcasts.'),
-        ('org.videolan.VLC', 'VLC', 'Toca qualquer vídeo ou música.'),
-        ('com.obsproject.Studio', 'OBS Studio', 'Gravar a tela e fazer transmissões ao vivo.'),
-        ('org.kde.kdenlive', 'Kdenlive', 'Editor de vídeo completo.'),
-        ('org.audacityteam.Audacity', 'Audacity', 'Gravar e editar áudio.'),
-        ('com.stremio.Stremio', 'Stremio', 'Central de filmes e séries.'),
-    ]),
-    ('jogos', 'Jogos', 'applications-games', [
-        ('com.valvesoftware.Steam', 'Steam', 'A maior loja de jogos para PC.'),
-        ('com.heroicgameslauncher.hgl', 'Heroic', 'Jogos da Epic Games e GOG.'),
-        ('net.lutris.Lutris', 'Lutris', 'Todos os seus jogos num só lugar.'),
-        ('org.prismlauncher.PrismLauncher', 'Prism Launcher', 'Minecraft com mods, fácil.'),
-        ('io.github.ryubing.Ryujinx', 'Ryujinx', 'Emulador de consoles.'),
-    ]),
-    ('criacao', 'Criação', 'applications-graphics', [
-        ('org.gimp.GIMP', 'GIMP', 'Edição de imagens e fotos.'),
-        ('org.kde.krita', 'Krita', 'Pintura digital profissional.'),
-        ('org.inkscape.Inkscape', 'Inkscape', 'Desenho vetorial.'),
-        ('org.blender.Blender', 'Blender', 'Modelagem e animação 3D.'),
-        ('com.github.PintaProject.Pinta', 'Pinta', 'Desenho simples, como o Paint.'),
-    ]),
-    ('dev', 'Programação', 'applications-development', [
-        ('com.visualstudio.code', 'Visual Studio Code', 'Editor de código da Microsoft.'),
-        ('io.podman_desktop.PodmanDesktop', 'Podman Desktop', 'Contêineres de forma visual.'),
-        ('com.jetbrains.PyCharm-Community', 'PyCharm', 'Programar em Python.'),
-        ('io.dbeaver.DBeaverCommunity', 'DBeaver', 'Gerenciar bancos de dados.'),
-    ]),
-    ('utilitarios', 'Utilitários', 'applications-utilities', [
-        ('com.anydesk.Anydesk', 'AnyDesk', 'Acesso remoto a outros computadores.'),
-        ('com.rustdesk.RustDesk', 'RustDesk', 'Acesso remoto livre.'),
-        ('org.qbittorrent.qBittorrent', 'qBittorrent', 'Downloads por torrent.'),
-        ('com.github.tchx84.Flatseal', 'Flatseal', 'Permissões dos aplicativos.'),
-        ('io.github.peazip.PeaZip', 'PeaZip', 'Compactar e extrair arquivos.'),
-        ('com.bitwarden.desktop', 'Bitwarden', 'Gerenciador de senhas.'),
-    ]),
-]
-DESTAQUES = ['com.google.Chrome', 'org.libreoffice.LibreOffice', 'com.spotify.Client',
-             'com.discordapp.Discord', 'com.valvesoftware.Steam', 'com.visualstudio.code']
+SECOES = [('descobrir', 'Descobrir', 'starred-symbolic'), ('sites', 'Sites como aplicativos', 'applications-internet'),
+          ('internet', 'Internet', 'internet-web-browser'),
+          ('escritorio', 'Escritório', 'x-office-document'), ('midia', 'Música e vídeo', 'applications-multimedia'),
+          ('jogos', 'Jogos', 'applications-games'), ('criacao', 'Criação', 'applications-graphics'),
+          ('dev', 'Programação', 'applications-development'), ('educacao', 'Educação', 'applications-education'),
+          ('ciencia', 'Ciência', 'applications-science'), ('sistema', 'Sistema', 'applications-system'),
+          ('utilitarios', 'Utilitários', 'applications-utilities'), ('instalados', 'Instalados', 'emblem-checked')]
+
+# a vitrine (Descobrir): o que mais se procura, pela ordem
+VITRINE = ['com.google.Chrome', 'site.whatsapp', 'site.instagram', 'site.tiktok', 'site.facebook', 'site.youtube',
+           'site.netflix', 'org.mozilla.firefox', 'com.brave.Browser', 'org.libreoffice.LibreOffice',
+           'org.onlyoffice.desktopeditors', 'com.spotify.Client', 'org.videolan.VLC', 'com.discordapp.Discord',
+           'org.telegram.desktop', 'com.valvesoftware.Steam', 'com.heroicgameslauncher.hgl', 'net.lutris.Lutris',
+           'org.gimp.GIMP', 'org.kde.krita', 'org.inkscape.Inkscape', 'org.blender.Blender', 'com.obsproject.Studio',
+           'org.kde.kdenlive', 'org.audacityteam.Audacity', 'com.visualstudio.code', 'md.obsidian.Obsidian',
+           'org.mozilla.Thunderbird', 'com.anydesk.Anydesk', 'com.rustdesk.RustDesk', 'org.qbittorrent.qBittorrent',
+           'com.bitwarden.desktop', 'org.signal.Signal', 'us.zoom.Zoom', 'org.prismlauncher.PrismLauncher',
+           'com.github.tchx84.Flatseal']
 
 
-def icone_de(ident):
-    for d in ICONES:
-        f = os.path.join(d, ident + '.png')
-        if os.path.exists(f):
-            return f
-    return ''
+def normal(t):
+    return unicodedata.normalize('NFKD', t or '').encode('ascii', 'ignore').decode().lower()
+
+
+def url_icone(ic):
+    if not ic:
+        return 'image://icone/application-x-executable'
+    if ic.startswith(('http://', 'https://')):
+        return ic
+    if ic.startswith('/'):
+        return 'file://' + ic
+    return 'image://icone/' + ic
+
+
+class Modelo(QAbstractListModel):
+    PAPEIS = ['ident', 'nome', 'resumo', 'icone', 'tipos', 'verificado', 'instalado', 'fila', 'progresso']
+
+    def __init__(self, loja):
+        super().__init__()
+        self.loja = loja
+        self.lista = []
+
+    def roleNames(self):
+        return {Qt.UserRole + i: QByteArray(n.encode()) for i, n in enumerate(self.PAPEIS)}
+
+    def rowCount(self, parent=QModelIndex()):
+        return 0 if parent.isValid() else len(self.lista)
+
+    def data(self, idx, papel):
+        if not idx.isValid() or idx.row() >= len(self.lista):
+            return None
+        a = self.lista[idx.row()]
+        n = self.PAPEIS[papel - Qt.UserRole] if papel >= Qt.UserRole else ''
+        if n == 'ident': return a['id']
+        if n == 'nome': return a['nome']
+        if n == 'resumo': return a['resumo']
+        if n == 'icone': return a['_icone']
+        if n == 'tipos': return ','.join(o['tipo'] for o in a['origens'])
+        if n == 'verificado': return any(o.get('verificado') for o in a['origens'])
+        if n == 'instalado': return self.loja.tipo_instalado(a)
+        if n == 'fila': return self.loja._fila.get(a['id'], '')
+        if n == 'progresso': return self.loja._progresso.get(a['id'], 0)
+        return None
+
+    def trocar(self, lista):
+        self.beginResetModel(); self.lista = lista; self.endResetModel()
+
+    def mudou_app(self, ident):
+        for i, a in enumerate(self.lista):
+            if a['id'] == ident:
+                ix = self.index(i); self.dataChanged.emit(ix, ix)
+
+    def mudou_tudo(self):
+        if self.lista:
+            self.dataChanged.emit(self.index(0), self.index(len(self.lista) - 1))
 
 
 class Orbita(QObject):
     mudou = Signal()
+    detalheMudou = Signal()
     aviso = Signal(str)
+    confirmar = Signal(str, str, str)     # id, tipo, texto (AppImage não verificado)
 
     def __init__(self):
         super().__init__()
-        self._instalados = set()
-        self._fila = {}            # id -> 'instalando' | 'removendo'
-        self._progresso = {}       # id -> 0..100
-        self._detalhe = {}         # id -> texto curto (MB baixados, passo)
-        self._rede0 = {}           # id -> bytes recebidos no inicio
-        self._passo = {}           # id -> 'n/m'
+        self._apps, self._por_id, self._por_ref = [], {}, {}
+        self._contas = {}
+        self._estado = 'A preparar o catálogo…'
+        self._secao, self._origem, self._busca = 'descobrir', 'todas', ''
+        self._fila, self._progresso, self._proc, self._saida = {}, {}, {}, {}
+        self._flatpak, self._deb, self._registo = set(), set(), {}
+        self._sel = ''
+        self._descricoes = None
         self._ao_vivo = 'boot=live' in open('/proc/cmdline').read()
-        self._relogio = QTimer(self)
-        self._relogio.setInterval(1000)
-        self._relogio.timeout.connect(self._medir)
-        self._pronto = False
-        self._estado = 'Preparando a loja…'
-        self._resultados = []
-        self._proc = {}
-        self._buscador = None
-        QTimer.singleShot(0, self.preparar)
+        self.modelo = Modelo(self)
+        QTimer.singleShot(0, self._arrancar)
 
-    # ---- preparar: Flathub + catalogo local -----------------------------------
-    def preparar(self):
+    # ---------------------------------------------------------------- catálogo
+    def _arrancar(self):
+        self._ler_instalados()
+        if os.path.isfile(CATALOGO):
+            self._carregar()
+            if time.time() - os.path.getmtime(CATALOGO) > 86400:
+                self._refazer(silencioso=True)
+        else:
+            self._refazer(silencioso=False)
+
+    def _refazer(self, silencioso):
+        if not silencioso:
+            self._estado = 'A juntar o Flathub, o Debian e o AppImageHub… (só da primeira vez)'
+            self.mudou.emit()
         p = QProcess(self)
-        p.setProgram('sh')
-        p.setArguments(['-c',
-                        'flatpak remote-add --user --if-not-exists flathub %s && '
-                        'flatpak update --user --appstream flathub' % FLATHUB])
-        p.finished.connect(lambda *a: self._preparado(p))
-        p.start()
-        self.ler_instalados()
+        cmd = ('flatpak remote-add --user --if-not-exists flathub %s; flatpak update --user --appstream flathub; '
+               'python3 %s --forcar') % (FLATHUB, shlex.quote(os.path.join(AQUI, 'catalogo.py')))
+        p.finished.connect(lambda *a: self._refeito(p))
+        p.start('sh', ['-c', cmd])
+        self._proc_cat = p
 
-    def _preparado(self, p):
-        self._pronto = True
-        self._estado = '' if p.exitCode() == 0 else 'Sem conexão à internet: ligue-se para instalar aplicativos.'
-        self.mudou.emit()
-
-    def ler_instalados(self):
-        c, s = correr(['flatpak', 'list', '--app', '--columns=application'])
-        self._instalados = set(s.split()) if c == 0 else set()
-        self.mudou.emit()
-
-    # ---- dados para a interface ----------------------------------------------
-    def _app(self, ident, nome, desc):
-        return dict(id=ident, nome=nome, desc=desc, icone=icone_de(ident),
-                    instalado=ident in self._instalados,
-                    fila=self._fila.get(ident, ''), progresso=self._progresso.get(ident, 0),
-                    detalhe=self._detalhe.get(ident, ''))
-
-    def _categorias(self):
-        return [dict(id=cid, nome=nome, icone=ic, apps=[self._app(*a) for a in apps]) for cid, nome, ic, apps in C]
-
-    def _destaques(self):
-        todos = {a[0]: a for _, _, _, apps in C for a in apps}
-        return [self._app(*todos[i]) for i in DESTAQUES if i in todos]
-
-    def _meus(self):
-        conhecidos = {a[0]: a for _, _, _, apps in C for a in apps}
-        r = []
-        for i in sorted(self._instalados):
-            a = conhecidos.get(i, (i, i.split('.')[-1], ''))
-            r.append(self._app(*a))
-        return r
-
-    categorias = Property('QVariantList', _categorias, notify=mudou)
-    destaques = Property('QVariantList', _destaques, notify=mudou)
-    meus = Property('QVariantList', _meus, notify=mudou)
-    resultados = Property('QVariantList', lambda s: [s._app(*a) for a in s._resultados], notify=mudou)
-    estado = Property(str, lambda s: s._estado, notify=mudou)
-    pronto = Property(bool, lambda s: s._pronto, notify=mudou)
-    aoVivo = Property(bool, lambda s: s._ao_vivo, constant=True)
-
-    # ---- acoes -----------------------------------------------------------------
-    @staticmethod
-    def _bytes_rede():
-        # total recebido em todas as interfaces (menos lo): mostra quanto ja baixou
-        total = 0
-        try:
-            for l in open('/proc/net/dev').readlines()[2:]:
-                nome, dados = l.split(':', 1)
-                if nome.strip() != 'lo':
-                    total += int(dados.split()[0])
-        except Exception:
-            pass
-        return total
-
-    def _medir(self):
-        if not self._fila:
-            self._relogio.stop()
-            return
-        agora = self._bytes_rede()
-        for ident, tipo in self._fila.items():
-            if tipo != 'instalando':
-                continue
-            mb = max(0, agora - self._rede0.get(ident, agora)) / 1048576
-            partes = []
-            if self._passo.get(ident):
-                partes.append('passo ' + self._passo[ident])
-            partes.append(('%.0f MB' % mb) if mb < 1000 else ('%.2f GB' % (mb / 1024)))
-            self._detalhe[ident] = ' · '.join(partes)
-        self.mudou.emit()
-
-    def _correr_flatpak(self, ident, args, tipo):
-        self._fila[ident] = tipo
-        self._progresso[ident] = 0
-        self._detalhe[ident] = 'preparando…'
-        self._passo.pop(ident, None)
-        self._rede0[ident] = self._bytes_rede()
-        self.mudou.emit()
-        p = QProcess(self)
-        p.setProcessChannelMode(QProcess.ProcessChannelMode.MergedChannels)
-        env = p.processEnvironment()
-        if env.isEmpty():
-            from PySide6.QtCore import QProcessEnvironment
-            env = QProcessEnvironment.systemEnvironment()
-        env.insert('COLUMNS', '200')
-        env.insert('LC_ALL', 'C.UTF-8')       # mensagens previsiveis para ler o progresso
-        p.setProcessEnvironment(env)
-        p.readyReadStandardOutput.connect(lambda: self._ler_progresso(ident, p))
-        p.finished.connect(lambda codigo, *a: self._terminou(ident, tipo, codigo, p))
-        self._proc[ident] = p
-        # o flatpak so mostra a percentagem quando acha que esta num terminal:
-        # o "script" da-lhe um terminal falso, e lemos a saida dele.
-        cmd = ' '.join(['flatpak'] + [shlex.quote(a) for a in args])
-        p.start('script', ['-qfec', cmd, '/dev/null'])
-        self._relogio.start()
-
-    def _ler_progresso(self, ident, p):
-        txt = bytes(p.readAllStandardOutput()).decode(errors='ignore')
-        self._saida = getattr(self, '_saida', {})
-        self._saida[ident] = (self._saida.get(ident, '') + txt)[-4000:]
-        m = re.findall(r'(\d{1,3})%', txt)
-        if m:
-            self._progresso[ident] = min(100, int(m[-1]))
-        n = re.findall(r'(?:Installing|Updating|Uninstalling|Instalando|A instalar)\s+(\d+)/(\d+)', txt)
-        if n:
-            self._passo[ident] = '%s/%s' % n[-1]
-        if m or n:
+    def _refeito(self, p):
+        if os.path.isfile(CATALOGO):
+            self._carregar()
+        else:
+            self._estado = 'Não consegui montar o catálogo. Verifique a ligação à internet.'
             self.mudou.emit()
 
-    def _terminou(self, ident, tipo, codigo, p):
-        self._fila.pop(ident, None)
-        self._proc.pop(ident, None)
-        self._detalhe.pop(ident, None)
-        if codigo != 0:
-            bruto = getattr(self, '_saida', {}).get(ident, '') + bytes(p.readAll()).decode(errors='ignore')
-            bruto = re.sub(r'\x1b\[[0-9;?]*[A-Za-z]', '', bruto).replace('\r', '\n')
-            saida = [l.strip() for l in bruto.splitlines() if l.strip()]
-            self.aviso.emit('Não foi possível %s. %s' % ('instalar' if tipo == 'instalando' else 'remover',
-                                                          saida[-1] if saida else ''))
-        self.ler_instalados()
-        correr(['kbuildsycoca6'])           # o aplicativo aparece logo no Launchpad
+    def _carregar(self):
+        try:
+            d = json.load(open(CATALOGO, encoding='utf-8'))
+        except Exception:
+            self._estado = 'O catálogo está danificado: a refazer…'
+            self.mudou.emit(); self._refazer(True); return
+        self._apps = d.get('apps', [])
+        self._contas = d.get('contas', {})
+        self._por_id, self._por_ref = {}, {}
+        for a in self._apps:
+            a['_icone'] = url_icone(a.get('icone'))
+            a['_busca'] = normal(' '.join([a['nome'], a['resumo'], a['id'], a.get('dev', ''), a.get('apelidos', '')] +
+                                          [str(o.get('ref', '')) for o in a['origens']]))
+            a['_nome'] = normal(a['nome'])
+            self._por_id[a['id']] = a
+            for o in a['origens']:
+                self._por_ref[(o['tipo'], o.get('ref'))] = a
+        self._descricoes = None
+        self._estado = ''
+        self._filtrar()
+
+    def _filtrar(self):
+        s, o, b = self._secao, self._origem, normal(self._busca).strip()
+        def ok_origem(a):
+            return o == 'todas' or any(x['tipo'] == o for x in a['origens'])
+        if b:
+            palavras = b.split()
+            r = [a for a in self._apps if ok_origem(a) and all(p in a['_busca'] for p in palavras)]
+            r.sort(key=lambda a: (0 if a['_nome'] == b else 1 if a['_nome'].startswith(b) else 2 if b in a['_nome'] else 3,
+                                  len(a['origens']) * -1, a['_nome']))
+        elif s == 'descobrir':
+            r = [self._por_ref.get(('flathub', i)) or self._por_id.get(i) for i in VITRINE]
+            r = [a for a in r if a]
+            r = [a for a in r if ok_origem(a)]
+        elif s == 'instalados':
+            r = [a for a in self._apps if self.tipo_instalado(a) and ok_origem(a)]
+        elif s == 'sites':
+            r = sorted((a for a in self._apps if 'sites' in a['secoes'] and ok_origem(a)), key=lambda a: a['_nome'])
+        else:
+            r = [a for a in self._apps if s in a['secoes'] and ok_origem(a)]
+            r.sort(key=lambda a: (not any(x.get('verificado') for x in a['origens']), -len(a['origens']), a['_nome']))
+        self.modelo.trocar(r)
         self.mudou.emit()
 
-    @Slot(str)
-    def instalar(self, ident):
-        if ident in self._fila:
-            return
-        self._correr_flatpak(ident, ['install', '--user', '-y', '--noninteractive', 'flathub', ident], 'instalando')
+    # ---------------------------------------------------------------- o que está instalado
+    def _ler_instalados(self):
+        c, s = correr(['flatpak', 'list', '--app', '--columns=application'])
+        self._flatpak = set(s.split()) if c == 0 else set()
+        c, s = correr(['dpkg-query', '-W', '-f=${binary:Package} ${db:Status-Abbrev}\n'])
+        self._deb = {l.split()[0].split(':')[0] for l in s.splitlines() if l.split()[1:2] == ['ii']} if c == 0 else set()
+        try:
+            self._registo = json.load(open(REGISTO, encoding='utf-8'))
+        except Exception:
+            self._registo = {}
+        # um AppImage apagado à mão deixa de contar
+        self._registo = {k: v for k, v in self._registo.items() if os.path.isfile(v.get('desktop', ''))}
 
-    @Slot(str)
-    def remover(self, ident):
-        if ident in self._fila:
-            return
-        c, s = correr(['flatpak', 'list', '--user', '--app', '--columns=application'])
-        onde = '--user' if ident in s.split() else '--system'
-        self._correr_flatpak(ident, ['uninstall', onde, '-y', '--noninteractive', ident], 'removendo')
+    def _gravar_registo(self):
+        os.makedirs(os.path.dirname(REGISTO), exist_ok=True)
+        with open(REGISTO + '.tmp', 'w', encoding='utf-8') as f:
+            json.dump(self._registo, f, ensure_ascii=False, indent=1)
+        os.replace(REGISTO + '.tmp', REGISTO)
 
-    @Slot(str)
-    def abrir(self, ident):
-        correr(['flatpak', 'run', ident], espera=False)
+    def tipo_instalado(self, a):
+        for o in a['origens']:
+            if o['tipo'] == 'flathub' and o['ref'] in self._flatpak:
+                return 'flathub'
+            if o['tipo'] == 'deb' and o['ref'] in self._deb:
+                return 'deb'
+            if o['tipo'] in ('appimage', 'site') and self._registo.get(a['id'], {}).get('tipo') == o['tipo']:
+                return o['tipo']
+        return ''
 
-    # carinaeos-orbita --procurar TEXTO (ex.: alternativa a um programa do Windows)
+    # ---------------------------------------------------------------- propriedades
+    estado = Property(str, lambda s: s._estado, notify=mudou)
+    secao = Property(str, lambda s: s._secao, notify=mudou)
+    origem = Property(str, lambda s: s._origem, notify=mudou)
+    busca = Property(str, lambda s: s._busca, notify=mudou)
+    aoVivo = Property(bool, lambda s: s._ao_vivo, constant=True)
+    secoes = Property('QVariantList', lambda s: [dict(id=i, nome=n, icone=ic) for i, n, ic in SECOES], constant=True)
+    quantos = Property(int, lambda s: len(s.modelo.lista), notify=mudou)
+    contas = Property('QVariantMap', lambda s: s._contas, notify=mudou)
     pesquisaInicial = Property(str, lambda s: sys.argv[sys.argv.index('--procurar') + 1]
                                if '--procurar' in sys.argv[:-1] else '', constant=True)
 
+    @Property(QObject, constant=True)
+    def apps(self):
+        return self.modelo
+
     @Slot(str)
-    def pesquisar(self, texto):
-        texto = texto.strip()
-        if len(texto) < 2:
-            self._resultados = []
-            self.mudou.emit()
+    def escolherSecao(self, s):
+        self._secao, self._busca = s, ''
+        self._filtrar()
+
+    @Slot(str)
+    def escolherOrigem(self, o):
+        self._origem = o
+        self._filtrar()
+
+    @Slot(str)
+    def pesquisar(self, t):
+        self._busca = t.strip()
+        self._filtrar()
+
+    # ---------------------------------------------------------------- detalhe
+    def _descricao(self, a):
+        if self._descricoes is None:
+            try:
+                self._descricoes = json.load(open(DESCR, encoding='utf-8'))
+            except Exception:
+                self._descricoes = {}
+        for o in a['origens']:
+            k = '%s:%s' % (o['tipo'], o.get('ref') or o.get('pagina', ''))
+            if self._descricoes.get(k):
+                return self._descricoes[k]
+        return a.get('resumo', '')
+
+    def _detalhe(self):
+        a = self._por_id.get(self._sel)
+        if not a:
+            return {}
+        inst = self.tipo_instalado(a)
+        origens = []
+        for o in a['origens']:
+            t = o['tipo']
+            if t == 'site':
+                txt, nota = 'Site oficial', 'Abre %s numa janela própria, com o seu navegador · nada fica instalado no sistema' % o.get('host', '')
+            elif t == 'flathub':
+                txt, nota = 'Flathub', ('Verificado pelo autor · ' if o.get('verificado') else '') + 'isolado do sistema — o mais seguro, sem senha'
+            elif t == 'deb':
+                txt, nota = 'Debian (.deb)', 'Dos repositórios deste sistema · pede a senha de administrador'
+            else:
+                txt = 'AppImage'
+                nota = ('De terceiros, NÃO verificado · %s' % o['ref']) if o.get('ref') else 'Sem descarga automática: abre a página do projeto'
+            origens.append(dict(tipo=t, rotulo=txt, nota=nota, verificado=bool(o.get('verificado')),
+                                pagina=o.get('pagina', ''), auto=bool(o.get('ref')), instalada=(t == inst)))
+        return dict(id=a['id'], nome=a['nome'], resumo=a['resumo'], icone=a['_icone'], dev=a.get('dev', ''),
+                    licenca=a.get('licenca', ''), descricao=self._descricao(a), origens=origens, instalado=inst,
+                    fila=self._fila.get(a['id'], ''), progresso=self._progresso.get(a['id'], 0))
+
+    detalhe = Property('QVariantMap', _detalhe, notify=detalheMudou)
+
+    @Slot(str)
+    def selecionar(self, ident):
+        self._sel = ident
+        self.detalheMudou.emit()
+
+    # ---------------------------------------------------------------- instalar / remover / abrir
+    def _origem_de(self, a, tipo):
+        return next((o for o in a['origens'] if o['tipo'] == tipo), None)
+
+    @Slot(str, str)
+    def instalar(self, ident, tipo):
+        a = self._por_id.get(ident)
+        if not a or ident in self._fila:
             return
-        c, s = correr(['flatpak', 'search', '--columns=application,name,description', texto])
-        r, vistos = [], set()
-        if c == 0:
-            for l in s.splitlines():
-                partes = l.split('\t')
-                if len(partes) >= 3 and partes[0] not in vistos and '.' in partes[0]:
-                    vistos.add(partes[0])
-                    r.append((partes[0], partes[1], partes[2]))
-        self._resultados = r[:60]
-        self.mudou.emit()
+        o = self._origem_de(a, tipo)
+        if not o:
+            return
+        if tipo == 'appimage':
+            if not o.get('ref'):
+                correr(['xdg-open', o['pagina']], espera=False); return
+            self.confirmar.emit(ident, tipo, 'Este AppImage vem do projeto %s no GitHub. Ninguém o verifica: '
+                                'corre com as suas permissões. Instale só se confia em quem o fez.' % o['ref'])
+            return
+        self._comecar(a, o)
+
+    @Slot(str, str)
+    def confirmado(self, ident, tipo):
+        a = self._por_id.get(ident)
+        o = a and self._origem_de(a, tipo)
+        if o:
+            self._comecar(a, o)
+
+    def _comecar(self, a, o):
+        if o['tipo'] == 'flathub':
+            self._processo(a, o, 'instalando', 'script',
+                           ['-qfec', 'flatpak install --user -y --noninteractive flathub ' + shlex.quote(o['ref']), '/dev/null'])
+        elif o['tipo'] == 'deb':
+            self._processo(a, o, 'instalando', INSTALAR, ['--loja', '--apt', o['ref']])
+        elif o['tipo'] == 'site':
+            ic = a.get('icone', '') if str(a.get('icone', '')).startswith('https://') else ''
+            self._processo(a, o, 'instalando', INSTALAR, ['--loja', '--site', o['ref'], a['nome'], ic, a['id']])
+        else:
+            self._processo(a, o, 'instalando', INSTALAR, ['--loja', '--appimage-github', o['ref']])
+
+    @Slot(str)
+    def remover(self, ident):
+        a = self._por_id.get(ident)
+        if not a or ident in self._fila:
+            return
+        t = self.tipo_instalado(a)
+        o = self._origem_de(a, t)
+        if t == 'flathub':
+            c, s = correr(['flatpak', 'list', '--user', '--app', '--columns=application'])
+            onde = '--user' if o['ref'] in s.split() else '--system'
+            self._processo(a, o, 'removendo', 'script',
+                           ['-qfec', 'flatpak uninstall %s -y --noninteractive %s' % (onde, shlex.quote(o['ref'])), '/dev/null'])
+        elif t == 'deb':
+            self._processo(a, o, 'removendo', INSTALAR, ['--loja', '--remover-deb', o['ref']])
+        elif t in ('appimage', 'site'):
+            self._processo(a, o, 'removendo', INSTALAR, ['--loja', '--remover-atalho', self._registo[a['id']]['desktop']])
+
+    def _processo(self, a, o, acao, prog, args):
+        ident = a['id']
+        self._fila[ident] = acao
+        self._progresso[ident] = 0
+        self._saida[ident] = ''
+        p = QProcess(self)
+        p.setProcessChannelMode(QProcess.ProcessChannelMode.MergedChannels)
+        env = QProcessEnvironment.systemEnvironment()
+        env.insert('COLUMNS', '200'); env.insert('LC_ALL', 'C.UTF-8')
+        p.setProcessEnvironment(env)
+        p.readyReadStandardOutput.connect(lambda: self._ler(ident, p))
+        p.finished.connect(lambda codigo, *x: self._acabou(a, o, acao, codigo))
+        self._proc[ident] = p
+        p.start(prog, args)
+        self._avisar_mudanca(ident)
+
+    def _ler(self, ident, p):
+        txt = bytes(p.readAllStandardOutput()).decode(errors='ignore')
+        self._saida[ident] = (self._saida.get(ident, '') + txt)[-6000:]
+        m = re.findall(r'PROGRESSO (\d+)', txt) or re.findall(r'(\d{1,3})%', txt)
+        if m:
+            self._progresso[ident] = min(100, int(m[-1]))
+            self._avisar_mudanca(ident)
+
+    def _avisar_mudanca(self, ident):
+        self.modelo.mudou_app(ident)
+        if ident == self._sel:
+            self.detalheMudou.emit()
+
+    def _acabou(self, a, o, acao, codigo):
+        ident = a['id']
+        self._fila.pop(ident, None)
+        self._proc.pop(ident, None)
+        saida = self._saida.pop(ident, '')
+        res = {}
+        for l in saida.splitlines():
+            if l.startswith('RESULTADO '):
+                try: res = json.loads(l[10:])
+                except ValueError: pass
+        ok = (codigo == 0) if o['tipo'] == 'flathub' else bool(res.get('ok'))
+        if not ok:
+            bruto = re.sub(r'\x1b\[[0-9;?]*[A-Za-z]', '', saida).replace('\r', '\n')
+            linhas = [l.strip() for l in bruto.splitlines() if l.strip() and not l.startswith(('PROGRESSO', 'RESULTADO'))]
+            msg = res.get('mensagem') or (linhas[-1] if linhas else '')
+            self.aviso.emit('Não foi possível %s %s. %s' % ('instalar' if acao == 'instalando' else 'remover', a['nome'], msg))
+        elif o['tipo'] in ('appimage', 'site'):
+            if acao == 'instalando':
+                self._registo[ident] = dict(tipo=o['tipo'], desktop=res.get('desktop', ''), ref=o['ref'])
+            else:
+                self._registo.pop(ident, None)
+            self._gravar_registo()
+        self._ler_instalados()
+        correr(['kbuildsycoca6'])
+        if ok and acao == 'instalando':
+            self._abrir(a, o, res.get('desktop', ''))
+        if self._secao == 'instalados' and not self._busca:
+            self._filtrar()
+        self.modelo.mudou_tudo()
+        self.detalheMudou.emit()
+
+    def _abrir(self, a, o, desktop=''):
+        if o['tipo'] == 'flathub':
+            correr(['flatpak', 'run', o['ref']], espera=False)
+            return
+        if not desktop and o['tipo'] == 'deb':
+            c, s = correr(['dpkg', '-L', o['ref']])
+            ds = [l for l in s.splitlines() if l.startswith('/usr/share/applications/') and l.endswith('.desktop')]
+            desktop = ds[0] if ds else ''
+        if not desktop and o['tipo'] in ('appimage', 'site'):
+            desktop = self._registo.get(a['id'], {}).get('desktop', '')
+        if desktop and os.path.isfile(desktop):
+            correr(['gio', 'launch', desktop], espera=False)
+
+    @Slot(str)
+    def abrir(self, ident):
+        a = self._por_id.get(ident)
+        t = a and self.tipo_instalado(a)
+        if t:
+            self._abrir(a, self._origem_de(a, t))
+
+    @Slot(str)
+    def abrirPagina(self, url):
+        if url.startswith('https://'):
+            correr(['xdg-open', url], espera=False)
+
+    @Slot()
+    def atualizarCatalogo(self):
+        self._refazer(silencioso=False)
 
 
 if __name__ == '__main__':

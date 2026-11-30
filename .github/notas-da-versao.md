@@ -24,12 +24,13 @@ A sessão de experimentar entra sozinha. Para instalar, abra **Instalar o Carina
 Funciona com UEFI e com BIOS antigo, e instala ao lado do Windows.
 
 ### Novidades desta versão de teste
-- **Documentos** com o aspeto do Finder (barra lateral, vistas Ícones/Lista/Colunas/Galeria, pré-visualização com Espaço) e ícone próprio.
-- **Troca de áreas de trabalho** suave mesmo com papéis de parede 5K/8K (cópias no tamanho do ecrã).
-- **Monitores**: os "fantasmas" (saídas sem monitor, comuns nas NVIDIA antigas com o nouveau) desligam-se sozinhos; o maior monitor fica o principal.
-- **Arranca em qualquer computador**: gráficos livres, ajudantes do VirtualBox, VMware e QEMU, sem controlador NVIDIA de origem.
-- **Teclado no ecrã** (também no ecrã de entrada).
-- Apps novos: **Calendário**, **Captura** (editor e gravação), **Zonas**, **Escudo** (anúncios), **Carinae Tube**.
+- **Sessão Wayland** incluída (Gravidade-wl + Aurora-wl): escolha "CarinaeOS Wayland" no ecrã de entrada. A sessão de experimentar continua na X11.
+- **Visual Lótus**: ícones novos dos apps, barra e Dock claras, papéis de parede Carina e Carina Claro, modo claro e escuro.
+- **Lançador novo**: a faixa à direita com saudação, pesquisa, recentes e pastas que se guardam com segurança.
+- **Configurações** com tudo o que estava na Central e na Supernova (Firewall, Cadeado, SSH, Celular, Drivers, Jogos…).
+- **Atualizações**: cada ponto de restauro mostra o tamanho e o que contém, e pode guardar-se uma cópia cifrada com senha num disco ou pen.
+- **Desinstalar qualquer app**, de qualquer origem, sem deixar atalhos fantasma; **Cadeado** também nos sites como aplicativos.
+- **Documentos** com o aspeto do Finder; troca de áreas suave; monitores "fantasma" desligados; arranca em qualquer computador.
 
 ### Novidades da 1.0 beta
 - Papel de parede **Fusão**, criado para o CarinaeOS, até 8K.

@@ -3,6 +3,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 import QtQuick.Window
+import "file:///usr/local/share/carinaeos/comum/tema"
 
 ApplicationWindow {
     id: ed
@@ -10,17 +11,17 @@ ApplicationWindow {
     // abre grande (maximizada), para a imagem se ver bem
     visibility: Window.Maximized
     title: "Captura"
-    color: "#17161c"
+    color: Tema.c("#17161c")
     font.family: "Inter"; font.pixelSize: 13
     minimumWidth: 900; minimumHeight: 520
     width: Math.max(minimumWidth, Math.min(captura.largura + 48, Screen.desktopAvailableWidth - 80))
     height: Math.max(minimumHeight, Math.min(captura.altura + 140, Screen.desktopAvailableHeight - 120))
 
-    readonly property color fundoBarra: "#24232b"
-    readonly property color texto: "#f2f0f6"
-    readonly property color suave: "#a8a3b6"
-    readonly property color ambar: "#ffb347"
-    readonly property var paleta: ["#ff3b30", "#ff9500", "#ffcc00", "#34c759", "#0a84ff", "#bf5af2", "#ffffff", "#000000"]
+    readonly property color fundoBarra: Tema.c("#24232b")
+    readonly property color texto: Tema.c("#f2f0f6")
+    readonly property color suave: Tema.c("#a8a3b6")
+    readonly property color ambar: Tema.c("#ffb347")
+    readonly property var paleta: [Tema.c("#ff3b30"), Tema.c("#ff9500"), Tema.c("#ffcc00"), Tema.c("#34c759"), Tema.c("#0a84ff"), Tema.c("#bf5af2"), Tema.c("#ffffff"), Tema.c("#000000")]
 
     property string ferramenta: "lapis"
     property color cor: captura.cor
@@ -87,7 +88,7 @@ ApplicationWindow {
                     width: 24; height: 24; radius: 12
                     color: modelData
                     border.width: Qt.colorEqual(ed.cor, modelData) ? 3 : 1
-                    border.color: Qt.colorEqual(ed.cor, modelData) ? ed.ambar : Qt.rgba(1, 1, 1, 0.25)
+                    border.color: Qt.colorEqual(ed.cor, modelData) ? ed.ambar : Tema.rgba(1, 1, 1, 0.25)
                     MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: ed.mudarCor(modelData) }
                 }
             }
@@ -100,7 +101,7 @@ ApplicationWindow {
                 delegate: Rectangle {
                     required property var modelData
                     width: 32; height: 32; radius: 8
-                    color: ed.esp === modelData ? Qt.rgba(1, 0.7, 0.28, 0.22) : "transparent"
+                    color: ed.esp === modelData ? Tema.rgba(1, 0.7, 0.28, 0.22) : "transparent"
                     Rectangle { anchors.centerIn: parent; width: modelData + 4; height: width; radius: width / 2; color: ed.texto }
                     MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: ed.mudarEsp(modelData) }
                     ToolTip.visible: false
@@ -160,7 +161,7 @@ ApplicationWindow {
             width: Math.round(captura.largura * ed.escala)
             height: Math.round(captura.altura * ed.escala)
 
-            Rectangle { anchors.fill: parent; anchors.margins: -1; color: "transparent"; border.color: Qt.rgba(1, 1, 1, 0.15) }
+            Rectangle { anchors.fill: parent; anchors.margins: -1; color: "transparent"; border.color: Tema.rgba(1, 1, 1, 0.15) }
 
             Image {
                 anchors.fill: parent
@@ -246,7 +247,7 @@ ApplicationWindow {
                             ctx.fillText(linhas[i], f.x, f.y + f.tam * (i + 1) - f.tam * 0.2);
                     } else if (f.t === "ocultar" && f === ed.atual) {
                         ctx.lineWidth = 1 / ed.escala;
-                        ctx.strokeStyle = "#ffb347";
+                        ctx.strokeStyle = Tema.c("#ffb347");
                         ctx.strokeRect(Math.min(f.x, f.x + f.w), Math.min(f.y, f.y + f.h), Math.abs(f.w), Math.abs(f.h));
                     }
                     ctx.restore();
@@ -305,7 +306,7 @@ ApplicationWindow {
                 color: ed.cor
                 font.pixelSize: (18 + ed.esp * 3) * ed.escala
                 font.weight: Font.DemiBold
-                background: Rectangle { color: Qt.rgba(0, 0, 0, 0.35); border.color: ed.ambar; radius: 4 }
+                background: Rectangle { color: Tema.rgba(0, 0, 0, 0.35); border.color: ed.ambar; radius: 4 }
                 padding: 2
                 placeholderText: "Escreva…"
                 function acabar() {
@@ -329,7 +330,7 @@ ApplicationWindow {
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: parent.bottom; anchors.bottomMargin: 18
         width: aviso.implicitWidth + 32; height: 38; radius: 19
-        color: "#f02b2a33"; border.color: Qt.rgba(1, 1, 1, 0.12)
+        color: Tema.c("#f02b2a33"); border.color: Tema.rgba(1, 1, 1, 0.12)
         opacity: aviso.opacity
         visible: opacity > 0
         Text { id: aviso; anchors.centerIn: parent; color: ed.texto; font.pixelSize: 14; opacity: 0
@@ -374,13 +375,13 @@ ApplicationWindow {
         implicitHeight: 36
         radius: 8
         opacity: enabled ? 1 : 0.35
-        color: destaque ? ed.ambar : ativo ? Qt.rgba(1, 0.7, 0.28, 0.22) : area.containsMouse ? Qt.rgba(1, 1, 1, 0.08) : "transparent"
+        color: destaque ? ed.ambar : ativo ? Tema.rgba(1, 0.7, 0.28, 0.22) : area.containsMouse ? Tema.rgba(1, 1, 1, 0.08) : "transparent"
         border.color: ativo ? ed.ambar : "transparent"
         Text {
             id: rot
             anchors.centerIn: parent
             text: b.glifo
-            color: b.destaque ? "#1b1030" : ed.texto
+            color: b.destaque ? Tema.c("#1b1030") : ed.texto
             font.pixelSize: b.largo ? 13 : 17
             font.weight: b.destaque ? Font.DemiBold : Font.Normal
         }
@@ -389,5 +390,5 @@ ApplicationWindow {
         ToolTip.text: b.dica
         ToolTip.delay: 500
     }
-    component Separador: Rectangle { implicitWidth: 1; implicitHeight: 28; color: Qt.rgba(1, 1, 1, 0.12); Layout.leftMargin: 6; Layout.rightMargin: 6 }
+    component Separador: Rectangle { implicitWidth: 1; implicitHeight: 28; color: Tema.rgba(1, 1, 1, 0.12); Layout.leftMargin: 6; Layout.rightMargin: 6 }
 }

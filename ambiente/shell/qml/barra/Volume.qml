@@ -1,6 +1,7 @@
 // CarinaeOS — volume na barra de cima (PipeWire, via wpctl): clique = silenciar, roda = mais/menos
 import QtQuick
 import CarinaeOS.Compat as C
+import "file:///usr/local/share/carinaeos/comum/tema"
 
 Item {
     id: volume
@@ -32,7 +33,7 @@ Item {
               : volume.nivel < 0.34 ? "audio-volume-low"
               : volume.nivel < 0.67 ? "audio-volume-medium" : "audio-volume-high"
         isMask: true
-        color: "#f6f2ff"
+        color: Tema.c("#f6f2ff")
     }
     MouseArea {
         anchors.fill: parent

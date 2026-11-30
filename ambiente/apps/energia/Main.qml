@@ -2,6 +2,7 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
+import "file:///usr/local/share/carinaeos/comum/tema"
 
 ApplicationWindow {
     id: janela
@@ -9,12 +10,12 @@ ApplicationWindow {
     minimumWidth: 520; minimumHeight: 480
     visible: true
     title: "Energia"
-    color: "#0c0a14"
+    color: Tema.c("#0c0a14")
     font.family: "Inter"; font.pixelSize: 14
 
-    readonly property color ambar: "#ffb46e"
-    readonly property color texto: "#f6f2ff"
-    readonly property color suave: "#b9b0cc"
+    readonly property color ambar: Tema.c("#ffb46e")
+    readonly property color texto: Tema.c("#f6f2ff")
+    readonly property color suave: Tema.c("#b9b0cc")
     readonly property var v: energia.valores
 
     ColumnLayout {
@@ -68,7 +69,7 @@ ApplicationWindow {
         Layout.fillWidth: true
         Layout.preferredHeight: sub ? 66 : 56
         radius: 12
-        color: Qt.rgba(1, 1, 1, 0.05)
+        color: Tema.rgba(1, 1, 1, 0.05)
         Column {
             anchors.left: parent.left; anchors.leftMargin: 18; anchors.verticalCenter: parent.verticalCenter
             anchors.right: canto.left; anchors.rightMargin: 12
@@ -86,8 +87,8 @@ ApplicationWindow {
         signal mudou(bool v)
         width: 46; height: 24; radius: 12
         opacity: enabled ? 1 : 0.4
-        color: ligado ? janela.ambar : Qt.rgba(1, 1, 1, 0.14)
-        Rectangle { width: 18; height: 18; radius: 9; y: 3; x: sw.ligado ? 25 : 3; color: sw.ligado ? "#1b1030" : "#f6f2ff"
+        color: ligado ? janela.ambar : Tema.rgba(1, 1, 1, 0.14)
+        Rectangle { width: 18; height: 18; radius: 9; y: 3; x: sw.ligado ? 25 : 3; color: sw.ligado ? Tema.c("#1b1030") : Tema.c("#f6f2ff")
                     Behavior on x { NumberAnimation { duration: 120 } } }
         MouseArea { anchors.fill: parent; enabled: sw.enabled; onClicked: sw.mudou(!sw.ligado) }
     }
@@ -102,12 +103,12 @@ ApplicationWindow {
         currentIndex: Math.max(0, opcoes.findIndex(o => o[0] === valor))
         onActivated: (i) => cb.escolhido(opcoes[i][0])
         contentItem: Text { leftPadding: 12; text: cb.displayText; color: janela.texto; verticalAlignment: Text.AlignVCenter; font.pixelSize: 13 }
-        background: Rectangle { radius: 8; color: Qt.rgba(1, 1, 1, cb.hovered ? 0.12 : 0.08); border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.12) }
+        background: Rectangle { radius: 8; color: Tema.rgba(1, 1, 1, cb.hovered ? 0.12 : 0.08); border.width: 1; border.color: Tema.rgba(1, 1, 1, 0.12) }
         indicator: Text { x: cb.width - 24; anchors.verticalCenter: parent.verticalCenter; text: "▾"; color: janela.suave }
         popup: Popup {
             y: cb.height + 4; width: cb.width; padding: 4
             implicitHeight: contentItem.implicitHeight + 8
-            background: Rectangle { radius: 10; color: "#1b1828"; border.color: Qt.rgba(1, 1, 1, 0.12) }
+            background: Rectangle { radius: 10; color: Tema.c("#1b1828"); border.color: Tema.rgba(1, 1, 1, 0.12) }
             contentItem: ListView {
                 implicitHeight: contentHeight; clip: true
                 model: cb.popup.visible ? cb.delegateModel : null
@@ -118,7 +119,7 @@ ApplicationWindow {
             required property var modelData
             width: cb.width - 8; height: 32
             contentItem: Text { text: modelData; color: index === cb.currentIndex ? janela.ambar : janela.texto; font.pixelSize: 13; verticalAlignment: Text.AlignVCenter }
-            background: Rectangle { radius: 6; color: hovered ? Qt.rgba(1, 1, 1, 0.08) : "transparent" }
+            background: Rectangle { radius: 6; color: hovered ? Tema.rgba(1, 1, 1, 0.08) : "transparent" }
         }
     }
 }

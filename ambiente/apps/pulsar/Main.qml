@@ -4,6 +4,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 import QtMultimedia
+import "file:///usr/local/share/carinaeos/comum/tema"
 
 ApplicationWindow {
     id: janela
@@ -12,14 +13,14 @@ ApplicationWindow {
     minimumWidth: 860; minimumHeight: 540
     visible: true
     title: janela.pagina === "video" && janela.videoUrl ? pulsar.nomeDe(janela.videoUrl) : "Carinae Pulsar"   // o Qt acrescenta " — Carinae Pulsar"
-    color: "#0c0a14"
+    color: Tema.c("#0c0a14")
     font.family: "Inter"; font.pixelSize: 14
 
-    readonly property color ambar: "#ffb46e"
-    readonly property color rosa: "#ff6f91"
-    readonly property color texto: "#f6f2ff"
-    readonly property color suave: "#b9b0cc"
-    readonly property color cartao: Qt.rgba(1, 1, 1, 0.05)
+    readonly property color ambar: Tema.c("#ffb46e")
+    readonly property color rosa: Tema.c("#ff6f91")
+    readonly property color texto: Tema.c("#f6f2ff")
+    readonly property color suave: Tema.c("#b9b0cc")
+    readonly property color cartao: Tema.rgba(1, 1, 1, 0.05)
     property string pagina: "albuns"
     property var albumAberto: null
     property string artistaAberto: ""
@@ -44,7 +45,7 @@ ApplicationWindow {
         anchors.fill: parent; source: janela.t.capa || "file:///usr/share/backgrounds/carinaeos/eta-carinae.jpg"
         fillMode: Image.PreserveAspectCrop; asynchronous: true; opacity: 0.5
     }
-    Rectangle { anchors.fill: parent; color: "#0c0a14"; opacity: 0.88 }
+    Rectangle { anchors.fill: parent; color: Tema.c("#0c0a14"); opacity: 0.88 }
 
     // ---- menu de contexto partilhado (adicionar a lista) -------------------------------------------
     property string ficheiroMenu: ""
@@ -74,7 +75,7 @@ ApplicationWindow {
         property string ficheiro: ""
         anchors.centerIn: parent; modal: true; width: 420
         title: ficheiro ? "Nova lista" : "Salvar a fila como lista"
-        background: Rectangle { color: "#1b1726"; radius: 16; border.color: Qt.rgba(1, 1, 1, 0.1) }
+        background: Rectangle { color: Tema.c("#1b1726"); radius: 16; border.color: Tema.rgba(1, 1, 1, 0.1) }
         header: Text { text: novaLista.title; color: janela.texto; font.pixelSize: 18; font.weight: Font.Bold; padding: 20; bottomPadding: 6 }
         contentItem: Column {
             spacing: 10
@@ -99,7 +100,7 @@ ApplicationWindow {
     Dialog {
         id: novaRadio
         anchors.centerIn: parent; modal: true; width: 460
-        background: Rectangle { color: "#1b1726"; radius: 16; border.color: Qt.rgba(1, 1, 1, 0.1) }
+        background: Rectangle { color: Tema.c("#1b1726"); radius: 16; border.color: Tema.rgba(1, 1, 1, 0.1) }
         header: Text { text: "Adicionar rádio da internet"; color: janela.texto; font.pixelSize: 18; font.weight: Font.Bold; padding: 20; bottomPadding: 6 }
         contentItem: Column {
             spacing: 10
@@ -129,7 +130,7 @@ ApplicationWindow {
         }
         anchors.centerIn: parent; modal: true
         width: Math.min(janela.width - 80, 640); height: Math.min(janela.height - 60, 620)
-        background: Rectangle { color: "#1b1726"; radius: 16; border.color: Qt.rgba(1, 1, 1, 0.1) }
+        background: Rectangle { color: Tema.c("#1b1726"); radius: 16; border.color: Tema.rgba(1, 1, 1, 0.1) }
         header: Text { text: escolherMusicas.modo === "nova" ? "Nova lista" : "Adicionar a «" + escolherMusicas.lista + "»"
                        color: janela.texto; font.pixelSize: 18; font.weight: Font.Bold; padding: 20; bottomPadding: 6; elide: Text.ElideRight }
         contentItem: ColumnLayout {
@@ -153,7 +154,7 @@ ApplicationWindow {
                     required property var modelData
                     readonly property bool marcada: escolherMusicas.escolhidas.indexOf(modelData.ficheiro) !== -1
                     width: listaEscolha.width; height: 44; radius: 8
-                    color: marcada ? Qt.rgba(1, 0.7, 0.43, 0.14) : (mesc.containsMouse ? Qt.rgba(1, 1, 1, 0.05) : "transparent")
+                    color: marcada ? Tema.rgba(1, 0.7, 0.43, 0.14) : (mesc.containsMouse ? Tema.rgba(1, 1, 1, 0.05) : "transparent")
                     MouseArea { id: mesc; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                                 onClicked: escolherMusicas.alternar(modelData.ficheiro) }
                     Row {
@@ -161,7 +162,7 @@ ApplicationWindow {
                         Rectangle {
                             width: 20; height: 20; radius: 6; anchors.verticalCenter: parent.verticalCenter
                             color: parent.parent.marcada ? janela.ambar : "transparent"; border.color: parent.parent.marcada ? janela.ambar : janela.suave
-                            Text { anchors.centerIn: parent; text: "✓"; visible: parent.parent.parent.marcada; color: "#1a1208"; font.pixelSize: 13; font.bold: true }
+                            Text { anchors.centerIn: parent; text: "✓"; visible: parent.parent.parent.marcada; color: Tema.c("#1a1208"); font.pixelSize: 13; font.bold: true }
                         }
                         Column {
                             Text { text: modelData.titulo; color: janela.texto; font.pixelSize: 14; width: listaEscolha.width - 60; elide: Text.ElideRight }
@@ -192,7 +193,7 @@ ApplicationWindow {
         id: deUmaPasta
         anchors.centerIn: parent; modal: true
         width: Math.min(janela.width - 80, 560); height: Math.min(janela.height - 60, 560)
-        background: Rectangle { color: "#1b1726"; radius: 16; border.color: Qt.rgba(1, 1, 1, 0.1) }
+        background: Rectangle { color: Tema.c("#1b1726"); radius: 16; border.color: Tema.rgba(1, 1, 1, 0.1) }
         header: Column {
             padding: 20; bottomPadding: 6; spacing: 4
             Text { text: "Lista a partir de uma pasta"; color: janela.texto; font.pixelSize: 18; font.weight: Font.Bold }
@@ -206,7 +207,7 @@ ApplicationWindow {
             delegate: Rectangle {
                 required property var modelData
                 width: listaPastas.width; height: 46; radius: 8
-                color: mpas.containsMouse ? Qt.rgba(1, 1, 1, 0.06) : "transparent"
+                color: mpas.containsMouse ? Tema.rgba(1, 1, 1, 0.06) : "transparent"
                 MouseArea { id: mpas; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                             onClicked: { musica.listaDaPasta(modelData.caminho); deUmaPasta.close() } }
                 Row {
@@ -226,7 +227,7 @@ ApplicationWindow {
         id: renomear
         property alias campo: campoNome
         anchors.centerIn: parent; modal: true; width: 420
-        background: Rectangle { color: "#1b1726"; radius: 16; border.color: Qt.rgba(1, 1, 1, 0.1) }
+        background: Rectangle { color: Tema.c("#1b1726"); radius: 16; border.color: Tema.rgba(1, 1, 1, 0.1) }
         header: Text { text: "Mudar o nome da lista"; color: janela.texto; font.pixelSize: 18; font.weight: Font.Bold; padding: 20; bottomPadding: 6 }
         contentItem: Campo { id: campoNome; placeholderText: "Novo nome" }
         footer: Row {
@@ -240,7 +241,7 @@ ApplicationWindow {
         id: apagar
         property string nome: ""
         anchors.centerIn: parent; modal: true; width: 420
-        background: Rectangle { color: "#1b1726"; radius: 16; border.color: Qt.rgba(1, 1, 1, 0.1) }
+        background: Rectangle { color: Tema.c("#1b1726"); radius: 16; border.color: Tema.rgba(1, 1, 1, 0.1) }
         header: Text { text: "Apagar a lista «" + apagar.nome + "»?"; color: janela.texto; font.pixelSize: 17; font.weight: Font.Bold; padding: 20; bottomPadding: 6; width: 400; elide: Text.ElideRight }
         contentItem: Text { text: "As músicas não são apagadas, só a lista (e a fonte no Home Assistant)."; color: janela.suave; wrapMode: Text.Wrap }
         footer: Row {
@@ -259,18 +260,18 @@ ApplicationWindow {
         signal clicked()
         implicitWidth: lin.implicitWidth + 28; implicitHeight: 36; radius: 18
         color: destaque ? (mb.containsMouse ? Qt.lighter(janela.ambar, 1.1) : janela.ambar)
-                        : (mb.containsMouse ? Qt.rgba(1, 1, 1, 0.14) : Qt.rgba(1, 1, 1, 0.08))
+                        : (mb.containsMouse ? Tema.rgba(1, 1, 1, 0.14) : Tema.rgba(1, 1, 1, 0.08))
         Row {
             id: lin; anchors.centerIn: parent; spacing: 8
             Image { visible: b.icone !== ""; source: b.icone ? "image://icone/" + b.icone : ""; width: 16; height: 16; sourceSize: Qt.size(32, 32); anchors.verticalCenter: parent.verticalCenter }
-            Text { text: b.texto; color: b.destaque ? "#1a1208" : janela.texto; font.pixelSize: 13; font.weight: Font.DemiBold; anchors.verticalCenter: parent.verticalCenter }
+            Text { text: b.texto; color: b.destaque ? Tema.c("#1a1208") : janela.texto; font.pixelSize: 13; font.weight: Font.DemiBold; anchors.verticalCenter: parent.verticalCenter }
         }
         MouseArea { id: mb; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: b.clicked() }
     }
     component Campo: TextField {
         color: janela.texto; placeholderTextColor: janela.suave; font.pixelSize: 14
         leftPadding: 14; implicitHeight: 40
-        background: Rectangle { radius: 10; color: Qt.rgba(1, 1, 1, 0.06); border.color: parent.activeFocus ? janela.ambar : Qt.rgba(1, 1, 1, 0.1) }
+        background: Rectangle { radius: 10; color: Tema.rgba(1, 1, 1, 0.06); border.color: parent.activeFocus ? janela.ambar : Tema.rgba(1, 1, 1, 0.1) }
     }
     component BotaoRedondo: Rectangle {
         id: br
@@ -279,7 +280,7 @@ ApplicationWindow {
         property int lado: 38
         signal clicked()
         width: lado; height: lado; radius: lado / 2
-        color: mr.containsMouse ? Qt.rgba(1, 1, 1, 0.12) : "transparent"
+        color: mr.containsMouse ? Tema.rgba(1, 1, 1, 0.12) : "transparent"
         Image { anchors.centerIn: parent; source: "image://icone/" + br.icone; width: br.lado * 0.5; height: width; sourceSize: Qt.size(64, 64); opacity: br.ativo || mr.containsMouse ? 1 : 0.75 }
         Rectangle { visible: br.ativo; width: 4; height: 4; radius: 2; color: janela.ambar; anchors.horizontalCenter: parent.horizontalCenter; anchors.bottom: parent.bottom; anchors.bottomMargin: 1 }
         MouseArea { id: mr; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: br.clicked() }
@@ -289,10 +290,10 @@ ApplicationWindow {
         property string letra: "?"
         radius: 10; clip: true
         gradient: Gradient {
-            GradientStop { position: 0; color: "#3b2a55" }
-            GradientStop { position: 1; color: "#7a3550" }
+            GradientStop { position: 0; color: Tema.c("#3b2a55") }
+            GradientStop { position: 1; color: Tema.c("#7a3550") }
         }
-        Text { visible: !img.visible; anchors.centerIn: parent; text: parent.letra; color: Qt.rgba(1, 1, 1, 0.7); font.pixelSize: parent.width * 0.38; font.weight: Font.Bold }
+        Text { visible: !img.visible; anchors.centerIn: parent; text: parent.letra; color: Tema.rgba(1, 1, 1, 0.7); font.pixelSize: parent.width * 0.38; font.weight: Font.Bold }
         Image { id: img; anchors.fill: parent; source: parent.fonte; visible: parent.fonte !== "" && status === Image.Ready
                 fillMode: Image.PreserveAspectCrop; asynchronous: true; sourceSize: Qt.size(400, 400) }
     }
@@ -304,7 +305,7 @@ ApplicationWindow {
         property bool mostrarAlbum: true
         readonly property bool estaTocar: janela.t.titulo === modelData.titulo && janela.t.album === modelData.album
         width: ListView.view ? ListView.view.width : 600; height: 48; radius: 8
-        color: estaTocar ? Qt.rgba(1, 0.7, 0.43, 0.14) : (ml.containsMouse ? Qt.rgba(1, 1, 1, 0.05) : "transparent")
+        color: estaTocar ? Tema.rgba(1, 0.7, 0.43, 0.14) : (ml.containsMouse ? Tema.rgba(1, 1, 1, 0.05) : "transparent")
         RowLayout {
             anchors.fill: parent; anchors.leftMargin: 12; anchors.rightMargin: 8; spacing: 12
             Text { Layout.preferredWidth: 26; text: lm.estaTocar ? "♪" : (lm.modelData.faixa || lm.index + 1); color: lm.estaTocar ? janela.ambar : janela.suave; font.pixelSize: 13; horizontalAlignment: Text.AlignRight }
@@ -327,8 +328,8 @@ ApplicationWindow {
     Rectangle {
         id: lado
         width: 232; anchors.top: parent.top; anchors.bottom: barra.top
-        color: Qt.rgba(1, 1, 1, 0.035)
-        Rectangle { anchors.right: parent.right; width: 1; height: parent.height; color: Qt.rgba(1, 1, 1, 0.07) }
+        color: Tema.rgba(1, 1, 1, 0.035)
+        Rectangle { anchors.right: parent.right; width: 1; height: parent.height; color: Tema.rgba(1, 1, 1, 0.07) }
         Column {
             x: 14; y: 20; width: parent.width - 28; spacing: 3
             Row {
@@ -337,7 +338,7 @@ ApplicationWindow {
                 Column {
                     anchors.verticalCenter: parent.verticalCenter
                     Text { text: "Pulsar"; color: janela.texto; font.pixelSize: 19; font.weight: Font.Bold }
-                    Text { text: musica.ligado ? "Servidor ligado" : "Ligando o servidor…"; color: musica.ligado ? "#7fd8a6" : janela.suave; font.pixelSize: 12 }
+                    Text { text: musica.ligado ? "Servidor ligado" : "Ligando o servidor…"; color: musica.ligado ? Tema.c("#7fd8a6") : janela.suave; font.pixelSize: 12 }
                 }
             }
             Repeater {
@@ -360,7 +361,7 @@ ApplicationWindow {
                         visible: modelData.id !== "sep"
                         readonly property bool ativo: janela.pagina === modelData.id
                         anchors.fill: parent; radius: 10
-                        color: ativo ? Qt.rgba(1, 0.62, 0.45, 0.24) : (ms.containsMouse ? Qt.rgba(1, 1, 1, 0.05) : "transparent")
+                        color: ativo ? Tema.rgba(1, 0.62, 0.45, 0.24) : (ms.containsMouse ? Tema.rgba(1, 1, 1, 0.05) : "transparent")
                         Row {
                             x: 10; anchors.verticalCenter: parent.verticalCenter; spacing: 10
                             Image { source: modelData.icone ? "image://icone/" + modelData.icone : ""; width: 18; height: 18; sourceSize: Qt.size(36, 36) }
@@ -477,11 +478,11 @@ ApplicationWindow {
             delegate: Rectangle {
                 required property var modelData
                 width: listaArtistas.width; height: 60; radius: 10
-                color: mart.containsMouse ? Qt.rgba(1, 1, 1, 0.05) : "transparent"
+                color: mart.containsMouse ? Tema.rgba(1, 1, 1, 0.05) : "transparent"
                 Row {
                     x: 12; anchors.verticalCenter: parent.verticalCenter; spacing: 14
                     Rectangle {
-                        width: 44; height: 44; radius: 22; color: Qt.rgba(1, 0.62, 0.45, 0.25)
+                        width: 44; height: 44; radius: 22; color: Tema.rgba(1, 0.62, 0.45, 0.25)
                         Text { anchors.centerIn: parent; text: (modelData.nome || "?")[0]; color: janela.ambar; font.pixelSize: 18; font.weight: Font.Bold }
                     }
                     Column {
@@ -544,7 +545,7 @@ ApplicationWindow {
                         required property int index
                         width: letraSinc.width; wrapMode: Text.Wrap
                         text: modelData.texto || "♪"
-                        color: index === letraSinc.atual ? janela.texto : Qt.rgba(1, 1, 1, index < letraSinc.atual ? 0.3 : 0.45)
+                        color: index === letraSinc.atual ? janela.texto : Tema.rgba(1, 1, 1, index < letraSinc.atual ? 0.3 : 0.45)
                         font.pixelSize: index === letraSinc.atual ? 24 : 20; font.weight: Font.Bold
                         Behavior on font.pixelSize { NumberAnimation { duration: 200 } }
                         MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: musica.irPara(modelData.t) }
@@ -582,7 +583,7 @@ ApplicationWindow {
                     required property var modelData
                     readonly property bool agora: modelData.pos === janela.t.pos
                     width: ListView.view.width; height: 46; radius: 8
-                    color: agora ? Qt.rgba(1, 0.7, 0.43, 0.14) : (mf.containsMouse ? Qt.rgba(1, 1, 1, 0.05) : "transparent")
+                    color: agora ? Tema.rgba(1, 0.7, 0.43, 0.14) : (mf.containsMouse ? Tema.rgba(1, 1, 1, 0.05) : "transparent")
                     Row {
                         x: 12; anchors.verticalCenter: parent.verticalCenter; spacing: 14
                         Text { width: 24; text: agora ? "♪" : modelData.pos + 1; color: agora ? janela.ambar : janela.suave; horizontalAlignment: Text.AlignRight; anchors.verticalCenter: parent.verticalCenter }
@@ -630,8 +631,8 @@ ApplicationWindow {
                     width: gListas.cellWidth; height: gListas.cellHeight
                     Rectangle {
                         anchors.fill: parent; anchors.margins: 6; radius: 14
-                        color: mlis.containsMouse ? Qt.rgba(1, 1, 1, 0.09) : janela.cartao
-                        border.color: Qt.rgba(1, 1, 1, 0.07)
+                        color: mlis.containsMouse ? Tema.rgba(1, 1, 1, 0.09) : janela.cartao
+                        border.color: Tema.rgba(1, 1, 1, 0.07)
                         MouseArea { id: mlis; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                                     onClicked: musica.abrirLista(modelData.nome) }
                         Row {
@@ -692,7 +693,7 @@ ApplicationWindow {
                     required property var modelData
                     required property int index
                     width: itensLista.width; height: 48; radius: 8
-                    color: mit.containsMouse ? Qt.rgba(1, 1, 1, 0.05) : "transparent"
+                    color: mit.containsMouse ? Tema.rgba(1, 1, 1, 0.05) : "transparent"
                     MouseArea { id: mit; anchors.fill: parent; hoverEnabled: true
                                 onDoubleClicked: musica.tocarListaDesde(musica.listaAberta.nome, modelData.pos) }
                     RowLayout {
@@ -746,7 +747,7 @@ ApplicationWindow {
                     Botao { texto: "Atualizar a biblioteca"; icone: "view-refresh"; onClicked: musica.atualizarBiblioteca() }
                     Botao { texto: "Procurar capas em falta"; icone: "edit-find"; onClicked: musica.procurarCapas() }
                 }
-                Rectangle { width: parent.width; height: 1; color: Qt.rgba(1, 1, 1, 0.08) }
+                Rectangle { width: parent.width; height: 1; color: Tema.rgba(1, 1, 1, 0.08) }
                 Text { text: "Capas e letras"; color: janela.texto; font.pixelSize: 17; font.weight: Font.DemiBold }
                 Row {
                     spacing: 12
@@ -776,7 +777,7 @@ ApplicationWindow {
                         Column {
                             anchors.verticalCenter: parent.verticalCenter
                             Text { text: "Deixar a rede de casa controlar a música"; color: janela.texto; font.pixelSize: 15 }
-                            Text { text: musica.rede.ligada ? "Ligado — à espera do Home Assistant" : "Desligado — só este computador"; color: musica.rede.ligada ? "#7fd8a6" : janela.suave; font.pixelSize: 12 }
+                            Text { text: musica.rede.ligada ? "Ligado — à espera do Home Assistant" : "Desligado — só este computador"; color: musica.rede.ligada ? Tema.c("#7fd8a6") : janela.suave; font.pixelSize: 12 }
                         }
                     }
                 }
@@ -801,7 +802,7 @@ ApplicationWindow {
                 }
                 Rectangle {
                     width: parent.width; height: dadosHa.height + 32; radius: 14
-                    color: Qt.rgba(1, 0.7, 0.43, 0.08); border.color: Qt.rgba(1, 0.7, 0.43, 0.3)
+                    color: Tema.rgba(1, 0.7, 0.43, 0.08); border.color: Tema.rgba(1, 0.7, 0.43, 0.3)
                     Column {
                         id: dadosHa; x: 18; y: 16; width: parent.width - 36; spacing: 8
                         Text { text: "No Home Assistant"; color: janela.ambar; font.pixelSize: 15; font.weight: Font.Bold }
@@ -829,7 +830,7 @@ ApplicationWindow {
             property bool mostrar: false
             visible: mostrar && aviso.text !== ""
             anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 14 }
-            width: aviso.implicitWidth + 32; height: 36; radius: 18; color: "#2a2338"; border.color: Qt.rgba(1, 1, 1, 0.12)
+            width: aviso.implicitWidth + 32; height: 36; radius: 18; color: Tema.c("#2a2338"); border.color: Tema.rgba(1, 1, 1, 0.12)
             Text { id: aviso; anchors.centerIn: parent; text: musica.mensagem; color: janela.texto; font.pixelSize: 13 }
             Timer { id: tempoAviso; interval: 4000; onTriggered: caixaAviso.mostrar = false }
             Connections { target: musica; function onMudou() { if (musica.mensagem) { caixaAviso.mostrar = true; tempoAviso.restart() } } }
@@ -842,8 +843,8 @@ ApplicationWindow {
         anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
         visible: janela.pagina !== "video"
         height: visible ? 92 : 0
-        color: Qt.rgba(0.07, 0.06, 0.1, 0.94)
-        Rectangle { width: parent.width; height: 1; color: Qt.rgba(1, 1, 1, 0.08) }
+        color: Tema.rgba(0.07, 0.06, 0.1, 0.94)
+        Rectangle { width: parent.width; height: 1; color: Tema.rgba(1, 1, 1, 0.08) }
 
         Row {
             x: 18; anchors.verticalCenter: parent.verticalCenter; spacing: 14
@@ -866,7 +867,7 @@ ApplicationWindow {
                 Rectangle {
                     width: 44; height: 44; radius: 22; color: mp.containsMouse ? Qt.lighter(janela.ambar, 1.1) : janela.ambar
                     Text { anchors.centerIn: parent; anchors.horizontalCenterOffset: janela.t.estado === "play" ? 0 : 2
-                           text: janela.t.estado === "play" ? "❚❚" : "▶"; color: "#1a1208"; font.pixelSize: janela.t.estado === "play" ? 15 : 18 }
+                           text: janela.t.estado === "play" ? "❚❚" : "▶"; color: Tema.c("#1a1208"); font.pixelSize: janela.t.estado === "play" ? 15 : 18 }
                     MouseArea { id: mp; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: musica.tocarPausar() }
                 }
                 BotaoRedondo { icone: "media-skip-forward"; onClicked: musica.seguinte() }
@@ -882,11 +883,11 @@ ApplicationWindow {
                     onMoved: musica.irPara(value)
                     background: Rectangle {
                         x: progresso.leftPadding; y: progresso.topPadding + progresso.availableHeight / 2 - 2
-                        width: progresso.availableWidth; height: 4; radius: 2; color: Qt.rgba(1, 1, 1, 0.15)
+                        width: progresso.availableWidth; height: 4; radius: 2; color: Tema.rgba(1, 1, 1, 0.15)
                         Rectangle { width: progresso.visualPosition * parent.width; height: 4; radius: 2; color: janela.ambar }
                     }
                     handle: Rectangle { x: progresso.leftPadding + progresso.visualPosition * (progresso.availableWidth - 12); y: progresso.topPadding + progresso.availableHeight / 2 - 6
-                                        width: 12; height: 12; radius: 6; color: "white"; visible: progresso.hovered || progresso.pressed }
+                                        width: 12; height: 12; radius: 6; color: Tema.c("#ffffff"); visible: progresso.hovered || progresso.pressed }
                 }
                 Text { text: janela.hms(janela.t.duracao); color: janela.suave; font.pixelSize: 11 }
             }
@@ -906,10 +907,10 @@ ApplicationWindow {
                 Binding on value { when: !vol.pressed; value: Math.max(0, janela.t.volume) }
                 background: Rectangle {
                     x: vol.leftPadding; y: vol.topPadding + vol.availableHeight / 2 - 2
-                    width: vol.availableWidth; height: 4; radius: 2; color: Qt.rgba(1, 1, 1, 0.15)
+                    width: vol.availableWidth; height: 4; radius: 2; color: Tema.rgba(1, 1, 1, 0.15)
                     Rectangle { width: vol.visualPosition * parent.width; height: 4; radius: 2; color: janela.texto }
                 }
-                handle: Rectangle { x: vol.leftPadding + vol.visualPosition * (vol.availableWidth - 12); y: vol.topPadding + vol.availableHeight / 2 - 6; width: 12; height: 12; radius: 6; color: "white" }
+                handle: Rectangle { x: vol.leftPadding + vol.visualPosition * (vol.availableWidth - 12); y: vol.topPadding + vol.availableHeight / 2 - 6; width: 12; height: 12; radius: 6; color: Tema.c("#ffffff") }
             }
         }
     }
@@ -1097,7 +1098,7 @@ ApplicationWindow {
                     Rectangle {
                         id: quadro
                         width: parent.width; height: width * 9 / 16; radius: 12; clip: true
-                        color: Qt.rgba(1, 1, 1, 0.06)
+                        color: Tema.rgba(1, 1, 1, 0.06)
                         scale: mv.containsMouse ? 1.025 : 1
                         Behavior on scale { NumberAnimation { duration: 140 } }
                         Image {
@@ -1126,13 +1127,13 @@ ApplicationWindow {
                         Rectangle {
                             visible: mv.containsMouse; width: 52; height: 52; radius: 26; color: janela.ambar
                             anchors.centerIn: parent
-                            Text { anchors.centerIn: parent; anchors.horizontalCenterOffset: 2; text: "▶"; color: "#1a1208"; font.pixelSize: 22 }
+                            Text { anchors.centerIn: parent; anchors.horizontalCenterOffset: 2; text: "▶"; color: Tema.c("#1a1208"); font.pixelSize: 22 }
                         }
                         Rectangle {
                             visible: cartaoVideo.modelData.legendas
                             anchors { right: parent.right; top: parent.top; margins: 8 }
-                            width: 30; height: 20; radius: 5; color: Qt.rgba(0, 0, 0, 0.6)
-                            Text { anchors.centerIn: parent; text: "CC"; color: "white"; font.pixelSize: 11; font.weight: Font.Bold }
+                            width: 30; height: 20; radius: 5; color: Tema.rgba(0, 0, 0, 0.6)
+                            Text { anchors.centerIn: parent; text: "CC"; color: Tema.c("#ffffff"); font.pixelSize: 11; font.weight: Font.Bold }
                         }
                     }
                     Text { width: parent.width; text: cartaoVideo.modelData.nome; color: janela.texto; font.pixelSize: 14; font.weight: Font.DemiBold; elide: Text.ElideRight }
@@ -1161,7 +1162,7 @@ ApplicationWindow {
         id: paginaVideo
         visible: janela.pagina === "video"
         z: 60
-        color: "black"
+        color: Tema.c("#000000")
         x: janela.ecraInteiro ? 0 : lado.width
         y: 0
         width: janela.ecraInteiro ? parent.width : parent.width - lado.width
@@ -1218,7 +1219,7 @@ ApplicationWindow {
             anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: controlos.opacity > 0.5 ? controlos.height + 16 : 46 }
             width: parent.width * 0.86
             horizontalAlignment: Text.AlignHCenter; wrapMode: Text.Wrap
-            color: "white"; style: Text.Outline; styleColor: "black"
+            color: Tema.c("#ffffff"); style: Text.Outline; styleColor: Tema.c("#000000")
             font.pixelSize: Math.max(20, paginaVideo.height * 0.042); font.weight: Font.DemiBold
         }
 
@@ -1239,10 +1240,10 @@ ApplicationWindow {
             function mostrar(t) { textoAviso.text = t; opacity = 1; somemAviso.restart(); }
             anchors { horizontalCenter: parent.horizontalCenter; top: parent.top; topMargin: 40 }
             width: textoAviso.implicitWidth + 36; height: 40; radius: 20
-            color: Qt.rgba(0.08, 0.07, 0.11, 0.85); border.color: Qt.rgba(1, 1, 1, 0.12)
+            color: Tema.rgba(0.08, 0.07, 0.11, 0.85); border.color: Tema.rgba(1, 1, 1, 0.12)
             opacity: 0
             Behavior on opacity { NumberAnimation { duration: 180 } }
-            Text { id: textoAviso; anchors.centerIn: parent; color: "white"; font.pixelSize: 14 }
+            Text { id: textoAviso; anchors.centerIn: parent; color: Tema.c("#ffffff"); font.pixelSize: 14 }
             Timer { id: somemAviso; interval: 2200; onTriggered: avisoVideo.opacity = 0 }
         }
 
@@ -1250,12 +1251,12 @@ ApplicationWindow {
         Rectangle {
             anchors { left: parent.left; right: parent.right; top: parent.top }
             height: 64; opacity: controlos.opacity
-            gradient: Gradient { GradientStop { position: 0; color: Qt.rgba(0, 0, 0, 0.7) } GradientStop { position: 1; color: "transparent" } }
+            gradient: Gradient { GradientStop { position: 0; color: Tema.rgba(0, 0, 0, 0.7) } GradientStop { position: 1; color: "transparent" } }
             Row {
                 x: 18; anchors.verticalCenter: parent.verticalCenter; spacing: 12
                 BotaoRedondo { icone: "go-previous"; onClicked: janela.fecharVideo() }
                 Image { source: "image://icone/carinaeos-pulsar"; width: 26; height: 26; sourceSize: Qt.size(52, 52); anchors.verticalCenter: parent.verticalCenter }
-                Text { anchors.verticalCenter: parent.verticalCenter; text: pulsar.nomeDe(janela.videoUrl); color: "white"; font.pixelSize: 16; font.weight: Font.DemiBold
+                Text { anchors.verticalCenter: parent.verticalCenter; text: pulsar.nomeDe(janela.videoUrl); color: Tema.c("#ffffff"); font.pixelSize: 16; font.weight: Font.DemiBold
                        width: paginaVideo.width - 160; elide: Text.ElideRight }
             }
         }
@@ -1266,7 +1267,7 @@ ApplicationWindow {
             function mostrar() { opacity = 1; esconder.restart(); }
             anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
             height: 108
-            gradient: Gradient { GradientStop { position: 0; color: "transparent" } GradientStop { position: 1; color: Qt.rgba(0, 0, 0, 0.82) } }
+            gradient: Gradient { GradientStop { position: 0; color: "transparent" } GradientStop { position: 1; color: Tema.rgba(0, 0, 0, 0.82) } }
             Behavior on opacity { NumberAnimation { duration: 220 } }
             Timer {
                 id: esconder; interval: 2600
@@ -1277,7 +1278,7 @@ ApplicationWindow {
                 id: linhaTempo
                 anchors { left: parent.left; right: parent.right; bottom: botoesVideo.top; leftMargin: 22; rightMargin: 22; bottomMargin: 6 }
                 spacing: 12
-                Text { text: janela.hmsMs(leitorVideo.position); color: "white"; font.pixelSize: 12 }
+                Text { text: janela.hmsMs(leitorVideo.position); color: Tema.c("#ffffff"); font.pixelSize: 12 }
                 Slider {
                     id: barraTempo
                     Layout.fillWidth: true
@@ -1286,13 +1287,13 @@ ApplicationWindow {
                     onMoved: leitorVideo.setPosition(value)
                     background: Rectangle {
                         x: barraTempo.leftPadding; y: barraTempo.topPadding + barraTempo.availableHeight / 2 - 2
-                        width: barraTempo.availableWidth; height: 4; radius: 2; color: Qt.rgba(1, 1, 1, 0.22)
+                        width: barraTempo.availableWidth; height: 4; radius: 2; color: Tema.rgba(1, 1, 1, 0.22)
                         Rectangle { width: barraTempo.visualPosition * parent.width; height: 4; radius: 2; color: janela.ambar }
                     }
                     handle: Rectangle { x: barraTempo.leftPadding + barraTempo.visualPosition * (barraTempo.availableWidth - 14); y: barraTempo.topPadding + barraTempo.availableHeight / 2 - 7
-                                        width: 14; height: 14; radius: 7; color: "white" }
+                                        width: 14; height: 14; radius: 7; color: Tema.c("#ffffff") }
                 }
-                Text { text: janela.hmsMs(leitorVideo.duration); color: "white"; font.pixelSize: 12 }
+                Text { text: janela.hmsMs(leitorVideo.duration); color: Tema.c("#ffffff"); font.pixelSize: 12 }
             }
             RowLayout {
                 id: botoesVideo
@@ -1303,7 +1304,7 @@ ApplicationWindow {
                     width: 48; height: 48; radius: 24; color: mpv.containsMouse ? Qt.lighter(janela.ambar, 1.1) : janela.ambar
                     readonly property bool tocando: leitorVideo.playbackState === MediaPlayer.PlayingState
                     Text { anchors.centerIn: parent; anchors.horizontalCenterOffset: parent.tocando ? 0 : 2; text: parent.tocando ? "❚❚" : "▶"
-                           color: "#1a1208"; font.pixelSize: parent.tocando ? 16 : 20 }
+                           color: Tema.c("#1a1208"); font.pixelSize: parent.tocando ? 16 : 20 }
                     MouseArea { id: mpv; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                                 onClicked: parent.tocando ? leitorVideo.pause() : leitorVideo.play() }
                 }
@@ -1312,10 +1313,10 @@ ApplicationWindow {
                 Rectangle {      // legendas
                     visible: !janela.eAudioSolto
                     Layout.preferredWidth: 42; Layout.preferredHeight: 28; radius: 7
-                    color: mcc.containsMouse ? Qt.rgba(1, 1, 1, 0.16) : "transparent"
-                    border.width: 1.5; border.color: janela.legendaModo !== -1 ? janela.ambar : Qt.rgba(1, 1, 1, 0.7)
+                    color: mcc.containsMouse ? Tema.rgba(1, 1, 1, 0.16) : "transparent"
+                    border.width: 1.5; border.color: janela.legendaModo !== -1 ? janela.ambar : Tema.rgba(1, 1, 1, 0.7)
                     Text { anchors.centerIn: parent; text: "CC"; font.pixelSize: 12; font.weight: Font.Bold
-                           color: janela.legendaModo !== -1 ? janela.ambar : "white" }
+                           color: janela.legendaModo !== -1 ? janela.ambar : Tema.c("#ffffff") }
                     MouseArea { id: mcc; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: janela.proximaLegenda() }
                 }
                 BotaoRedondo {
@@ -1332,11 +1333,11 @@ ApplicationWindow {
                     onMoved: somVideo.volume = value
                     background: Rectangle {
                         x: volVideo.leftPadding; y: volVideo.topPadding + volVideo.availableHeight / 2 - 2
-                        width: volVideo.availableWidth; height: 4; radius: 2; color: Qt.rgba(1, 1, 1, 0.22)
-                        Rectangle { width: volVideo.visualPosition * parent.width; height: 4; radius: 2; color: "white" }
+                        width: volVideo.availableWidth; height: 4; radius: 2; color: Tema.rgba(1, 1, 1, 0.22)
+                        Rectangle { width: volVideo.visualPosition * parent.width; height: 4; radius: 2; color: Tema.c("#ffffff") }
                     }
                     handle: Rectangle { x: volVideo.leftPadding + volVideo.visualPosition * (volVideo.availableWidth - 12); y: volVideo.topPadding + volVideo.availableHeight / 2 - 6
-                                        width: 12; height: 12; radius: 6; color: "white" }
+                                        width: 12; height: 12; radius: 6; color: Tema.c("#ffffff") }
                 }
                 BotaoRedondo { icone: janela.ecraInteiro ? "view-restore" : "view-fullscreen"; onClicked: janela.ecraInteiro = !janela.ecraInteiro }
             }

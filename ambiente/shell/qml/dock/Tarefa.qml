@@ -11,6 +11,7 @@ import CarinaeOS.Base
 import CarinaeOS.Compat as PlasmaCore
 import CarinaeOS.Compat as PlasmaExtras
 import CarinaeOS.Compat as Kirigami
+import "file:///usr/local/share/carinaeos/comum/tema"
 
 Item {
     id: tarefa
@@ -134,12 +135,13 @@ Item {
         x: (tarefa.larguraIcone - width) / 2
         anchors.bottom: parent.bottom
         anchors.bottomMargin: forma === "linha" ? dock.baixo + dock.margem + 1 : dock.baixo + Math.max(2, dock.margem * 0.25)
-        color: forma === "linha" ? (ativa ? "#60CDFF" : Qt.rgba(1, 1, 1, 0.55))
-                                 : (forma === "ponto" ? Qt.rgba(1, 1, 1, ativa ? 0.95 : 0.6)
-                                                      : (ativa ? "#FFB46E" : Qt.rgba(1, 1, 1, 0.75)))
+        color: dock.e.corInd !== undefined ? (ativa ? dock.e.corInd : dock.e.corInd2)
+             : forma === "linha" ? (ativa ? Tema.c("#60CDFF") : Tema.rgba(1, 1, 1, 0.55))
+                                 : (forma === "ponto" ? Tema.rgba(1, 1, 1, ativa ? 0.95 : 0.6)
+                                                      : (ativa ? Tema.c("#FFB46E") : Tema.rgba(1, 1, 1, 0.75)))
         // sem o fundo da Dock, um contorno escuro para se ver em papéis de parede claros
         border.width: dock.e.fundo === "nenhum" ? 1 : 0
-        border.color: Qt.rgba(0, 0, 0, 0.35)
+        border.color: Tema.rgba(0, 0, 0, 0.35)
     }
 
     // salto ao abrir (como no macOS): sobe e desce suave, enquanto a app abre

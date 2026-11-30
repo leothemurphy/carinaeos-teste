@@ -12,6 +12,7 @@ import QtQml.Models
 import CarinaeOS.Compat as PlasmaCore
 import CarinaeOS.Compat as Kirigami
 import CarinaeOS.Base
+import "file:///usr/local/share/carinaeos/comum/tema"
 Item {
     id: previa
     required property Item alvo
@@ -67,7 +68,7 @@ Item {
         readonly property real larg: Math.round(previa.dock.base * 3.9)
         width: larg; height: Math.round(larg * 0.62) + 30
         radius: 10
-        color: rm.containsMouse ? Qt.rgba(1, 1, 1, 0.12) : (ativa ? Qt.rgba(1, 1, 1, 0.06) : "transparent")
+        color: rm.containsMouse ? Tema.rgba(1, 1, 1, 0.12) : (ativa ? Tema.rgba(1, 1, 1, 0.06) : "transparent")
         Behavior on color { ColorAnimation { duration: 90 } }
 
         Row {
@@ -76,7 +77,7 @@ Item {
             Kirigami.Icon { source: mini.icone; width: 16; height: 16; anchors.verticalCenter: parent.verticalCenter }
             Text {
                 width: parent.width - 22; anchors.verticalCenter: parent.verticalCenter
-                text: mini.titulo; color: "white"; font.pixelSize: 12; elide: Text.ElideRight
+                text: mini.titulo; color: Tema.c("#ffffff"); font.pixelSize: 12; elide: Text.ElideRight
             }
         }
         Item {
@@ -113,8 +114,8 @@ Item {
             visible: rm.containsMouse || rx.containsMouse
             width: 22; height: 22; radius: 11
             anchors { right: parent.right; top: parent.top; margins: 4 }
-            color: rx.containsMouse ? "#ff5f57" : Qt.rgba(1, 1, 1, 0.16)
-            Text { anchors.centerIn: parent; text: "✕"; color: "white"; font.pixelSize: 11 }
+            color: rx.containsMouse ? Tema.c("#ff5f57") : Tema.rgba(1, 1, 1, 0.16)
+            Text { anchors.centerIn: parent; text: "✕"; color: Tema.c("#ffffff"); font.pixelSize: 11 }
             MouseArea { id: rx; anchors.fill: parent; hoverEnabled: true; onClicked: previa.dock.modelo.requestClose(mini.indice) }
         }
     }
@@ -134,8 +135,8 @@ Item {
             width: fila.width + 16
             height: fila.height + 16
             radius: 14
-            color: Qt.rgba(0.10, 0.09, 0.14, 0.94)
-            border.color: Qt.rgba(1, 1, 1, 0.14)
+            color: Tema.rgba(0.10, 0.09, 0.14, 0.94)
+            border.color: Tema.rgba(1, 1, 1, 0.14)
             opacity: janela.visible ? 1 : 0
             scale: janela.visible ? 1 : 0.96
             Behavior on opacity { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }

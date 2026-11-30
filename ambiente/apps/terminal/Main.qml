@@ -2,6 +2,7 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
+import "file:///usr/local/share/carinaeos/comum/tema"
 
 ApplicationWindow {
     id: janela
@@ -9,13 +10,13 @@ ApplicationWindow {
     minimumWidth: 860; minimumHeight: 560
     visible: true
     title: "Aparência do Terminal"
-    color: "#0c0a14"
+    color: Tema.c("#0c0a14")
     font.family: "Inter"; font.pixelSize: 14
 
-    readonly property color ambar: "#ffb46e"
-    readonly property color texto: "#f6f2ff"
-    readonly property color suave: "#b9b0cc"
-    readonly property color cartao: Qt.rgba(1, 1, 1, 0.05)
+    readonly property color ambar: Tema.c("#ffb46e")
+    readonly property color texto: Tema.c("#f6f2ff")
+    readonly property color suave: Tema.c("#b9b0cc")
+    readonly property color cartao: Tema.rgba(1, 1, 1, 0.05)
     readonly property var c: aparencia.config
     readonly property var tema: { for (var i = 0; i < aparencia.temas.length; i++) if (aparencia.temas[i].id === c.tema) return aparencia.temas[i]; return aparencia.temas[0] }
     property bool aplicado: false
@@ -47,7 +48,7 @@ ApplicationWindow {
                 Layout.fillHeight: true
                 radius: 16
                 clip: true
-                color: "#201a33"
+                color: Tema.c("#201a33")
                 Image {
                     anchors.fill: parent
                     source: "file:///usr/share/backgrounds/carinaeos/eta-carinae.jpg"
@@ -58,8 +59,8 @@ ApplicationWindow {
                     anchors.fill: parent
                     anchors.margins: 26
                     radius: 10
-                    color: Qt.rgba(0, 0, 0, 0)
-                    border.color: Qt.rgba(1, 1, 1, 0.12)
+                    color: Tema.rgba(0, 0, 0, 0)
+                    border.color: Tema.rgba(1, 1, 1, 0.12)
                     clip: true
                     Rectangle {
                         anchors.fill: parent
@@ -70,14 +71,14 @@ ApplicationWindow {
                     Rectangle {   // barra de título da Gravidade
                         id: titulo
                         width: parent.width; height: 32
-                        color: Qt.rgba(0.08, 0.07, 0.12, 0.95)
+                        color: Tema.rgba(0.08, 0.07, 0.12, 0.95)
                         radius: 10
                         Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 10; color: parent.color }
                         Row {
                             x: 12; anchors.verticalCenter: parent.verticalCenter; spacing: 7
-                            Rectangle { width: 12; height: 12; radius: 6; color: "#ff5f57" }
-                            Rectangle { width: 12; height: 12; radius: 6; color: "#febc2e" }
-                            Rectangle { width: 12; height: 12; radius: 6; color: "#28c840" }
+                            Rectangle { width: 12; height: 12; radius: 6; color: Tema.c("#ff5f57") }
+                            Rectangle { width: 12; height: 12; radius: 6; color: Tema.c("#febc2e") }
+                            Rectangle { width: 12; height: 12; radius: 6; color: Tema.c("#28c840") }
                         }
                         Text { anchors.centerIn: parent; text: "leo : bash — Terminal Carinae"; color: janela.suave; font.pixelSize: 12 }
                     }
@@ -194,7 +195,7 @@ ApplicationWindow {
                             height: 62; radius: 12
                             color: modelData.fundo
                             border.width: escolhido ? 2 : 1
-                            border.color: escolhido ? janela.ambar : Qt.rgba(1, 1, 1, 0.12)
+                            border.color: escolhido ? janela.ambar : Tema.rgba(1, 1, 1, 0.12)
                             Text { x: 12; y: 9; text: modelData.nome; color: modelData.texto; font.pixelSize: 13; font.weight: Font.DemiBold }
                             Row {
                                 x: 12; y: 36; spacing: 4
@@ -216,15 +217,15 @@ ApplicationWindow {
                     model: aparencia.fontes
                     currentIndex: Math.max(0, aparencia.fontes.indexOf(janela.c.fonte))
                     onActivated: (i) => aparencia.definir("fonte", aparencia.fontes[i])
-                    background: Rectangle { radius: 10; color: Qt.rgba(1, 1, 1, fonte.hovered ? 0.12 : 0.07); border.color: Qt.rgba(1, 1, 1, 0.12) }
+                    background: Rectangle { radius: 10; color: Tema.rgba(1, 1, 1, fonte.hovered ? 0.12 : 0.07); border.color: Tema.rgba(1, 1, 1, 0.12) }
                     contentItem: Text { leftPadding: 12; text: fonte.displayText; font.family: fonte.displayText; color: janela.texto; verticalAlignment: Text.AlignVCenter }
                     delegate: ItemDelegate {
                         required property string modelData
                         width: fonte.width
                         contentItem: Text { text: modelData; font.family: modelData; color: modelData === janela.c.fonte ? janela.ambar : janela.texto }
-                        background: Rectangle { color: parent.highlighted ? Qt.rgba(1, 1, 1, 0.1) : "transparent" }
+                        background: Rectangle { color: parent.highlighted ? Tema.rgba(1, 1, 1, 0.1) : "transparent" }
                     }
-                    popup.background: Rectangle { color: "#1b1726"; radius: 10; border.color: Qt.rgba(1, 1, 1, 0.12) }
+                    popup.background: Rectangle { color: Tema.c("#1b1726"); radius: 10; border.color: Tema.rgba(1, 1, 1, 0.12) }
                 }
                 Deslizante { titulo: "Tamanho da letra"; valor: janela.c.tamanho; de: 8; ate: 22; unidade: " pt"; chave: "tamanho" }
                 Deslizante { titulo: "Transparência do fundo"; valor: 100 - janela.c.opacidade; de: 0; ate: 50; unidade: " %"; chave: "opacidade"; inverter: true }
@@ -287,13 +288,13 @@ ApplicationWindow {
             onMoved: aparencia.definir(d.chave, d.inverter ? 100 - Math.round(value) : Math.round(value))
             background: Rectangle {
                 x: barra.leftPadding; y: barra.topPadding + barra.availableHeight / 2 - 2
-                width: barra.availableWidth; height: 4; radius: 2; color: Qt.rgba(1, 1, 1, 0.15)
+                width: barra.availableWidth; height: 4; radius: 2; color: Tema.rgba(1, 1, 1, 0.15)
                 Rectangle { width: barra.visualPosition * parent.width; height: 4; radius: 2; color: janela.ambar }
             }
             handle: Rectangle {
                 x: barra.leftPadding + barra.visualPosition * (barra.availableWidth - width)
                 y: barra.topPadding + barra.availableHeight / 2 - height / 2
-                width: 18; height: 18; radius: 9; color: "white"
+                width: 18; height: 18; radius: 9; color: Tema.c("#ffffff")
             }
         }
     }
@@ -303,8 +304,8 @@ ApplicationWindow {
         property bool destaque: false
         signal clicado()
         implicitWidth: t.implicitWidth + 32; implicitHeight: 38; radius: 19
-        color: destaque ? (area.containsMouse ? "#ffc58c" : janela.ambar) : (area.containsMouse ? Qt.rgba(1, 1, 1, 0.14) : Qt.rgba(1, 1, 1, 0.08))
-        Text { id: t; anchors.centerIn: parent; text: b.texto; color: b.destaque ? "#1b1030" : janela.texto; font.weight: Font.DemiBold }
+        color: destaque ? (area.containsMouse ? Tema.c("#ffc58c") : janela.ambar) : (area.containsMouse ? Tema.rgba(1, 1, 1, 0.14) : Tema.rgba(1, 1, 1, 0.08))
+        Text { id: t; anchors.centerIn: parent; text: b.texto; color: b.destaque ? Tema.c("#1b1030") : janela.texto; font.weight: Font.DemiBold }
         MouseArea { id: area; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: b.clicado() }
     }
 }

@@ -4,6 +4,7 @@ import QtQuick
 import QtQuick.Layouts
 import CarinaeOS.Base
 import CarinaeOS.Compat as C
+import "file:///usr/local/share/carinaeos/comum/tema"
 
 Item {
     id: central
@@ -18,9 +19,9 @@ Item {
         painel.visible = !painel.visible;
     }
 
-    readonly property color ambar: "#ffb46e"
-    readonly property color texto: "#f6f2ff"
-    readonly property color suave: "#b9b0cc"
+    readonly property color ambar: Tema.c("#ffb46e")
+    readonly property color texto: Tema.c("#f6f2ff")
+    readonly property color suave: Tema.c("#b9b0cc")
     readonly property string pastaCfg: Sistema.casa + "/.config/carinaeos"
 
     // ---- estado ------------------------------------------------------------------------------
@@ -79,7 +80,7 @@ Item {
             central.redeNome = nome;
             central.redeTipo = tipo;
         });
-        Sistema.correr("LC_ALL=C bluetoothctl show 2>/dev/null | grep -E 'Controller|Powered'; echo ===; LC_ALL=C bluetoothctl devices Connected 2>/dev/null | head -1", function (s) {
+        Sistema.correr("LC_ALL=C timeout 3 bluetoothctl show 2>/dev/null | grep -E 'Controller|Powered'; echo ===; LC_ALL=C timeout 3 bluetoothctl devices Connected 2>/dev/null | head -1", function (s) {
             const partes = s.split("===");
             central.temBt = partes[0].indexOf("Controller") !== -1;
             central.btLigado = /Powered:\s*yes/.test(partes[0]);
@@ -130,7 +131,7 @@ Item {
         anchors.fill: parent
         anchors.topMargin: 3; anchors.bottomMargin: 3
         radius: 6
-        color: Qt.rgba(1, 1, 1, rato.containsMouse || painel.visible ? 0.14 : 0)
+        color: Tema.rgba(1, 1, 1, rato.containsMouse || painel.visible ? 0.14 : 0)
     }
     Column {
         visible: central.comBotao
@@ -141,8 +142,8 @@ Item {
             Rectangle {
                 required property bool modelData
                 width: 16; height: 6; radius: 3
-                color: "transparent"; border.color: "#f6f2ff"; border.width: 1.4
-                Rectangle { width: 4; height: 4; radius: 2; y: 1; x: parent.modelData ? 10 : 2; color: "#f6f2ff" }
+                color: "transparent"; border.color: Tema.c("#f6f2ff"); border.width: 1.4
+                Rectangle { width: 4; height: 4; radius: 2; y: 1; x: parent.modelData ? 10 : 2; color: Tema.c("#f6f2ff") }
             }
         }
     }
@@ -165,8 +166,8 @@ Item {
             width: 360
             height: col.implicitHeight + 32
             radius: 18
-            color: Qt.rgba(0.10, 0.09, 0.14, 0.97)
-            border.color: Qt.rgba(1, 1, 1, 0.12)
+            color: Tema.rgba(0.10, 0.09, 0.14, 0.97)
+            border.color: Tema.rgba(1, 1, 1, 0.12)
 
             ColumnLayout {
                 id: col
@@ -199,7 +200,7 @@ Item {
                         enabled: central.temBt
                         onAlternar: {
                             central.btLigado = !central.btLigado;
-                            Sistema.correr(central.btLigado ? "rfkill unblock bluetooth 2>/dev/null; bluetoothctl power on" : "bluetoothctl power off",
+                            Sistema.correr(central.btLigado ? "rfkill unblock bluetooth 2>/dev/null; timeout 3 bluetoothctl power on" : "timeout 3 bluetoothctl power off",
                                            function () { central.atualizar() });
                         }
                         onDetalhes: { painel.visible = false; Sistema.executar("carinaeos-configuracoes bluetooth") }
@@ -232,7 +233,7 @@ Item {
                     Layout.fillWidth: true
                     Layout.preferredHeight: colHist.implicitHeight + 20
                     height: Layout.preferredHeight; radius: 14
-                    color: Qt.rgba(1, 1, 1, 0.05)
+                    color: Tema.rgba(1, 1, 1, 0.05)
                     Column {
                         id: colHist
                         x: 14; y: 10; width: parent.width - 28; spacing: 8
@@ -269,7 +270,7 @@ Item {
                                 Text {
                                     id: tempoHist
                                     anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
-                                    color: "#8f87a3"; font.pixelSize: 10
+                                    color: Tema.c("#8f87a3"); font.pixelSize: 10
                                     text: {
                                         const m = Math.floor((Date.now() - linhaHist.modelData.hora) / 60000);
                                         return m < 1 ? "agora" : m < 60 ? m + " min" : m < 1440 ? Math.floor(m / 60) + " h"
@@ -294,7 +295,7 @@ Item {
                     Layout.fillWidth: true
                     Layout.preferredHeight: 74
                     height: 74; radius: 14
-                    color: Qt.rgba(1, 1, 1, 0.05)
+                    color: Tema.rgba(1, 1, 1, 0.05)
                     Column {
                         x: 14; y: 10; width: parent.width - 28; spacing: 6
                         Text { text: "Som" + (central.saida ? "  ·  " + central.saida : ""); color: central.suave; font.pixelSize: 12; elide: Text.ElideRight; width: parent.width }
@@ -311,7 +312,7 @@ Item {
                     Layout.fillWidth: true
                     Layout.preferredHeight: 74
                     height: 74; radius: 14
-                    color: Qt.rgba(1, 1, 1, 0.05)
+                    color: Tema.rgba(1, 1, 1, 0.05)
                     Column {
                         x: 14; y: 10; width: parent.width - 28; spacing: 6
                         Text { text: "Brilho das telas"; color: central.suave; font.pixelSize: 12 }
@@ -329,7 +330,7 @@ Item {
                     Layout.fillWidth: true
                     Layout.preferredHeight: grelhaPapeis.height + 42
                     height: Layout.preferredHeight; radius: 14
-                    color: Qt.rgba(1, 1, 1, 0.05)
+                    color: Tema.rgba(1, 1, 1, 0.05)
                     Text { x: 14; y: 10; text: "Papel de parede"; color: central.suave; font.pixelSize: 12 }
                     Grid {
                         id: grelhaPapeis
@@ -344,7 +345,7 @@ Item {
                                 readonly property bool atual: (Sistema.shell.papel || "") === modelData
                                 width: grelhaPapeis.lado; height: width * 9 / 16
                                 radius: 10
-                                color: Qt.rgba(1, 1, 1, 0.06)
+                                color: Tema.rgba(1, 1, 1, 0.06)
                                 visible: foto.status !== Image.Error
                                 Image {
                                     id: foto
@@ -360,7 +361,7 @@ Item {
                                     radius: 10
                                     color: "transparent"
                                     border.width: miniatura.atual ? 2 : (papelRato.containsMouse ? 1 : 0)
-                                    border.color: miniatura.atual ? central.ambar : Qt.rgba(1, 1, 1, 0.5)
+                                    border.color: miniatura.atual ? central.ambar : Tema.rgba(1, 1, 1, 0.5)
                                 }
                                 MouseArea { id: papelRato; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                                             onClicked: central.usarPapel(miniatura.modelData) }
@@ -386,8 +387,8 @@ Item {
                                 id: bola
                                 anchors.horizontalCenter: parent.horizontalCenter
                                 width: 40; height: 40; radius: 20
-                                color: Qt.rgba(1, 1, 1, atalhoRato.pressed ? 0.20 : atalhoRato.containsMouse ? 0.14 : 0.07)
-                                C.Icon { anchors.centerIn: parent; source: modelData[0]; width: 20; height: 20; isMask: true; color: "#f6f2ff" }
+                                color: Tema.rgba(1, 1, 1, atalhoRato.pressed ? 0.20 : atalhoRato.containsMouse ? 0.14 : 0.07)
+                                C.Icon { anchors.centerIn: parent; source: modelData[0]; width: 20; height: 20; isMask: true; color: Tema.c("#f6f2ff") }
                             }
                             Text { anchors.top: bola.bottom; anchors.topMargin: 5; anchors.horizontalCenter: parent.horizontalCenter
                                    text: modelData[1]; color: central.suave; font.pixelSize: 11 }
@@ -416,14 +417,14 @@ Item {
         Layout.fillWidth: true
         height: 64; radius: 16
         opacity: enabled ? 1 : 0.45
-        color: Qt.rgba(1, 1, 1, blocoRato.containsMouse ? 0.09 : 0.05)
+        color: Tema.rgba(1, 1, 1, blocoRato.containsMouse ? 0.09 : 0.05)
         Rectangle {
             id: circulo
             x: 10; anchors.verticalCenter: parent.verticalCenter
             width: 40; height: 40; radius: 20
-            color: b.ligado ? central.ambar : Qt.rgba(1, 1, 1, 0.12)
+            color: b.ligado ? central.ambar : Tema.rgba(1, 1, 1, 0.12)
             Behavior on color { ColorAnimation { duration: 150 } }
-            C.Icon { anchors.centerIn: parent; source: b.icone; width: 20; height: 20; isMask: true; color: b.ligado ? "#1b1030" : "#f6f2ff" }
+            C.Icon { anchors.centerIn: parent; source: b.icone; width: 20; height: 20; isMask: true; color: b.ligado ? Tema.c("#1b1030") : Tema.c("#f6f2ff") }
             MouseArea { anchors.fill: parent; enabled: b.enabled; onClicked: b.alternar() }
         }
         Column {
@@ -449,7 +450,7 @@ Item {
         C.Icon {
             id: ico
             anchors.verticalCenter: parent.verticalCenter
-            source: l.icone; width: 20; height: 20; isMask: true; color: "#f6f2ff"
+            source: l.icone; width: 20; height: 20; isMask: true; color: Tema.c("#f6f2ff")
             MouseArea { anchors.fill: parent; anchors.margins: -4; onClicked: l.iconeClicado() }
         }
         Item {
@@ -457,12 +458,12 @@ Item {
             anchors.left: ico.right; anchors.leftMargin: 12; anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter
             height: 22
-            Rectangle { anchors.verticalCenter: parent.verticalCenter; width: parent.width; height: 6; radius: 3; color: Qt.rgba(1, 1, 1, 0.14) }
+            Rectangle { anchors.verticalCenter: parent.verticalCenter; width: parent.width; height: 6; radius: 3; color: Tema.rgba(1, 1, 1, 0.14) }
             Rectangle { anchors.verticalCenter: parent.verticalCenter; width: Math.max(6, parent.width * Math.max(0, Math.min(1, l.valor))); height: 6; radius: 3; color: central.ambar }
             Rectangle {
                 x: (parent.width - width) * Math.max(0, Math.min(1, l.valor))
                 anchors.verticalCenter: parent.verticalCenter
-                width: 18; height: 18; radius: 9; color: "white"
+                width: 18; height: 18; radius: 9; color: Tema.c("#ffffff")
             }
             MouseArea {
                 anchors.fill: parent

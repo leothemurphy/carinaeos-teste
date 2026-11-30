@@ -6,6 +6,7 @@
 import QtQuick
 import CarinaeOS.Base
 import CarinaeOS.Compat as C
+import "file:///usr/local/share/carinaeos/comum/tema"
 
 Row {
     id: bandeja
@@ -34,7 +35,7 @@ Row {
             Rectangle {
                 anchors.centerIn: parent
                 width: 24; height: 24; radius: 6
-                color: Qt.rgba(1, 1, 1, abertoRato.pressed ? 0.18 : abertoRato.containsMouse ? 0.12 : aberto.model.IsActive ? 0.08 : 0)
+                color: Tema.rgba(1, 1, 1, abertoRato.pressed ? 0.18 : abertoRato.containsMouse ? 0.12 : aberto.model.IsActive ? 0.08 : 0)
             }
             C.Icon {
                 anchors.centerIn: parent
@@ -47,7 +48,7 @@ Row {
                 anchors.horizontalCenter: parent.horizontalCenter
                 anchors.bottom: parent.bottom; anchors.bottomMargin: 2
                 width: 10; height: 2; radius: 1
-                color: "#ffb46e"
+                color: Tema.c("#ffb46e")
             }
             MouseArea {
                 id: abertoRato
@@ -72,9 +73,9 @@ Row {
                 mainItem: Rectangle {
                     width: nomeAberto.implicitWidth + 18; height: nomeAberto.implicitHeight + 10
                     radius: height / 2
-                    color: Qt.rgba(0.10, 0.09, 0.14, 0.94)
-                    border.color: Qt.rgba(1, 1, 1, 0.14)
-                    Text { id: nomeAberto; anchors.centerIn: parent; text: aberto.model.AppName || aberto.model.display || ""; color: "white"; font.pixelSize: 12 }
+                    color: Tema.rgba(0.10, 0.09, 0.14, 0.94)
+                    border.color: Tema.rgba(1, 1, 1, 0.14)
+                    Text { id: nomeAberto; anchors.centerIn: parent; text: aberto.model.AppName || aberto.model.display || ""; color: Tema.c("#ffffff"); font.pixelSize: 12 }
                 }
             }
         }
@@ -84,7 +85,7 @@ Row {
         visible: bandeja.ativos.length > 0 && tarefas.count > 0
         width: visible ? 9 : 0
         height: parent.height
-        Rectangle { anchors.centerIn: parent; width: 1; height: 14; color: Qt.rgba(1, 1, 1, 0.22) }
+        Rectangle { anchors.centerIn: parent; width: 1; height: 14; color: Tema.rgba(1, 1, 1, 0.22) }
     }
 
     Repeater {
@@ -101,9 +102,9 @@ Row {
         Rectangle {
             anchors.centerIn: parent
             width: 22; height: 22; radius: 6
-            color: Qt.rgba(1, 1, 1, setaRato.containsMouse || mais.visible ? 0.12 : 0)
+            color: Tema.rgba(1, 1, 1, setaRato.containsMouse || mais.visible ? 0.12 : 0)
         }
-        Text { anchors.centerIn: parent; text: mais.visible ? "⌃" : "⌄"; color: "#f6f2ff"; font.pixelSize: 14 }
+        Text { anchors.centerIn: parent; text: mais.visible ? "⌃" : "⌄"; color: Tema.c("#f6f2ff"); font.pixelSize: 14 }
         MouseArea { id: setaRato; anchors.fill: parent; hoverEnabled: true; onClicked: mais.visible = !mais.visible }
         C.Dialog {
             id: mais
@@ -114,8 +115,8 @@ Row {
             mainItem: Rectangle {
                 width: grade.width + 16; height: grade.height + 16
                 radius: 12
-                color: Qt.rgba(0.11, 0.10, 0.14, 0.97)
-                border.color: Qt.rgba(1, 1, 1, 0.12)
+                color: Tema.rgba(0.11, 0.10, 0.14, 0.97)
+                border.color: Tema.rgba(1, 1, 1, 0.12)
                 Grid {
                     id: grade
                     x: 8; y: 8
@@ -137,7 +138,7 @@ Row {
         Rectangle {
             anchors.centerIn: parent
             width: 24; height: 24; radius: 6
-            color: Qt.rgba(1, 1, 1, rato.pressed ? 0.18 : rato.containsMouse ? 0.12 : 0)
+            color: Tema.rgba(1, 1, 1, rato.pressed ? 0.18 : rato.containsMouse ? 0.12 : 0)
         }
         Image {
             anchors.centerIn: parent
@@ -157,7 +158,7 @@ Row {
         Rectangle {     // a pedir atenção: um pontinho âmbar
             visible: ic.item.estado === "NeedsAttention"
             width: 6; height: 6; radius: 3
-            color: "#ffb46e"
+            color: Tema.c("#ffb46e")
             anchors.right: parent.right; anchors.top: parent.top; anchors.margins: 3
         }
         MouseArea {
@@ -184,9 +185,9 @@ Row {
             mainItem: Rectangle {
                 width: dicaTexto.implicitWidth + 18; height: dicaTexto.implicitHeight + 10
                 radius: height / 2
-                color: Qt.rgba(0.10, 0.09, 0.14, 0.94)
-                border.color: Qt.rgba(1, 1, 1, 0.14)
-                Text { id: dicaTexto; anchors.centerIn: parent; text: ic.item.dica; color: "white"; font.pixelSize: 12 }
+                color: Tema.rgba(0.10, 0.09, 0.14, 0.94)
+                border.color: Tema.rgba(1, 1, 1, 0.14)
+                Text { id: dicaTexto; anchors.centerIn: parent; text: ic.item.dica; color: Tema.c("#ffffff"); font.pixelSize: 12 }
             }
         }
     }

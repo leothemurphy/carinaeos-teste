@@ -6,6 +6,7 @@
 import QtQuick
 import QtQuick.Window
 import CarinaeOS.Base
+import "file:///usr/local/share/carinaeos/comum/tema"
 
 Window {
     id: grande
@@ -46,7 +47,7 @@ Window {
                 c.moveTo(4, 2); c.lineTo(4, 50); c.lineTo(16, 39); c.lineTo(25, 58); c.lineTo(33, 54);
                 c.lineTo(24, 36); c.lineTo(40, 36); c.closePath();
                 c.lineJoin = "round";
-                c.lineWidth = 3; c.strokeStyle = "#1b1622"; c.fillStyle = "#ffffff";
+                c.lineWidth = 3; c.strokeStyle = Tema.c("#1b1622"); c.fillStyle = Tema.c("#ffffff");
                 c.fill(); c.stroke();
             }
         }

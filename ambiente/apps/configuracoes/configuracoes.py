@@ -17,6 +17,13 @@ sys.path.insert(0, os.environ.get('CARINAE_COMUM') or next(
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from base import correr, iniciar  # noqa: E402
 import instalados  # noqa: E402
+# o que era da Supernova (Alt+Tab, efeitos das janelas, cantos, cursor, luz noturna, Dock) mora agora aqui;
+# os modelos e o "como aplicar" continuam no mods.py da Supernova (o mesmo código nas duas janelas)
+sys.path.insert(0, '/usr/share/carinaeos/supernova')
+try:
+    import mods as SN  # noqa: E402
+except Exception:      # sem a Supernova: as páginas ficam sem esses cartões
+    SN = None
 import rede_som  # noqa: E402
 import sistema_pags as sp  # noqa: E402
 import padroes  # noqa: E402
@@ -38,22 +45,40 @@ SECCOES = [
     ('ecras', 'Telas', 'video-display', 'kcm_kscreen', 'monitor resolucao escala brilho luz noturna tela'),
     ('som', 'Som', 'audio-volume-high', None, 'volume alto-falantes colunas microfone audio hdmi fones misturador'),
     ('energia', 'Energia', 'battery-good', None, 'bateria suspender desempenho poupanca ecra tela desligar botao'),
-    ('aparencia', 'Aparência', 'preferences-desktop-theme', None, 'tema claro escuro fundo papel de parede cores'),
-    ('dock', 'Dock', 'preferences-desktop-icons', None, 'barra icones tamanho separador esconder posicao'),
+    ('aparencia', 'Aparência', 'preferences-desktop-theme', None, 'tema claro escuro fundo papel de parede cores canto ativo mesa'),
+    ('dock', 'Dock', 'preferences-desktop-icons', None, 'barra icones tamanho separador esconder posicao lupa roda volume clique meio'),
+    ('janelas', 'Janelas em zonas e Alt+Tab', 'view-grid', None, 'alt tab alternar animacoes abrir fechar minimizar sombra transparencia vidro fosco desfoque gelatina foco botoes velocidade efeitos supernova'),
     ('notificacoes', 'Notificações', 'preferences-desktop-notification', None, 'avisos nao incomodar'),
     ('pesquisa', 'Pesquisa', 'search', None, 'indexacao arquivos procurar indice plocate'),
     ('aplicativos', 'Aplicativos', 'preferences-desktop-default-applications', None, 'instalados desinstalar remover tamanho padrao navegador email abrir com'),
-    ('privacidade', 'Privacidade e segurança', 'preferences-system-privacy', None, 'convidado bloqueio tela senha'),
-    ('partilha', 'Compartilhamento', 'network-server', None, 'ssh acesso remoto pastas'),
-    ('teclado', 'Teclado', 'preferences-desktop-keyboard', None, 'atalhos idioma layout numlock'),
-    ('rato', 'Mouse e touchpad', 'input-mouse', None, 'touchpad cursor velocidade'),
+    ('firewall', 'Firewall', 'security-high', None, 'rede proteger portas bloquear entrada'),
+    ('cadeado', 'Cadeado', 'object-locked', None, 'senha pastas arquivos aplicativos cofre cifrar trancar'),
+    ('privacidade', 'Privacidade e segurança', 'preferences-system-privacy', None, 'convidado bloqueio tela senha firewall cadeado cofre sem rastro modo escuro forcado'),
+    ('partilha', 'Compartilhamento', 'network-server', None, 'pastas samba rede smb windows'),
+    ('ssh', 'Acesso remoto (SSH)', 'network-server', None, 'ssh sftp terminal entrar de outro computador'),
+    ('teclado', 'Teclado', 'preferences-desktop-keyboard', None, 'atalhos idioma layout numlock historico ctrl+c copiar colar area de transferencia'),
+    ('rato', 'Mouse e touchpad', 'input-mouse', None, 'touchpad cursor velocidade agitar achar claro escuro'),
     ('impressoras', 'Impressoras', 'printer', None, 'imprimir scanner'),
-    ('contas', 'Contas online', 'preferences-online-accounts', 'kcm_kaccounts', 'google nextcloud calendario icloud outlook'),
+    ('calendarios', 'Calendários', 'view-calendar', None, 'google icloud outlook ical agenda relogio'),
+    ('clipboard', 'Histórico do Ctrl+C', 'edit-paste', None, 'copiar colar area de transferencia meta+v'),
+    ('contas', 'Contas online', 'preferences-online-accounts', 'kcm_kaccounts', 'google nextcloud calendario icloud outlook ical agenda'),
     ('utilizadores', 'Usuários', 'system-users', None, 'conta senha foto'),
+    ('entrada', 'Tela de entrada', 'preferences-desktop-user', None, 'login foto fundo sddm'),
     ('regiao', 'Região e idioma', 'preferences-desktop-locale', None, 'lingua formato data moeda'),
     ('datahora', 'Data e hora', 'preferences-system-time', None, 'relogio fuso horario'),
     ('acessibilidade', 'Acessibilidade', 'preferences-desktop-accessibility', None, 'texto maior cursor grande animacoes contraste'),
+    ('celular', 'Celular', 'smartphone', None, 'kde connect iphone android telefone arquivos tocar encontrar'),
+    ('drivers', 'Drivers e hardware', 'preferences-devices-pci', None, 'placa de video nvidia amd intel wifi bluetooth impressora impressao digital controle'),
+    ('jogos', 'Jogos', 'applications-games', None, 'steam proton gamemode mangohud heroic epic gog'),
+    ('windows', 'Vindo do Windows', 'windows', None, 'migrar copiar arquivos programas equivalentes atalhos'),
     ('sistema', 'Sistema', 'carinaeos', None, 'sobre computador atualizacoes memoria processador nome'),
+    # aplicativos do CarinaeOS: na lista, um clique abre-os
+    ('app:orbita', 'Órbita (loja)', 'carinaeos-orbita', None, 'loja instalar aplicativos', 'carinaeos-orbita'),
+    ('app:atualizacoes', 'Atualizações', 'system-software-update', None, 'atualizar ponto de restauro voltar atras', 'carinaeos-atualizacoes'),
+    ('app:casa', 'Carinae Casa', 'carinaeos-casa', None, 'home assistant casa luzes', 'carinaeos-casa'),
+    ('app:etiquetas', 'Etiquetas', 'tag', None, 'arquivos cores organizar', 'xdg-open "$HOME/Etiquetas"'),
+    ('app:boasvindas', 'Boas-vindas', 'carinaeos', None, 'passeio tour comecar', 'carinaeos-boasvindas'),
+    ('app:manual', 'Manual do CarinaeOS', 'help-contents', None, 'ajuda rede discos programas terminal', 'carinaeos-manual'),
 ]
 
 
@@ -225,9 +250,11 @@ class Config(QObject):
         self._chegou.connect(lambda f, r: f(r))
         self._procurar_agora = False
         self._impressoras_vistas = []
+        self._mods = SN.lista() if SN else []
+        self._modOcupado = False
 
-    seccoes = Property('QVariantList', lambda s: [dict(id=a, nome=b, icone=c, completo=bool(d), palavras=e)
-                                                  for a, b, c, d, e in SECCOES], constant=True)
+    seccoes = Property('QVariantList', lambda s: [dict(id=x[0], nome=x[1], icone=x[2], completo=bool(x[3]), palavras=x[4],
+                                                       cmd=x[5] if len(x) > 5 else '') for x in SECCOES], constant=True)
     inicio = Property(str, lambda s: s._inicio, constant=True)
     redes = Property('QVariantList', lambda s: s._redes, notify=mudou)
     mensagem = Property(str, lambda s: s._msg, notify=mudou)
@@ -235,6 +262,43 @@ class Config(QObject):
     procuraInicial = Property(str, lambda s: s._procura, constant=True)
     previa = Property('QVariantMap', lambda s: s._previa, notify=mudou)
     aRemover = Property(str, lambda s: s._a_remover, notify=mudou)
+    mods = Property('QVariantList', lambda s: s._mods, notify=mudou)
+
+    def _ler_lupa(self):
+        try:
+            return float(json.load(open(DOCK_JSON, encoding='utf-8')).get('zoom', 1.9))
+        except (OSError, ValueError, TypeError):
+            return 1.9
+    lupa = Property(float, lambda s: s._ler_lupa(), notify=mudou)
+
+    @Slot(str, str)
+    def escolherMod(self, ident, modelo):
+        """Um modelo de um dos cartões que eram da Supernova (aplica logo, como lá)."""
+        if not SN or self._modOcupado:
+            return
+        self._modOcupado = True
+        self._aviso('Aplicando…')
+
+        def trabalho():
+            del SN.AVISOS[:]
+            ok = SN.escolher(ident, modelo)
+            return (ok, SN.AVISOS[-1] if SN.AVISOS else '')
+
+        def depois(r):
+            self._modOcupado = False
+            self._mods = SN.lista()
+            if isinstance(r, Exception):
+                self._aviso('Não funcionou: %s' % r)
+            else:
+                ok, aviso = r
+                self._aviso(aviso or ('Aplicado ✓' if ok else 'Esta opção não existe nesta sessão.'))
+        self._fundo(trabalho, depois)
+
+    @Slot(float)
+    def definirLupa(self, z):
+        if SN:
+            SN.dock(zoom=round(max(1.0, min(2.6, z)), 2))
+            self._aviso('Dock atualizada ✓')
 
     def _fundo(self, trabalho, depois):
         def t():
@@ -253,6 +317,8 @@ class Config(QObject):
     @Slot(str)
     def ler(self, pagina):
         self._pagina_atual = pagina
+        if SN and pagina in ('dock', 'janelas', 'aparencia', 'rato', 'ecras'):
+            self._mods = SN.lista()
 
         def trabalho():
             e = {}
@@ -350,14 +416,15 @@ class Config(QObject):
                 except OSError:
                     e['indexacao'] = True
                 e['indexados'] = cmd(['sh', '-c', "balooctl6 status 2>/dev/null | grep -iE 'total|arquivos|files' | head -2"])
-            elif pagina == 'partilha':
+            elif pagina in ('partilha', 'ssh'):
                 e['sambaInstalado'] = os.path.exists('/usr/sbin/smbd')
                 e['samba'] = e['sambaInstalado'] and cmd(['systemctl', 'is-active', 'smbd']) == 'active'
                 e['partilhas'] = partilhas() if e['sambaInstalado'] else []
                 e['senhaRede'] = os.path.exists(SENHA_REDE)
                 e['usuario'] = os.environ.get('USER') or os.path.basename(HOME)
                 e['nomePc'] = socket.gethostname()
-                e['ssh'] = -1 if not os.path.exists('/usr/sbin/sshd') else (1 if cmd(['systemctl', 'is-active', 'ssh']) == 'active' else 0)
+                # (no Debian 13 o SSH também pode estar ligado só pelo ssh.socket)
+                e['ssh'] = -1 if not os.path.exists('/usr/sbin/sshd') else (1 if 'active' in cmd(['systemctl', 'is-active', 'ssh', 'ssh.socket']).split() else 0)
                 e['ip'] = cmd(['hostname', '-I']).split()[:2]
                 e['usuario'] = os.environ.get('USER') or os.path.basename(HOME)
             if pagina == 'aparencia':
@@ -368,6 +435,12 @@ class Config(QObject):
             if pagina == 'privacidade':
                 e['recentes'] = not os.path.exists(SEM_RECENTES)
             if pagina == 'dock':
+                try:
+                    lj = json.load(open(os.path.join(HOME, '.config/carinaeos/lancador.json'), encoding='utf-8'))
+                except (OSError, ValueError):
+                    lj = {}
+                e['lancEstilo'] = 'ecra' if lj.get('estilo') == 'ecra' else 'faixa'
+                e['lancBorda'] = bool(lj.get('borda'))
                 rc = os.path.join(HOME, '.config/plasma-org.kde.plasma.desktop-appletsrc')
                 d = dict(iconSize=56, zoom=1.6, separatorWidth=1, separatorColor='#ffffff', posicao='bottom', esconder=False)
                 try:
@@ -409,7 +482,9 @@ class Config(QObject):
                 d['carinae'] = os.environ.get('XDG_CURRENT_DESKTOP', '').startswith('CarinaeOS')
                 # a barra de cima da Aurora (carinaeos-shell.json: "barraCima": false esconde-a)
                 try:
-                    d['barraCima'] = json.load(open(SHELL_JSON, encoding='utf-8')).get('barraCima', True) is not False
+                    sj = SHELL_JSON[:-len('.json')] + '-wl.json'
+                    sj = sj if os.environ.get('XDG_SESSION_TYPE') == 'wayland' and os.path.exists(sj) else SHELL_JSON
+                    d['barraCima'] = json.load(open(sj, encoding='utf-8')).get('barraCima', True) is not False
                 except (OSError, ValueError):
                     d['barraCima'] = True
                 if d['carinae']:
@@ -602,7 +677,7 @@ class Config(QObject):
     @Slot(bool)
     def definirClaro(self, claro):
         self._fundo(lambda: op.definir_tema('claro' if claro else 'escuro'),
-                    self._feito('aparencia', 'Tema %s ✓ — os programas abertos mudam quando forem reabertos' % ('claro' if claro else 'escuro')))
+                    self._feito('aparencia', 'Modo %s ✓ — as janelas do CarinaeOS mudam já; os outros programas quando forem reabertos' % ('claro' if claro else 'escuro')))
 
     @Slot(str)
     def definirFundo(self, caminho):
@@ -783,17 +858,40 @@ class Config(QObject):
 
     @Slot(str, 'QVariant')
     def definirDock(self, chave, valor):
+        if chave in ('lancEstilo', 'lancBorda'):
+            # o lançador (faixa à direita / ecrã inteiro) e a beira direita: a Aurora lê lancador.json ao abrir
+            f = os.path.join(HOME, '.config/carinaeos/lancador.json')
+            try:
+                j = json.load(open(f, encoding='utf-8'))
+            except (OSError, ValueError):
+                j = {}
+            if chave == 'lancEstilo':
+                j['estilo'] = 'ecra' if valor == 'ecra' else 'faixa'
+            else:
+                j['borda'] = bool(valor)
+            os.makedirs(os.path.dirname(f), exist_ok=True)
+            tmp = f + '.tmp'
+            with open(tmp, 'w', encoding='utf-8') as fh:
+                json.dump(j, fh)
+            os.replace(tmp, f)
+            self._aviso('Lançador atualizado ✓')
+            self.ler('dock')
+            return
         if chave == 'barraCima':
             # a Aurora vigia o carinaeos-shell.json: a barra some (ou volta) na hora
-            try:
-                c = json.load(open(SHELL_JSON, encoding='utf-8'))
-            except (OSError, ValueError):
-                c = {}
-            c['barraCima'] = bool(valor)
-            tmp = SHELL_JSON + '.tmp'
-            with open(tmp, 'w', encoding='utf-8') as f:
-                json.dump(c, f, ensure_ascii=False)
-            os.replace(tmp, SHELL_JSON)
+            # (e a sessão Wayland, que vigia o carinaeos-shell-wl.json)
+            for p in (SHELL_JSON, SHELL_JSON[:-len('.json')] + '-wl.json'):
+                if p != SHELL_JSON and not os.path.exists(p):
+                    continue
+                try:
+                    c = json.load(open(p, encoding='utf-8'))
+                except (OSError, ValueError):
+                    c = {}
+                c['barraCima'] = bool(valor)
+                tmp = p + '.tmp'
+                with open(tmp, 'w', encoding='utf-8') as f:
+                    json.dump(c, f, ensure_ascii=False)
+                os.replace(tmp, p)
             self._aviso('Barra de cima %s ✓' % ('ligada' if valor else 'desligada'))
             return
         if os.environ.get('XDG_CURRENT_DESKTOP', '').startswith('CarinaeOS') and chave in ('iconSize', 'separatorWidth', 'separatorColor'):
@@ -939,7 +1037,8 @@ class Config(QObject):
                 r = subprocess.run(['carinae-escolher', 'ficheiro', 'Escolher o ficheiro da VPN', pasta,
                                     'VPN (OpenVPN ou WireGuard)', '*.ovpn *.conf'], capture_output=True, text=True)
             except Exception as e:
-                self._chegou.emit(lambda _r: self._aviso('Não consegui abrir a janela de escolha: %s' % e), None)
+                erro = str(e)   # o Python apaga o "e" no fim do except: a mensagem vai guardada
+                self._chegou.emit(lambda _r: self._aviso('Não consegui abrir a janela de escolha: %s' % erro), None)
                 return
             if r.returncode == 0 and r.stdout.strip():
                 self._chegou.emit(lambda c: self.importarVpn(c), r.stdout.strip().splitlines()[0])
@@ -1194,8 +1293,22 @@ class Config(QObject):
         correr(['bash', '-lc', comando], espera=False)
 
 
+def _central():
+    """O que era da Central (firewall, celular, calendários, drivers, jogos, Windows, Ctrl+C, tela de entrada):
+    o mesmo código da Central, usado aqui como "central" no QML."""
+    try:
+        sys.path.insert(0, '/usr/share/carinaeos/central')
+        import central as CE
+        return CE.Central('')
+    except Exception as e:
+        print('Configurações: sem as páginas da Central (%s)' % e, file=sys.stderr)
+        return None
+
+
 if __name__ == '__main__':
     pag = sys.argv[1] if len(sys.argv) > 1 else ''
     procura = sys.argv[2] if len(sys.argv) > 2 else ''      # carinaeos-configuracoes aplicativos "Nome do app"
+    # a Central é criada já com a aplicação Qt a existir (o iniciar() chama a função)
+    objetos = {'ajustes': Config(pag, procura), 'central': _central}
     sys.exit(iniciar('carinaeos-configuracoes', 'Carinae Configurações', 'preferences-system', os.path.join(AQUI, 'Main.qml'),
-                     {'ajustes': Config(pag, procura)}))
+                     objetos))

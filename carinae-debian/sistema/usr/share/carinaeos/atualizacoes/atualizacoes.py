@@ -15,6 +15,7 @@ AQUI = os.path.dirname(os.path.abspath(__file__))
 AJUDANTE = '/usr/lib/carinaeos/atualizar'
 PONTOS = '/timeshift/snapshots'
 ESTADO = os.path.join(os.environ.get('XDG_CACHE_HOME', os.path.expanduser('~/.cache')), 'carinaeos', 'atualizacoes.json')
+INFO = os.path.join(os.path.dirname(ESTADO), 'pontos-info.json')
 
 
 def cmd(args, timeout=60):
@@ -59,8 +60,81 @@ def pontos():
             quando = datetime.datetime.strptime(n[:19], '%Y-%m-%d_%H-%M-%S').strftime('%d/%m/%Y às %H:%M')
         except ValueError:
             quando = n
+        m = ler_info().get(n) or {}
         r.append(dict(nome=n, quando=quando, comentario=(i.get('comments') or '').replace('CarinaeOS:', '').strip()
-                      or 'Ponto de restauro', tamanho=i.get('snapshot-size', '')))
+                      or 'Ponto de restauro', tamanho=i.get('snapshot-size', ''), medido=bool(m),
+                      bytes=m.get('bytes', 0), pacotes=m.get('pacotes', 0), flatpaks=m.get('flatpaks', 0)))
+    return r
+
+
+def ler_info():
+    try:
+        with open(INFO) as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return {}
+
+
+def medir(nome):
+    """Tamanho e conteúdo de um ponto (lido como utilizador: o que não se consegue ler conta pouco)."""
+    raiz = os.path.join(PONTOS, nome, 'localhost')
+    b = cmd(['du', '-sb', '--one-file-system', raiz], 900).split('\t')[0].strip()
+    pacotes = 0
+    try:
+        with open(os.path.join(raiz, 'var/lib/dpkg/status'), errors='replace') as f:
+            pacotes = sum(1 for l in f if l.startswith('Package: '))
+    except OSError:
+        pass
+    try:
+        flatpaks = len(os.listdir(os.path.join(raiz, 'var/lib/flatpak/app')))
+    except OSError:
+        flatpaks = 0
+    return dict(bytes=int(b) if b.isdigit() else 0, pacotes=pacotes, flatpaks=flatpaks)
+
+
+def medir_casa():
+    casa = os.path.expanduser('~')
+    b = cmd(['du', '-sb', '--one-file-system', '--exclude=' + os.path.join(casa, '.cache'),
+             '--exclude=' + os.path.join(casa, '.local/share/Trash'), casa], 900).split('\t')[0].strip()
+    return int(b) if b.isdigit() else 0
+
+
+def destinos():
+    """Onde guardar a cópia: discos e pens montados (e os que se podem montar), mais a pasta Transferências."""
+    try:
+        j = json.loads(cmd(['lsblk', '-J', '-b', '-o', 'NAME,PATH,SIZE,FSAVAIL,FSTYPE,LABEL,MOUNTPOINTS,RM,HOTPLUG,TYPE,PARTTYPE'], 20) or '{}')
+    except ValueError:
+        j = {}
+    r, sistema = [], ('/', '/boot', '/boot/efi', '/efi', '[SWAP]')
+
+    def ver(d, removivel):
+        removivel = removivel or bool(d.get('rm')) or bool(d.get('hotplug'))
+        pontos_m = [m for m in (d.get('mountpoints') or []) if m]
+        fs = d.get('fstype') or ''
+        nome = d.get('label') or d.get('name') or ''
+        tam = int(d.get('size') or 0)
+        if d.get('type') == 'part' or (d.get('type') == 'disk' and fs):
+            if pontos_m:
+                m = pontos_m[0]
+                if m not in sistema and not m.startswith(('/snap', '/timeshift', '/run/timeshift')) and fs not in ('swap', 'squashfs'):
+                    r.append(dict(pasta=m, nome=nome, livre=int(d.get('fsavail') or 0), tamanho=tam, fs=fs,
+                                  removivel=removivel, montado=True, dispositivo=d.get('path') or ''))
+            elif fs in ('ext4', 'ext3', 'vfat', 'exfat', 'ntfs', 'ntfs3', 'btrfs', 'xfs') and tam > 1500 * 1024 * 1024:
+                r.append(dict(pasta='', nome=nome, livre=0, tamanho=tam, fs=fs, removivel=removivel, montado=False,
+                              dispositivo=d.get('path') or ''))
+        for c in d.get('children') or []:
+            ver(c, removivel)
+
+    for d in j.get('blockdevices') or []:
+        ver(d, False)
+    r.sort(key=lambda x: (not x['removivel'], not x['montado'], x['nome'].lower()))
+    transf = cmd(['xdg-user-dir', 'DOWNLOAD'], 5).strip()
+    if not transf or transf == os.path.expanduser('~') or not os.path.isdir(transf):
+        transf = next((p for p in (os.path.expanduser('~/Transferências'), os.path.expanduser('~/Downloads')) if os.path.isdir(p)), '')
+    if transf and os.path.isdir(transf):
+        st = os.statvfs(transf)
+        r.append(dict(pasta=transf, nome='A sua pasta ' + os.path.basename(transf), livre=st.f_bavail * st.f_frsize,
+                      tamanho=0, fs='', removivel=False, montado=True, dispositivo='', local=True))
     return r
 
 
@@ -113,6 +187,7 @@ def janela():
             self._lendo, self._ocupado = True, False
             self._passo, self._log, self._erro, self._feito, self._reiniciar = '', [], '', False, False
             self._p = None
+            self._casa, self._destinos, self._arquivo, self._medindo = -1, [], '', False
             self.ler()
 
         lista = Property('QVariantList', lambda s: s._lista, notify=mudou)
@@ -125,6 +200,59 @@ def janela():
         feito = Property(bool, lambda s: s._feito, notify=mudou)
         reiniciar = Property(bool, lambda s: s._reiniciar, notify=mudou)
         temTimeshift = Property(bool, lambda s: os.path.exists('/usr/bin/timeshift'), constant=True)
+        tamanhoCasa = Property('double', lambda s: s._casa, notify=mudou)
+        listaDestinos = Property('QVariantList', lambda s: s._destinos, notify=mudou)
+        arquivoGuardado = Property(str, lambda s: s._arquivo, notify=mudou)
+        medindo = Property(bool, lambda s: s._medindo, notify=mudou)
+
+        def _medir_pontos(self):
+            """Mede os pontos ainda sem tamanho, um de cada vez, num processo à parte."""
+            if self._medindo:
+                return
+            falta = [p['nome'] for p in self._pontos if not p.get('medido')]
+            if not falta:
+                return
+            self._medindo = True
+            self.mudou.emit()
+            p = QProcess(self)
+            p.finished.connect(lambda *_: self._medido(p))
+            p.start(sys.executable, [os.path.abspath(__file__), 'medir', falta[0]])
+
+        def _medido(self, p):
+            self._medindo = False
+            self._pontos = pontos()
+            self.mudou.emit()
+            self._medir_pontos()
+
+        @Slot()
+        def prepararCopia(self):
+            self._destinos = destinos()
+            self._arquivo = ''
+            self.mudou.emit()
+            if self._casa < 0:
+                p = QProcess(self)
+                p.finished.connect(lambda *_: self._casaMedida(p))
+                p.start(sys.executable, [os.path.abspath(__file__), 'casa'])
+
+        def _casaMedida(self, p):
+            try:
+                self._casa = float(bytes(p.readAllStandardOutput()).decode().strip() or 0)
+            except ValueError:
+                self._casa = 0
+            self.mudou.emit()
+
+        @Slot(str)
+        def montar(self, dispositivo):
+            if not dispositivo.startswith('/dev/'):
+                return
+            p = QProcess(self)
+            p.finished.connect(lambda *_: self.prepararCopia())
+            p.start('udisksctl', ['mount', '-b', dispositivo])
+
+        @Slot(str, str, bool, str)
+        def exportar(self, nome, pasta, casa, senha):
+            self._arquivo = ''
+            self._correr(['exportar', nome, pasta, 'sim' if casa else 'nao', os.environ.get('USER') or ''], senha)
 
         @Slot()
         def ler(self):
@@ -142,8 +270,9 @@ def janela():
             self._pontos = pontos()
             self._lendo = False
             self.mudou.emit()
+            self._medir_pontos()
 
-        def _correr(self, args):
+        def _correr(self, args, entrada=None):
             if self._ocupado:
                 return
             self._ocupado, self._erro, self._feito, self._log, self._passo = True, '', False, [], 'Pedindo autorização…'
@@ -153,6 +282,9 @@ def janela():
             p.readyReadStandardOutput.connect(lambda: self._linhas(p))
             p.finished.connect(lambda codigo, *_: self._fim(codigo))
             p.start('pkexec', [AJUDANTE] + args)
+            if entrada is not None:
+                p.write((entrada + '\n').encode())
+                p.closeWriteChannel()
             self._p = p
 
         def _linhas(self, p):
@@ -164,6 +296,8 @@ def janela():
                     self._passo = l[7:]
                 elif l.startswith('@erro '):
                     self._erro = l[6:]
+                elif l.startswith('@arquivo '):
+                    self._arquivo = l[9:]
                 elif l == '@feito':
                     self._feito = True
                 elif l == '@reiniciar':
@@ -200,7 +334,8 @@ def janela():
 
         @Slot()
         def reiniciarAgora(self):
-            subprocess.Popen(['carinae-sessao', 'reiniciar'], start_new_session=True)
+            wl = os.environ.get('XDG_SESSION_TYPE') == 'wayland' or bool(os.environ.get('WAYLAND_DISPLAY'))
+            subprocess.Popen(['carinaeos-wl-sessao' if wl else 'carinae-sessao', 'reiniciar'], start_new_session=True)
 
     return iniciar('carinaeos-atualizacoes', 'Atualizações', 'system-software-update',
                    os.path.join(AQUI, 'Main.qml'), {'atu': Atualizacoes})
@@ -212,5 +347,16 @@ if __name__ == '__main__':
         sys.exit(verificar())
     if a and a[0] == 'lista':
         print(json.dumps(pendentes()))
+        sys.exit(0)
+    if len(a) == 2 and a[0] == 'medir':
+        info = ler_info()
+        info[a[1]] = medir(a[1])
+        os.makedirs(os.path.dirname(INFO), exist_ok=True)
+        with open(INFO + '.novo', 'w') as f:
+            json.dump(info, f)
+        os.replace(INFO + '.novo', INFO)
+        sys.exit(0)
+    if a and a[0] == 'casa':
+        print(medir_casa())
         sys.exit(0)
     sys.exit(janela())

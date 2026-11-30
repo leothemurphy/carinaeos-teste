@@ -4,6 +4,7 @@ import QtQuick.Controls
 import QtQuick.Layouts
 import QtQuick.Window
 import QtQuick.Pdf
+import "file:///usr/local/share/carinaeos/comum/tema"
 
 ApplicationWindow {
     id: janela
@@ -15,17 +16,17 @@ ApplicationWindow {
     title: leitor.nome ? (doc.title || leitor.nome) + " — Carinae PDF" : "Carinae PDF"
     font.family: "Inter"; font.pixelSize: 13
     // as cores dos controlos padrão (menus, caixas, listas) no tema escuro do CarinaeOS
-    palette.window: "#2b2a32"; palette.windowText: "#f2f0f6"; palette.base: "#24232a"; palette.alternateBase: "#2b2a32"
-    palette.text: "#f2f0f6"; palette.button: "#3a3942"; palette.buttonText: "#f2f0f6"; palette.brightText: "#ffffff"
-    palette.highlight: "#7aa7ff"; palette.highlightedText: "#10131c"; palette.light: "#4a4952"; palette.midlight: "#3f3e47"
-    palette.mid: "#55535f"; palette.dark: "#1c1b21"; palette.shadow: "#000000"; palette.toolTipBase: "#2f2e37"; palette.toolTipText: "#f2f0f6"
-    palette.placeholderText: "#8a8597"
+    palette.window: Tema.c("#2b2a32"); palette.windowText: Tema.c("#f2f0f6"); palette.base: Tema.c("#24232a"); palette.alternateBase: Tema.c("#2b2a32")
+    palette.text: Tema.c("#f2f0f6"); palette.button: Tema.c("#3a3942"); palette.buttonText: Tema.c("#f2f0f6"); palette.brightText: Tema.c("#ffffff")
+    palette.highlight: Tema.c("#7aa7ff"); palette.highlightedText: Tema.c("#10131c"); palette.light: Tema.c("#4a4952"); palette.midlight: Tema.c("#3f3e47")
+    palette.mid: Tema.c("#55535f"); palette.dark: Tema.c("#1c1b21"); palette.shadow: Tema.c("#000000"); palette.toolTipBase: Tema.c("#2f2e37"); palette.toolTipText: Tema.c("#f2f0f6")
+    palette.placeholderText: Tema.c("#8a8597")
 
-    readonly property color fundo: "#1c1b21"
-    readonly property color barra: "#24232a"
-    readonly property color texto: "#f2f0f6"
-    readonly property color suave: "#a8a3b6"
-    readonly property color realce: "#7aa7ff"
+    readonly property color fundo: Tema.c("#1c1b21")
+    readonly property color barra: Tema.c("#24232a")
+    readonly property color texto: Tema.c("#f2f0f6")
+    readonly property color suave: Tema.c("#a8a3b6")
+    readonly property color realce: Tema.c("#7aa7ff")
     readonly property bool maximizada: visibility === Window.Maximized || visibility === Window.FullScreen
     readonly property bool pronto: doc.status === PdfDocument.Ready
     property bool lateral: width > 900
@@ -75,7 +76,7 @@ ApplicationWindow {
         radius: janela.maximizada ? 0 : 10
         color: janela.fundo
         border.width: janela.maximizada ? 0 : 1
-        border.color: Qt.rgba(1, 1, 1, 0.09)
+        border.color: Tema.rgba(1, 1, 1, 0.09)
         clip: true
 
         ColumnLayout {
@@ -107,7 +108,7 @@ ApplicationWindow {
             Rectangle {
                 Layout.fillWidth: true; Layout.preferredHeight: 46
                 color: janela.barra
-                Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 1; color: Qt.rgba(1, 1, 1, 0.06) }
+                Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 1; color: Tema.rgba(1, 1, 1, 0.06) }
                 RowLayout {
                     anchors.fill: parent; anchors.leftMargin: 8; anchors.rightMargin: 8; spacing: 4
                     Ferramenta { glifo: "☰"; dica: "Miniaturas e índice (F9)"; ativo: janela.lateral; onClicado: janela.lateral = !janela.lateral }
@@ -115,7 +116,7 @@ ApplicationWindow {
                     // página atual / total
                     Rectangle {
                         Layout.preferredWidth: 54; Layout.preferredHeight: 30; radius: 6
-                        color: Qt.rgba(1, 1, 1, 0.06); border.color: pagCampo.activeFocus ? janela.realce : "transparent"
+                        color: Tema.rgba(1, 1, 1, 0.06); border.color: pagCampo.activeFocus ? janela.realce : "transparent"
                         TextInput {
                             id: pagCampo
                             anchors.fill: parent; anchors.margins: 4
@@ -131,7 +132,7 @@ ApplicationWindow {
                     Ferramenta { glifo: "−"; dica: "Diminuir (Ctrl+−)"; onClicado: janela.zoom(1 / 1.2) }
                     Rectangle {
                         Layout.preferredWidth: 60; Layout.preferredHeight: 30; radius: 6
-                        color: mz.containsMouse ? Qt.rgba(1, 1, 1, 0.08) : "transparent"
+                        color: mz.containsMouse ? Tema.rgba(1, 1, 1, 0.08) : "transparent"
                         Text { anchors.centerIn: parent; text: Math.round(vista.renderScale * 100) + "%"; color: janela.texto }
                         MouseArea { id: mz; anchors.fill: parent; hoverEnabled: true; onClicked: menuZoom.popup() }
                     }
@@ -143,7 +144,7 @@ ApplicationWindow {
                     // pesquisa
                     Rectangle {
                         Layout.preferredWidth: Math.min(300, janela.width * 0.28); Layout.preferredHeight: 30; radius: 6
-                        color: Qt.rgba(1, 1, 1, 0.06); border.color: busca.activeFocus ? janela.realce : "transparent"
+                        color: Tema.rgba(1, 1, 1, 0.06); border.color: busca.activeFocus ? janela.realce : "transparent"
                         Text { x: 9; anchors.verticalCenter: parent.verticalCenter; text: "⌕"; color: janela.suave; font.pixelSize: 15 }
                         TextField {
                             id: busca
@@ -203,7 +204,7 @@ ApplicationWindow {
                                         color: "transparent"; border.width: 2
                                         border.color: index === vista.currentPage ? janela.realce : "transparent"
                                     }
-                                    Rectangle { x: img.x; y: img.y; width: img.width; height: img.height; color: "white" }
+                                    Rectangle { x: img.x; y: img.y; width: img.width; height: img.height; color: Tema.c("#ffffff") }
                                     PdfPageImage {
                                         id: img
                                         document: doc
@@ -324,7 +325,7 @@ ApplicationWindow {
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.bottom: parent.bottom; anchors.bottomMargin: 40
             width: tt.implicitWidth + 32; height: 42; radius: 10
-            color: "#2f2d38"; border.color: Qt.rgba(1, 1, 1, 0.1)
+            color: Tema.c("#2f2d38"); border.color: Tema.rgba(1, 1, 1, 0.1)
             opacity: 0; visible: opacity > 0
             Behavior on opacity { NumberAnimation { duration: 180 } }
             Timer { id: esconderToast; interval: 4500; onTriggered: toast.opacity = 0 }
@@ -440,7 +441,7 @@ ApplicationWindow {
         default property alias conteudo: col.data
         anchors.centerIn: parent
         width: Math.min(440, janela.width - 40); modal: true; padding: 22
-        background: Rectangle { radius: 10; color: "#2b2a32"; border.color: Qt.rgba(1, 1, 1, 0.1) }
+        background: Rectangle { radius: 10; color: Tema.c("#2b2a32"); border.color: Tema.rgba(1, 1, 1, 0.1) }
         ColumnLayout {
             id: col
             anchors.fill: parent; spacing: 14
@@ -449,7 +450,7 @@ ApplicationWindow {
     }
     component Campo: TextField {
         color: janela.texto; placeholderTextColor: janela.suave
-        background: Rectangle { radius: 6; color: Qt.rgba(1, 1, 1, 0.06); border.color: parent.activeFocus ? janela.realce : Qt.rgba(1, 1, 1, 0.1) }
+        background: Rectangle { radius: 6; color: Tema.rgba(1, 1, 1, 0.06); border.color: parent.activeFocus ? janela.realce : Tema.rgba(1, 1, 1, 0.1) }
     }
     // os botões da janela: caixinhas claras, iguais às da Gravidade em todas as janelas do CarinaeOS
     // (minimizar —, maximizar □, repor ⧉, fechar ×; o fechar fica vermelho debaixo do rato)
@@ -465,18 +466,18 @@ ApplicationWindow {
                                      : (texto === "—" || nomeIco === "minimizar") ? "min"
                                      : (texto === "❐" || nomeIco === "restaurar") ? "repor" : "max"
         readonly property bool vermelho: tipo === "fechar" && (mbj.containsMouse || mbj.pressed)
-        readonly property color tinta: vermelho ? "#ffffff" : "#1a1a1f"
+        readonly property color tinta: vermelho ? Tema.c("#ffffff") : Tema.c("#1a1a1f")
         Rectangle {
             anchors.centerIn: parent
             width: 28; height: 20; radius: 5
             opacity: bj.Window.active || mbj.containsMouse ? 1 : 0.62
             border.width: 1
-            border.color: Qt.rgba(0, 0, 0, 0.35)
+            border.color: Tema.rgba(0, 0, 0, 0.35)
             gradient: Gradient {
-                GradientStop { position: 0; color: bj.vermelho ? (mbj.pressed ? "#c73838" : "#ed5454")
-                                                              : mbj.pressed ? "#cccccc" : mbj.containsMouse ? "#ffffff" : "#f7f7f7" }
-                GradientStop { position: 1; color: bj.vermelho ? (mbj.pressed ? "#9e292e" : "#cc292e")
-                                                              : mbj.pressed ? "#b3b3b3" : mbj.containsMouse ? "#e6e6e6" : "#d6d6d8" }
+                GradientStop { position: 0; color: bj.vermelho ? (mbj.pressed ? Tema.c("#c73838") : Tema.c("#ed5454"))
+                                                              : mbj.pressed ? Tema.c("#cccccc") : mbj.containsMouse ? Tema.c("#ffffff") : Tema.c("#f7f7f7") }
+                GradientStop { position: 1; color: bj.vermelho ? (mbj.pressed ? Tema.c("#9e292e") : Tema.c("#cc292e"))
+                                                              : mbj.pressed ? Tema.c("#b3b3b3") : mbj.containsMouse ? Tema.c("#e6e6e6") : Tema.c("#d6d6d8") }
             }
             Rectangle { visible: bj.tipo === "min"; anchors.centerIn: parent; width: 10; height: 1.5; radius: 0.75; color: bj.tinta }
             Rectangle { visible: bj.tipo === "max"; anchors.centerIn: parent; width: 9; height: 9; color: "transparent"; border.width: 1.5; border.color: bj.tinta }
@@ -502,19 +503,19 @@ ApplicationWindow {
         signal clicado()
         Layout.preferredWidth: 36; Layout.preferredHeight: 32; radius: 6
         opacity: enabled ? 1 : 0.4
-        color: ativo ? Qt.rgba(0.48, 0.65, 1, 0.22) : (mfe.containsMouse ? Qt.rgba(1, 1, 1, 0.08) : "transparent")
+        color: ativo ? Tema.rgba(0.48, 0.65, 1, 0.22) : (mfe.containsMouse ? Tema.rgba(1, 1, 1, 0.08) : "transparent")
         Text { anchors.centerIn: parent; text: fe.glifo; color: janela.texto; font.pixelSize: 16 }
         MouseArea { id: mfe; anchors.fill: parent; hoverEnabled: true; onClicked: fe.clicado() }
         ToolTip.visible: mfe.containsMouse; ToolTip.text: dica; ToolTip.delay: 500
     }
-    component Separador: Rectangle { Layout.preferredWidth: 1; Layout.preferredHeight: 22; color: Qt.rgba(1, 1, 1, 0.12); Layout.leftMargin: 4; Layout.rightMargin: 4 }
+    component Separador: Rectangle { Layout.preferredWidth: 1; Layout.preferredHeight: 22; color: Tema.rgba(1, 1, 1, 0.12); Layout.leftMargin: 4; Layout.rightMargin: 4 }
     component Aba: Rectangle {
         id: ab
         property string texto
         property bool ativo
         signal clicado()
         Layout.fillWidth: true; Layout.preferredHeight: 30; radius: 6
-        color: ativo ? Qt.rgba(1, 1, 1, 0.09) : (ma.containsMouse ? Qt.rgba(1, 1, 1, 0.05) : "transparent")
+        color: ativo ? Tema.rgba(1, 1, 1, 0.09) : (ma.containsMouse ? Tema.rgba(1, 1, 1, 0.05) : "transparent")
         Text { anchors.centerIn: parent; text: ab.texto; color: ab.ativo ? janela.texto : janela.suave }
         MouseArea { id: ma; anchors.fill: parent; hoverEnabled: true; onClicked: ab.clicado() }
     }
@@ -527,10 +528,10 @@ ApplicationWindow {
         signal clicked()
         implicitWidth: Math.max(84, tb.implicitWidth + 28); implicitHeight: 32; radius: 6
         opacity: enabled ? 1 : 0.45
-        color: highlighted ? (mb.pressed ? Qt.darker("#7aa7ff", 1.1) : mb.containsMouse ? Qt.lighter("#7aa7ff", 1.08) : "#7aa7ff")
-                           : (mb.containsMouse ? Qt.rgba(1, 1, 1, 0.13) : Qt.rgba(1, 1, 1, flat ? 0 : 0.08))
-        border.color: highlighted ? "transparent" : Qt.rgba(1, 1, 1, 0.08)
-        Text { id: tb; anchors.centerIn: parent; text: bt.text; color: bt.highlighted ? "#10131c" : "#f2f0f6"; font.weight: Font.DemiBold }
+        color: highlighted ? (mb.pressed ? Qt.darker("#7aa7ff", 1.1) : mb.containsMouse ? Qt.lighter("#7aa7ff", 1.08) : Tema.c("#7aa7ff"))
+                           : (mb.containsMouse ? Tema.rgba(1, 1, 1, 0.13) : Tema.rgba(1, 1, 1, flat ? 0 : 0.08))
+        border.color: highlighted ? "transparent" : Tema.rgba(1, 1, 1, 0.08)
+        Text { id: tb; anchors.centerIn: parent; text: bt.text; color: bt.highlighted ? Tema.c("#10131c") : Tema.c("#f2f0f6"); font.weight: Font.DemiBold }
         MouseArea { id: mb; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: bt.clicked() }
     }
 
@@ -540,8 +541,8 @@ ApplicationWindow {
         implicitHeight: 32
         contentItem: RowLayout {
             spacing: 24
-            Text { text: im.text; color: im.enabled ? "#f2f0f6" : "#77737f"; Layout.fillWidth: true; leftPadding: im.checkable ? 22 : 4 }
-            Text { text: im.atalho; color: "#a8a3b6"; font.pixelSize: 12; visible: im.atalho !== ""; rightPadding: 4 }
+            Text { text: im.text; color: im.enabled ? Tema.c("#f2f0f6") : Tema.c("#77737f"); Layout.fillWidth: true; leftPadding: im.checkable ? 22 : 4 }
+            Text { text: im.atalho; color: Tema.c("#a8a3b6"); font.pixelSize: 12; visible: im.atalho !== ""; rightPadding: 4 }
         }
     }
 }

@@ -7,6 +7,7 @@
 */
 import QtQuick
 import CarinaeOS.Compat as PlasmaCore
+import "file:///usr/local/share/carinaeos/comum/tema"
 
 Item {
     id: rotulo
@@ -35,15 +36,15 @@ Item {
             width: nome.implicitWidth + rotulo.dock.base * 0.42
             height: nome.implicitHeight + rotulo.dock.base * 0.16
             radius: rotulo.dock.win ? 6 : height / 2
-            color: rotulo.dock.win ? Qt.rgba(0.17, 0.17, 0.17, 0.96) : Qt.rgba(0.10, 0.09, 0.14, 0.92)
-            border.color: Qt.rgba(1, 1, 1, 0.14)
+            color: rotulo.dock.win ? Tema.rgba(0.17, 0.17, 0.17, 0.96) : Tema.rgba(0.10, 0.09, 0.14, 0.92)
+            border.color: Tema.rgba(1, 1, 1, 0.14)
             border.width: 1
 
             Text {
                 id: nome
                 anchors.centerIn: parent
                 text: rotulo.texto
-                color: "white"
+                color: Tema.c("#ffffff")
                 font.pixelSize: rotulo.dock.win ? 12 : Math.round(rotulo.dock.base * 0.27)
                 font.weight: Font.Medium
             }

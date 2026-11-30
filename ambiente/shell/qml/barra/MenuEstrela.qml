@@ -15,6 +15,7 @@ import CarinaeOS.Compat as PlasmaCore
 import CarinaeOS.Compat as PlasmaExtras
 import CarinaeOS.Compat as P5Support
 import CarinaeOS.Compat as Kirigami
+import "file:///usr/local/share/carinaeos/comum/tema"
 
 PlasmoidItem {
     id: raiz
@@ -40,7 +41,7 @@ PlasmoidItem {
     Rectangle {
         id: fundoBarra
         z: -100
-        color: Qt.rgba(0.07, 0.055, 0.11, 0.84)
+        color: Tema.rgba(0.07, 0.055, 0.11, 0.84)
         property point origem: Qt.point(0, 0)
         x: -origem.x
         y: -origem.y
@@ -50,7 +51,7 @@ PlasmoidItem {
             const p = raiz.mapToItem(null, 0, 0);
             origem = Qt.point(p.x, p.y);
         }
-        Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 1; color: Qt.rgba(1, 1, 1, 0.07) }
+        Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 1; color: Tema.rgba(1, 1, 1, 0.07) }
         Timer { interval: 2000; running: true; repeat: true; onTriggered: fundoBarra.medir() }
         Component.onCompleted: medir()
     }
@@ -60,7 +61,7 @@ PlasmoidItem {
         width: parent.width
         height: Math.min(parent.height - 4, width)
         radius: height * 0.3
-        color: Qt.rgba(1, 1, 1, rato.containsMouse || menu.status === PlasmaExtras.Menu.Open ? 0.16 : 0)
+        color: Tema.rgba(1, 1, 1, rato.containsMouse || menu.status === PlasmaExtras.Menu.Open ? 0.16 : 0)
         Behavior on color { ColorAnimation { duration: 120 } }
     }
 

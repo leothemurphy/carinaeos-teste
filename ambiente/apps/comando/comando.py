@@ -310,6 +310,43 @@ class Comando(QObject):
     def _terminal(self, cmd):
         correr(['x-terminal-emulator', '-e', 'sh', '-c', cmd + '; echo; printf "Enter fecha "; read _'])
 
+    def _todas_apps(self):
+        """Sem nada escrito (visual Lótus): todos os aplicativos, os mais usados primeiro."""
+        apps = self._carregar_apps()
+        uso = self._uso
+        apps = sorted(apps, key=lambda a: (-uso.get('app:' + a['id'], 0), sem_acentos(a['nome'])))
+        return [self._item('Aplicativos', 'app', a['nome'], a['desc'] or 'Aplicativo', a['icone'], a['id'])
+                for a in apps]
+
+    @Slot(result=bool)
+    def temaEscuro(self):
+        """O modo do sistema (carinae-tema): ~/.config/carinaeos/aparencia.conf, tema=escuro."""
+        try:
+            with open(os.path.expanduser('~/.config/carinaeos/aparencia.conf'), encoding='utf-8') as f:
+                return any(l.split('=', 1)[-1].strip() == 'escuro' for l in f if l.strip().startswith('tema'))
+        except OSError:
+            return False
+
+    @Slot(result=str)
+    def papelDeParede(self):
+        """O papel de parede da sessão (para o vidro do painel): o da sessão Wayland ou o da X11."""
+        cfg = os.path.expanduser('~/.config/')
+        nomes = (['carinaeos-shell-wl.json'] if os.environ.get('WAYLAND_DISPLAY') else []) + ['carinaeos-shell.json']
+        for n in nomes:
+            try:
+                with open(cfg + n, encoding='utf-8') as f:
+                    p = str(json.load(f).get('papel') or '')
+                if p.startswith('file://'):
+                    p = p[7:]
+                if p and os.path.exists(p):
+                    return p
+            except Exception:
+                continue
+        for p in ('/usr/share/wallpapers/CarinaeOS-Lago/contents/images/1920x1080.jpg',):
+            if os.path.exists(p):
+                return p
+        return ''
+
     def _sugestoes(self):
         apps = {a['id']: a for a in self._carregar_apps()}
         cmds = {c[3]: c for c in COMANDOS}
@@ -362,7 +399,7 @@ class Comando(QObject):
         if self._modo == 'clip':
             return self._clip(t)
         if not t:
-            return self._sugestoes()
+            return self._todas_apps()
         self._exclusivo = True
         if t == '?':
             return [self._de_ext(x, 'Extensões') for x in EXT.ajuda(self._ext)]

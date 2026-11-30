@@ -1,6 +1,7 @@
 // CarinaeOS - Central: todas as ferramentas num só lugar
 import QtQuick
 import QtQuick.Controls
+import "file:///usr/local/share/carinaeos/comum/tema"
 
 ApplicationWindow {
     id: janela
@@ -8,13 +9,13 @@ ApplicationWindow {
     minimumWidth: 860; minimumHeight: 560
     visible: true
     title: "Central CarinaeOS"
-    color: "#0c0a14"
+    color: Tema.c("#0c0a14")
     font.family: "Inter"; font.pixelSize: 14
 
-    readonly property color ambar: "#ffb46e"
-    readonly property color rosa: "#ff6f91"
-    readonly property color texto: "#f6f2ff"
-    readonly property color suave: "#b9b0cc"
+    readonly property color ambar: Tema.c("#ffb46e")
+    readonly property color rosa: Tema.c("#ff6f91")
+    readonly property color texto: Tema.c("#f6f2ff")
+    readonly property color suave: Tema.c("#b9b0cc")
     // botão em pílula (página Celular)
     component Pilula: Rectangle {
         id: pil
@@ -22,9 +23,9 @@ ApplicationWindow {
         property bool principal: false
         signal carregado()
         width: tPil.implicitWidth + 32; height: 36; radius: 18
-        color: principal ? janela.ambar : Qt.rgba(1, 1, 1, mPil.containsMouse ? 0.13 : 0.08)
+        color: principal ? janela.ambar : Tema.rgba(1, 1, 1, mPil.containsMouse ? 0.13 : 0.08)
         opacity: central.ocupado ? 0.5 : 1
-        Text { id: tPil; anchors.centerIn: parent; text: pil.texto; color: pil.principal ? "#1a0f14" : janela.texto; font.weight: pil.principal ? Font.Bold : Font.Normal }
+        Text { id: tPil; anchors.centerIn: parent; text: pil.texto; color: pil.principal ? Tema.c("#1a0f14") : janela.texto; font.weight: pil.principal ? Font.Bold : Font.Normal }
         MouseArea { id: mPil; anchors.fill: parent; hoverEnabled: true; enabled: !central.ocupado; cursorShape: Qt.PointingHandCursor; onClicked: pil.carregado() }
     }
     property string pagina: central.paginaInicial || "inicio"
@@ -47,14 +48,14 @@ ApplicationWindow {
     }
 
     Image { anchors.fill: parent; source: "file:///usr/share/backgrounds/carinaeos/eta-carinae.jpg"; fillMode: Image.PreserveAspectCrop; asynchronous: true }
-    Rectangle { anchors.fill: parent; color: "#0c0a14"; opacity: 0.86 }
+    Rectangle { anchors.fill: parent; color: Tema.c("#0c0a14"); opacity: 0.86 }
 
     // ---- barra lateral ------------------------------------------------------------------------------
     Rectangle {
         id: lado
         width: 250; height: parent.height
-        color: Qt.rgba(1, 1, 1, 0.04)
-        Rectangle { anchors.right: parent.right; width: 1; height: parent.height; color: Qt.rgba(1, 1, 1, 0.07) }
+        color: Tema.rgba(1, 1, 1, 0.04)
+        Rectangle { anchors.right: parent.right; width: 1; height: parent.height; color: Tema.rgba(1, 1, 1, 0.07) }
         Column {
             x: 14; y: 20; width: parent.width - 28; spacing: 3
             Row {
@@ -72,7 +73,7 @@ ApplicationWindow {
                     required property var modelData
                     readonly property bool ativo: janela.pagina === (modelData.pagina || modelData.id)
                     width: parent.width; height: 38; radius: 10
-                    color: ativo ? Qt.rgba(1, 0.62, 0.45, 0.24) : (lm.containsMouse ? Qt.rgba(1, 1, 1, 0.05) : "transparent")
+                    color: ativo ? Tema.rgba(1, 0.62, 0.45, 0.24) : (lm.containsMouse ? Tema.rgba(1, 1, 1, 0.05) : "transparent")
                     Row {
                         x: 10; anchors.verticalCenter: parent.verticalCenter; spacing: 10
                         Image { source: "image://icone/" + modelData.icone; width: 20; height: 20; sourceSize: Qt.size(40, 40) }
@@ -93,7 +94,7 @@ ApplicationWindow {
         anchors.bottom: parent.bottom; anchors.bottomMargin: 18
         x: lado.width + (parent.width - lado.width - width) / 2
         width: Math.min(620, avisoTxt.implicitWidth + 60); height: 44; radius: 22
-        color: "#2a2140"; border.color: Qt.rgba(1, 0.7, 0.45, 0.4)
+        color: Tema.c("#2a2140"); border.color: Tema.rgba(1, 0.7, 0.45, 0.4)
         Row {
             anchors.centerIn: parent; spacing: 10
             BusyIndicator { running: central.ocupado; visible: central.ocupado; width: 22; height: 22 }
@@ -107,15 +108,15 @@ ApplicationWindow {
         visible: central.codigoMok !== ""
         z: 20
         anchors.fill: parent
-        color: Qt.rgba(0, 0, 0, 0.55)
+        color: Tema.rgba(0, 0, 0, 0.55)
         MouseArea { anchors.fill: parent }
         Rectangle {
             anchors.centerIn: parent
             width: Math.min(parent.width - 60, 560)
             height: colMok.implicitHeight + 48
             radius: 20
-            color: "#211a33"
-            border.color: Qt.rgba(1, 0.7, 0.45, 0.4)
+            color: Tema.c("#211a33")
+            border.color: Tema.rgba(1, 0.7, 0.45, 0.4)
             Column {
                 id: colMok
                 x: 28; y: 24; width: parent.width - 56
@@ -132,11 +133,11 @@ ApplicationWindow {
                 }
                 Rectangle {
                     width: parent.width; height: 74; radius: 14
-                    color: Qt.rgba(1, 1, 1, 0.07)
+                    color: Tema.rgba(1, 1, 1, 0.07)
                     Text {
                         anchors.centerIn: parent
                         text: central.codigoMok.replace(/(\d{4})(\d{4})/, "$1 $2")
-                        color: "#ffb46e"; font.pixelSize: 38; font.weight: Font.Bold; font.letterSpacing: 4
+                        color: Tema.c("#ffb46e"); font.pixelSize: 38; font.weight: Font.Bold; font.letterSpacing: 4
                     }
                 }
                 Text {
@@ -177,8 +178,8 @@ ApplicationWindow {
                         delegate: Rectangle {
                             required property var modelData
                             width: Math.floor((conteudo.largura - 30) / 3); height: 104; radius: 20
-                            color: fm.containsMouse ? Qt.rgba(1, 1, 1, 0.09) : Qt.rgba(1, 1, 1, 0.05)
-                            border.color: fm.containsMouse ? Qt.rgba(1, 0.72, 0.45, 0.5) : Qt.rgba(1, 1, 1, 0.08)
+                            color: fm.containsMouse ? Tema.rgba(1, 1, 1, 0.09) : Tema.rgba(1, 1, 1, 0.05)
+                            border.color: fm.containsMouse ? Tema.rgba(1, 0.72, 0.45, 0.5) : Tema.rgba(1, 1, 1, 0.08)
                             Behavior on color { ColorAnimation { duration: 150 } }
                             Image { x: 18; anchors.verticalCenter: parent.verticalCenter; source: "image://icone/" + modelData.icone
                                     width: 52; height: 52; sourceSize: Qt.size(104, 104) }
@@ -212,7 +213,7 @@ ApplicationWindow {
                         ]
                         delegate: Rectangle {
                             required property var modelData
-                            width: (conteudo.largura - 14) / 2; height: 150; radius: 20; color: Qt.rgba(1, 1, 1, 0.05); border.color: Qt.rgba(1, 1, 1, 0.08)
+                            width: (conteudo.largura - 14) / 2; height: 150; radius: 20; color: Tema.rgba(1, 1, 1, 0.05); border.color: Tema.rgba(1, 1, 1, 0.08)
                             Column {
                                 x: 18; y: 16; width: parent.width - 36; spacing: 6
                                 Text { text: modelData.t; color: janela.texto; font.pixelSize: 17; font.weight: Font.DemiBold }
@@ -221,14 +222,14 @@ ApplicationWindow {
                             Rectangle {
                                 anchors.right: parent.right; anchors.bottom: parent.bottom; anchors.margins: 14
                                 width: 110; height: 34; radius: 17; color: janela.ambar
-                                Text { anchors.centerIn: parent; text: "Ligar"; color: "#1a0f14"; font.weight: Font.Bold }
+                                Text { anchors.centerIn: parent; text: "Ligar"; color: Tema.c("#1a0f14"); font.weight: Font.Bold }
                                 MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: central.conta(modelData.id) }
                             }
                         }
                     }
                 }
                 Rectangle {
-                    width: parent.width; height: icalCol.implicitHeight + 32; radius: 20; color: Qt.rgba(1, 1, 1, 0.05); border.color: Qt.rgba(1, 1, 1, 0.08)
+                    width: parent.width; height: icalCol.implicitHeight + 32; radius: 20; color: Tema.rgba(1, 1, 1, 0.05); border.color: Tema.rgba(1, 1, 1, 0.08)
                     Column {
                         id: icalCol
                         x: 18; y: 16; width: parent.width - 36; spacing: 10
@@ -248,7 +249,7 @@ ApplicationWindow {
                             Rectangle {
                                 width: 110; height: 38; radius: 19; opacity: icalUrl.text !== "" ? 1 : 0.4
                                 gradient: Gradient { orientation: Gradient.Horizontal; GradientStop { position: 0; color: janela.rosa } GradientStop { position: 1; color: janela.ambar } }
-                                Text { anchors.centerIn: parent; text: "Adicionar"; color: "#1a0f14"; font.weight: Font.Bold }
+                                Text { anchors.centerIn: parent; text: "Adicionar"; color: Tema.c("#1a0f14"); font.weight: Font.Bold }
                                 MouseArea { anchors.fill: parent; enabled: icalUrl.text !== "" && !central.ocupado; cursorShape: Qt.PointingHandCursor
                                             onClicked: { central.adicionarIcal(icalUrl.text, icalNome.text); icalUrl.text = ""; icalNome.text = "" } }
                             }
@@ -262,7 +263,7 @@ ApplicationWindow {
                         id: linhaCal
                         required property var modelData
                         width: conteudo.largura; height: 50; radius: 14
-                        color: calRato.containsMouse ? Qt.rgba(1, 1, 1, 0.08) : Qt.rgba(1, 1, 1, 0.04)
+                        color: calRato.containsMouse ? Tema.rgba(1, 1, 1, 0.08) : Tema.rgba(1, 1, 1, 0.04)
                         // clicar na linha abre o calendário da barra (na CarinaeOS)
                         MouseArea { id: calRato; anchors.fill: parent; hoverEnabled: true; enabled: central.carinae
                                     cursorShape: Qt.PointingHandCursor; onClicked: central.abrirAgenda() }
@@ -271,7 +272,7 @@ ApplicationWindow {
                             x: 16; anchors.verticalCenter: parent.verticalCenter
                             width: 18; height: 18; radius: 9
                             color: linhaCal.modelData.cor || janela.ambar
-                            border.color: Qt.rgba(1, 1, 1, 0.35)
+                            border.color: Tema.rgba(1, 1, 1, 0.35)
                         }
                         Text { anchors.left: bolaCal.right; anchors.leftMargin: 12; anchors.verticalCenter: parent.verticalCenter
                                width: parent.width - 470; elide: Text.ElideRight
@@ -285,7 +286,7 @@ ApplicationWindow {
                                 delegate: Rectangle {
                                     required property string modelData
                                     width: 18; height: 18; radius: 9; color: modelData
-                                    border.width: linhaCal.modelData.cor === modelData ? 2 : 0; border.color: "white"
+                                    border.width: linhaCal.modelData.cor === modelData ? 2 : 0; border.color: Tema.c("#ffffff")
                                     MouseArea { anchors.fill: parent; anchors.margins: -3; cursorShape: Qt.PointingHandCursor
                                                 onClicked: central.corCalendario(linhaCal.modelData.id, parent.modelData) }
                                 }
@@ -303,7 +304,7 @@ ApplicationWindow {
                 }
                 Rectangle {
                     visible: !central.carinae
-                    width: 200; height: 38; radius: 19; color: Qt.rgba(1, 1, 1, 0.08)
+                    width: 200; height: 38; radius: 19; color: Tema.rgba(1, 1, 1, 0.08)
                     Text { anchors.centerIn: parent; text: "Abrir o Calendário"; color: janela.texto }
                     MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: central.abrir("merkuro-calendar") }
                 }
@@ -315,11 +316,20 @@ ApplicationWindow {
                 width: conteudo.largura; spacing: 16
                 Text { text: "Janelas em zonas"; color: janela.texto; font.pixelSize: 30; font.weight: Font.Bold }
                 Text { width: parent.width; wrapMode: Text.WordWrap; color: janela.suave
-                       text: "Clique numa janela e use o atalho. Com o mouse: arraste a janela até à borda esquerda ou direita da tela para a encostar na metade, ou até ao topo para maximizar. Duplo clique no título também maximiza." }
+                       text: central.wayland
+                             ? "Clique numa janela e use o atalho. Com o mouse: arraste a janela com a tecla Shift carregada e solte-a numa zona (25% · 50% · 25%, ou as que desenhar). Duplo clique no título maximiza."
+                             : "Clique numa janela e use o atalho. Com o mouse: arraste a janela até à borda esquerda ou direita da tela para a encostar na metade, ou até ao topo para maximizar. Duplo clique no título também maximiza." }
                 Flow {
                     width: parent.width; spacing: 14
                     Repeater {
-                        model: [
+                        model: central.wayland ? [
+                            { nome: "Metade esquerda", tecla: "Meta + ←", tiles: [[0, 0.5, 1]] },
+                            { nome: "Metade direita", tecla: "Meta + →", tiles: [[0.5, 0.5, 1]] },
+                            { nome: "Zonas 25 · 50 · 25", tecla: "Shift + arrastar", tiles: [[0, 0.25, 1], [0.25, 0.5, 1], [0.75, 0.25, 1]] },
+                            { nome: "Maximizar / repor", tecla: "Meta + M  ou  Meta + PgUp", tiles: [[0, 1, 1]] },
+                            { nome: "Ecrã inteiro", tecla: "Meta + F", tiles: [[0, 1, 1]] },
+                            { nome: "Minimizar", tecla: "Meta + H  ou  Meta + PgDn", tiles: [] }
+                        ] : [
                             { nome: "Metade esquerda", tecla: "Meta + ←", tiles: [[0, 0.5, 1]] },
                             { nome: "Metade direita", tecla: "Meta + →", tiles: [[0.5, 0.5, 1]] },
                             { nome: "Zona 25% à esquerda", tecla: "Meta + Alt + 1", tiles: [[0, 0.25, 1]] },
@@ -329,19 +339,19 @@ ApplicationWindow {
                         ]
                         delegate: Rectangle {
                             required property var modelData
-                            width: 200; height: 168; radius: 18; color: Qt.rgba(1, 1, 1, 0.05)
-                            border.color: Qt.rgba(1, 1, 1, 0.1)
+                            width: 200; height: 168; radius: 18; color: Tema.rgba(1, 1, 1, 0.05)
+                            border.color: Tema.rgba(1, 1, 1, 0.1)
                             Rectangle {
                                 id: telaG
                                 x: 20; y: 18; width: 160; height: 90; radius: 8
-                                color: Qt.rgba(1, 1, 1, 0.04); border.color: Qt.rgba(1, 1, 1, 0.12)
+                                color: Tema.rgba(1, 1, 1, 0.04); border.color: Tema.rgba(1, 1, 1, 0.12)
                                 Repeater {
                                     model: modelData.tiles
                                     delegate: Rectangle {
                                         required property var modelData
                                         x: modelData[0] * telaG.width + 3; y: 3
                                         width: modelData[1] * telaG.width - 6; height: telaG.height * modelData[2] - 6; radius: 6
-                                        color: Qt.rgba(1, 0.7, 0.45, 0.25); border.color: Qt.rgba(1, 0.7, 0.45, 0.6)
+                                        color: Tema.rgba(1, 0.7, 0.45, 0.25); border.color: Tema.rgba(1, 0.7, 0.45, 0.6)
                                     }
                                 }
                             }
@@ -352,9 +362,17 @@ ApplicationWindow {
                 }
                 Text { text: "Áreas de trabalho (como os Spaces do Mac)"; color: janela.texto; font.pixelSize: 18; font.weight: Font.DemiBold; topPadding: 12 }
                 Text { width: parent.width; wrapMode: Text.WordWrap; color: janela.suave
-                       text: "O CarinaeOS tem 4 áreas de trabalho. Meta+Ctrl+← / → muda de área; Meta+Ctrl+Shift+← / → leva a janela ativa consigo. Meta+D mostra a área de trabalho; Meta+↓ repõe ou minimiza a janela." }
-                Text { width: parent.width; wrapMode: Text.WordWrap; color: janela.suave; font.pixelSize: 12
+                       text: central.wayland
+                             ? "Meta+↑ / ↓ (ou Meta+Ctrl+← / →) muda de área; com Shift leva a janela ativa consigo. Meta+D mostra a área de trabalho. Os nomes, papéis de parede e apps de cada área mudam-se com o botão direito no indicador de áreas, na barra de cima."
+                             : "O CarinaeOS tem 4 áreas de trabalho. Meta+Ctrl+← / → muda de área; Meta+Ctrl+Shift+← / → leva a janela ativa consigo. Meta+D mostra a área de trabalho; Meta+↓ repõe ou minimiza a janela." }
+                Text { visible: !central.wayland; width: parent.width; wrapMode: Text.WordWrap; color: janela.suave; font.pixelSize: 12
                        text: "Os atalhos ficam em ~/.config/carinaeos/atalhos.conf (pode mudá-los aí)." }
+                Rectangle {
+                    visible: central.wayland
+                    width: 250; height: 38; radius: 19; color: Tema.rgba(1, 1, 1, 0.08)
+                    Text { anchors.centerIn: parent; text: "Desenhar as minhas zonas (Meta+Z)"; color: janela.texto }
+                    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: central.abrir("carinaeos-zonas") }
+                }
             }
 
             // ===== janelas em zonas: Plasma (KWin) =====
@@ -370,8 +388,8 @@ ApplicationWindow {
                         model: central.zonas
                         delegate: Rectangle {
                             required property var modelData
-                            width: 200; height: 160; radius: 18; color: zm.containsMouse ? Qt.rgba(1, 1, 1, 0.09) : Qt.rgba(1, 1, 1, 0.05)
-                            border.color: Qt.rgba(1, 1, 1, 0.1)
+                            width: 200; height: 160; radius: 18; color: zm.containsMouse ? Tema.rgba(1, 1, 1, 0.09) : Tema.rgba(1, 1, 1, 0.05)
+                            border.color: Tema.rgba(1, 1, 1, 0.1)
                             Item {
                                 id: mini
                                 x: 20; y: 18; width: 160; height: 96
@@ -388,7 +406,7 @@ ApplicationWindow {
                                     delegate: Rectangle {
                                         required property var modelData
                                         x: modelData.x + 2; y: modelData.y + 2; width: modelData.w - 4; height: modelData.h - 4; radius: 6
-                                        color: Qt.rgba(1, 0.7, 0.45, 0.25); border.color: Qt.rgba(1, 0.7, 0.45, 0.6)
+                                        color: Tema.rgba(1, 0.7, 0.45, 0.25); border.color: Tema.rgba(1, 0.7, 0.45, 0.6)
                                     }
                                 }
                             }
@@ -399,7 +417,7 @@ ApplicationWindow {
                 }
                 Row {
                     spacing: 10
-                    Rectangle { width: 230; height: 38; radius: 19; color: Qt.rgba(1, 1, 1, 0.08)
+                    Rectangle { width: 230; height: 38; radius: 19; color: Tema.rgba(1, 1, 1, 0.08)
                         Text { anchors.centerIn: parent; text: "Desenhar as minhas zonas (Meta+T)"; color: janela.texto }
                         MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: central.editarZonas() } }
                 }
@@ -412,12 +430,12 @@ ApplicationWindow {
                         model: [1, 2, 3, 4, 6, 8]
                         delegate: Rectangle {
                             required property int modelData
-                            width: 52; height: 38; radius: 19; color: Qt.rgba(1, 1, 1, 0.08)
+                            width: 52; height: 38; radius: 19; color: Tema.rgba(1, 1, 1, 0.08)
                             Text { anchors.centerIn: parent; text: modelData; color: janela.texto }
                             MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: central.areas(modelData) }
                         }
                     }
-                    Rectangle { width: 170; height: 38; radius: 19; color: Qt.rgba(1, 1, 1, 0.08)
+                    Rectangle { width: 170; height: 38; radius: 19; color: Tema.rgba(1, 1, 1, 0.08)
                         Text { anchors.centerIn: parent; text: "Ver todas (Meta+W)"; color: janela.texto }
                         MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: central.verAreas() } }
                 }
@@ -436,7 +454,7 @@ ApplicationWindow {
                     ]
                     delegate: Rectangle {
                         required property var modelData
-                        width: conteudo.largura; height: cdCol.implicitHeight + 32; radius: 20; color: Qt.rgba(1, 1, 1, 0.05); border.color: Qt.rgba(1, 1, 1, 0.08)
+                        width: conteudo.largura; height: cdCol.implicitHeight + 32; radius: 20; color: Tema.rgba(1, 1, 1, 0.05); border.color: Tema.rgba(1, 1, 1, 0.08)
                         Column {
                             id: cdCol
                             x: 18; y: 16; width: parent.width - 180; spacing: 6
@@ -447,7 +465,7 @@ ApplicationWindow {
                             visible: modelData.b !== ""
                             anchors.right: parent.right; anchors.rightMargin: 18; anchors.verticalCenter: parent.verticalCenter
                             width: 130; height: 36; radius: 18; color: janela.ambar
-                            Text { anchors.centerIn: parent; text: "Abrir"; color: "#1a0f14"; font.weight: Font.Bold }
+                            Text { anchors.centerIn: parent; text: "Abrir"; color: Tema.c("#1a0f14"); font.weight: Font.Bold }
                             MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: central.abrir(modelData.b) }
                         }
                     }
@@ -477,7 +495,7 @@ ApplicationWindow {
                         required property var modelData
                         required property int index
                         width: conteudo.largura; height: 48; radius: 14
-                        color: hm.containsMouse ? Qt.rgba(1, 1, 1, 0.09) : Qt.rgba(1, 1, 1, 0.04)
+                        color: hm.containsMouse ? Tema.rgba(1, 1, 1, 0.09) : Tema.rgba(1, 1, 1, 0.04)
                         Text { x: 16; width: parent.width - 120; anchors.verticalCenter: parent.verticalCenter
                                text: modelData.replace(/\s+/g, " ").trim(); color: janela.texto; font.pixelSize: 13; elide: Text.ElideRight }
                         Text { anchors.right: parent.right; anchors.rightMargin: 16; anchors.verticalCenter: parent.verticalCenter
@@ -490,7 +508,7 @@ ApplicationWindow {
                     visible: !central.carinae
                     width: 240; height: 40; radius: 20
                     gradient: Gradient { orientation: Gradient.Horizontal; GradientStop { position: 0; color: janela.rosa } GradientStop { position: 1; color: janela.ambar } }
-                    Text { anchors.centerIn: parent; text: "Mostrar o histórico agora"; color: "#1a0f14"; font.weight: Font.Bold }
+                    Text { anchors.centerIn: parent; text: "Mostrar o histórico agora"; color: Tema.c("#1a0f14"); font.weight: Font.Bold }
                     MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: central.historico() }
                 }
             }
@@ -506,7 +524,7 @@ ApplicationWindow {
                     model: central.hardware
                     delegate: Rectangle {
                         required property var modelData
-                        width: conteudo.largura; height: hwCol.implicitHeight + 30; radius: 18; color: Qt.rgba(1, 1, 1, 0.05); border.color: Qt.rgba(1, 1, 1, 0.08)
+                        width: conteudo.largura; height: hwCol.implicitHeight + 30; radius: 18; color: Tema.rgba(1, 1, 1, 0.05); border.color: Tema.rgba(1, 1, 1, 0.08)
                         Image { x: 16; y: 16; source: "image://icone/" + modelData.icone; width: 40; height: 40; sourceSize: Qt.size(80, 80) }
                         Column {
                             id: hwCol
@@ -518,8 +536,8 @@ ApplicationWindow {
                         Rectangle {
                             anchors.right: parent.right; anchors.rightMargin: 16; anchors.verticalCenter: parent.verticalCenter
                             width: 150; height: 36; radius: 18
-                            color: modelData.falta.length ? janela.ambar : Qt.rgba(0.56, 0.89, 0.66, 0.15)
-                            Text { anchors.centerIn: parent; text: modelData.falta.length ? "Instalar" : "✓ Pronto"; color: modelData.falta.length ? "#1a0f14" : "#8fe3a8"; font.weight: Font.Bold }
+                            color: modelData.falta.length ? janela.ambar : Tema.rgba(0.56, 0.89, 0.66, 0.15)
+                            Text { anchors.centerIn: parent; text: modelData.falta.length ? "Instalar" : "✓ Pronto"; color: modelData.falta.length ? Tema.c("#1a0f14") : Tema.c("#8fe3a8"); font.weight: Font.Bold }
                             MouseArea { anchors.fill: parent; enabled: modelData.falta.length > 0 && !central.ocupado; cursorShape: Qt.PointingHandCursor
                                         onClicked: central.instalarDriver(modelData.id) }
                         }
@@ -535,8 +553,8 @@ ApplicationWindow {
                 Row {
                     spacing: 22
                     Rectangle {
-                        width: 132; height: 132; radius: 66; color: Qt.rgba(1, 1, 1, 0.08); clip: true
-                        border.color: Qt.rgba(1, 0.72, 0.45, 0.6); border.width: 2
+                        width: 132; height: 132; radius: 66; color: Tema.rgba(1, 1, 1, 0.08); clip: true
+                        border.color: Tema.rgba(1, 0.72, 0.45, 0.6); border.width: 2
                         Image { anchors.fill: parent; anchors.margins: 2; source: central.fotoUsuario; fillMode: Image.PreserveAspectCrop; visible: source != ""; cache: false }
                         Text { anchors.centerIn: parent; text: "🙂"; font.pixelSize: 54; visible: central.fotoUsuario === "" }
                     }
@@ -546,12 +564,12 @@ ApplicationWindow {
                         Text { text: "Aparece na tela de entrada, na tela de bloqueio e no menu."; color: janela.suave }
                         Rectangle {
                             width: 170; height: 38; radius: 19; color: janela.ambar
-                            Text { anchors.centerIn: parent; text: "Escolher foto…"; color: "#1a0f14"; font.weight: Font.Bold }
+                            Text { anchors.centerIn: parent; text: "Escolher foto…"; color: Tema.c("#1a0f14"); font.weight: Font.Bold }
                             MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: central.escolherImagem("foto") }
                         }
                     }
                 }
-                Rectangle { width: parent.width; height: 1; color: Qt.rgba(1, 1, 1, 0.08) }
+                Rectangle { width: parent.width; height: 1; color: Tema.rgba(1, 1, 1, 0.08) }
                 Text { text: "Imagem de fundo do login"; color: janela.texto; font.pixelSize: 18; font.weight: Font.DemiBold }
                 Text { width: parent.width; wrapMode: Text.WordWrap; color: janela.suave
                        text: "Qualquer foto sua (fica desfocada atrás do relógio e da sua foto). Pede a senha de administrador." }
@@ -559,7 +577,7 @@ ApplicationWindow {
                     spacing: 10
                     Rectangle {
                         width: 190; height: 38; radius: 19; color: janela.ambar
-                        Text { anchors.centerIn: parent; text: "Escolher imagem…"; color: "#1a0f14"; font.weight: Font.Bold }
+                        Text { anchors.centerIn: parent; text: "Escolher imagem…"; color: Tema.c("#1a0f14"); font.weight: Font.Bold }
                         MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: central.escolherImagem("fundo") }
                     }
                 }
@@ -572,7 +590,7 @@ ApplicationWindow {
                         delegate: Rectangle {
                             required property string modelData
                             width: 200; height: 113; radius: 12; clip: true
-                            color: Qt.rgba(1, 1, 1, 0.06)
+                            color: Tema.rgba(1, 1, 1, 0.06)
                             border.width: mPapel.containsMouse ? 2 : 0; border.color: janela.ambar
                             Image { anchors.fill: parent; anchors.margins: 2; source: "file://" + modelData; fillMode: Image.PreserveAspectCrop
                                     sourceSize: Qt.size(400, 226); asynchronous: true }
@@ -594,7 +612,7 @@ ApplicationWindow {
                 }
                 // 1. arquivos
                 Rectangle {
-                    width: parent.width; height: colW1.implicitHeight + 32; radius: 20; color: Qt.rgba(1, 1, 1, 0.05); border.color: Qt.rgba(1, 1, 1, 0.08)
+                    width: parent.width; height: colW1.implicitHeight + 32; radius: 20; color: Tema.rgba(1, 1, 1, 0.05); border.color: Tema.rgba(1, 1, 1, 0.08)
                     Column {
                         id: colW1
                         x: 18; y: 16; width: parent.width - 36; spacing: 10
@@ -613,7 +631,7 @@ ApplicationWindow {
                                 id: contaW
                                 required property var modelData
                                 width: colW1.width; height: 58; radius: 14
-                                color: Qt.rgba(1, 1, 1, 0.05)
+                                color: Tema.rgba(1, 1, 1, 0.05)
                                 Image { x: 12; anchors.verticalCenter: parent.verticalCenter; width: 30; height: 30; source: "image://icone/user-identity"; sourceSize: Qt.size(60, 60) }
                                 Column {
                                     x: 54; anchors.verticalCenter: parent.verticalCenter
@@ -631,7 +649,7 @@ ApplicationWindow {
                 }
                 // 2. programas
                 Rectangle {
-                    width: parent.width; height: colW2.implicitHeight + 32; radius: 20; color: Qt.rgba(1, 1, 1, 0.05); border.color: Qt.rgba(1, 1, 1, 0.08)
+                    width: parent.width; height: colW2.implicitHeight + 32; radius: 20; color: Tema.rgba(1, 1, 1, 0.05); border.color: Tema.rgba(1, 1, 1, 0.08)
                     Column {
                         id: colW2
                         x: 18; y: 16; width: parent.width - 36; spacing: 6
@@ -668,7 +686,7 @@ ApplicationWindow {
                 }
                 // 3. atalhos
                 Rectangle {
-                    width: parent.width; height: colW3.implicitHeight + 32; radius: 20; color: Qt.rgba(1, 1, 1, 0.05); border.color: Qt.rgba(1, 1, 1, 0.08)
+                    width: parent.width; height: colW3.implicitHeight + 32; radius: 20; color: Tema.rgba(1, 1, 1, 0.05); border.color: Tema.rgba(1, 1, 1, 0.08)
                     Column {
                         id: colW3
                         x: 18; y: 16; width: parent.width - 36; spacing: 8
@@ -701,7 +719,7 @@ ApplicationWindow {
                                 required property var modelData
                                 spacing: 14
                                 Rectangle {
-                                    width: 180; height: 28; radius: 8; color: Qt.rgba(1, 1, 1, 0.08); border.color: Qt.rgba(1, 1, 1, 0.14)
+                                    width: 180; height: 28; radius: 8; color: Tema.rgba(1, 1, 1, 0.08); border.color: Tema.rgba(1, 1, 1, 0.14)
                                     Text { anchors.centerIn: parent; text: modelData[0]; color: janela.texto; font.pixelSize: 12; font.weight: Font.DemiBold }
                                 }
                                 Text { anchors.verticalCenter: parent.verticalCenter; text: modelData[1]; color: janela.suave; font.pixelSize: 13 }
@@ -733,7 +751,7 @@ ApplicationWindow {
                         required property var modelData
                         width: parent ? parent.width : 0
                         height: colCel.implicitHeight + 32; radius: 20
-                        color: Qt.rgba(1, 1, 1, 0.05); border.color: modelData.ligado ? Qt.rgba(1, 0.7, 0.43, 0.35) : Qt.rgba(1, 1, 1, 0.08)
+                        color: Tema.rgba(1, 1, 1, 0.05); border.color: modelData.ligado ? Tema.rgba(1, 0.7, 0.43, 0.35) : Tema.rgba(1, 1, 1, 0.08)
                         Column {
                             id: colCel
                             x: 18; y: 16; width: parent.width - 36; spacing: 12
@@ -764,7 +782,7 @@ ApplicationWindow {
                 }
                 Rectangle {
                     visible: (((central.celular || {}).aparelhos) || []).length === 0
-                    width: parent.width; height: colVazio.implicitHeight + 32; radius: 20; color: Qt.rgba(1, 1, 1, 0.05); border.color: Qt.rgba(1, 1, 1, 0.08)
+                    width: parent.width; height: colVazio.implicitHeight + 32; radius: 20; color: Tema.rgba(1, 1, 1, 0.05); border.color: Tema.rgba(1, 1, 1, 0.08)
                     Column {
                         id: colVazio
                         x: 18; y: 16; width: parent.width - 36; spacing: 10
@@ -776,7 +794,7 @@ ApplicationWindow {
                 }
                 // arquivos pelo app Arquivos do iPhone (Samba)
                 Rectangle {
-                    width: parent.width; height: colArq.implicitHeight + 32; radius: 20; color: Qt.rgba(1, 1, 1, 0.05); border.color: Qt.rgba(1, 1, 1, 0.08)
+                    width: parent.width; height: colArq.implicitHeight + 32; radius: 20; color: Tema.rgba(1, 1, 1, 0.05); border.color: Tema.rgba(1, 1, 1, 0.08)
                     Column {
                         id: colArq
                         x: 18; y: 16; width: parent.width - 36; spacing: 10
@@ -799,7 +817,7 @@ ApplicationWindow {
                 }
                 // limites do iPhone, ditos com franqueza
                 Rectangle {
-                    width: parent.width; height: colLim.implicitHeight + 32; radius: 20; color: Qt.rgba(1, 1, 1, 0.03); border.color: Qt.rgba(1, 1, 1, 0.06)
+                    width: parent.width; height: colLim.implicitHeight + 32; radius: 20; color: Tema.rgba(1, 1, 1, 0.03); border.color: Tema.rgba(1, 1, 1, 0.06)
                     Column {
                         id: colLim
                         x: 18; y: 16; width: parent.width - 36; spacing: 8
@@ -816,7 +834,7 @@ ApplicationWindow {
                 width: conteudo.largura; spacing: 16
                 Text { text: "Jogos"; color: janela.texto; font.pixelSize: 30; font.weight: Font.Bold }
                 Rectangle {
-                    width: parent.width; height: jCol1.implicitHeight + 32; radius: 20; color: Qt.rgba(1, 1, 1, 0.05); border.color: Qt.rgba(1, 1, 1, 0.08)
+                    width: parent.width; height: jCol1.implicitHeight + 32; radius: 20; color: Tema.rgba(1, 1, 1, 0.05); border.color: Tema.rgba(1, 1, 1, 0.08)
                     Column {
                         id: jCol1
                         x: 18; y: 16; width: parent.width - 36; spacing: 10
@@ -836,7 +854,7 @@ ApplicationWindow {
                             Rectangle {
                                 width: 230; height: 40; radius: 20; color: janela.ambar
                                 opacity: central.ocupado ? 0.5 : 1
-                                Text { anchors.centerIn: parent; color: "#1a0f14"; font.weight: Font.Bold
+                                Text { anchors.centerIn: parent; color: Tema.c("#1a0f14"); font.weight: Font.Bold
                                        text: (central.jogos || {}).steam ? "Abrir o Steam" : "Preparar para jogos" }
                                 MouseArea { anchors.fill: parent; enabled: !central.ocupado; cursorShape: Qt.PointingHandCursor
                                             onClicked: (central.jogos || {}).steam ? central.abrir("flatpak run com.valvesoftware.Steam")
@@ -844,7 +862,7 @@ ApplicationWindow {
                             }
                             Rectangle {
                                 visible: !!(central.jogos || {}).steam
-                                width: 190; height: 40; radius: 20; color: Qt.rgba(1, 1, 1, 0.08)
+                                width: 190; height: 40; radius: 20; color: Tema.rgba(1, 1, 1, 0.08)
                                 Text { anchors.centerIn: parent; text: "Remover tudo"; color: janela.texto }
                                 MouseArea { anchors.fill: parent; enabled: !central.ocupado; cursorShape: Qt.PointingHandCursor; onClicked: central.removerJogos() }
                             }
@@ -853,7 +871,7 @@ ApplicationWindow {
                 }
                 Rectangle {
                     visible: !!(central.jogos || {}).steam
-                    width: parent.width; height: jCol2.implicitHeight + 32; radius: 20; color: Qt.rgba(1, 1, 1, 0.05); border.color: Qt.rgba(1, 1, 1, 0.08)
+                    width: parent.width; height: jCol2.implicitHeight + 32; radius: 20; color: Tema.rgba(1, 1, 1, 0.05); border.color: Tema.rgba(1, 1, 1, 0.08)
                     Column {
                         id: jCol2
                         x: 18; y: 16; width: parent.width - 36; spacing: 14
@@ -876,7 +894,7 @@ ApplicationWindow {
                                     anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
                                     enabled: !central.ocupado
                                     checked: !!(central.jogos || {})[modelData.chave]
-                                    onToggled: central.definirJogos(modelData.chave, checked)
+                                    onToggled: { central.definirJogos(modelData.chave, checked); checked = Qt.binding(() => !!(central.jogos || {})[modelData.chave]) }
                                 }
                             }
                         }
@@ -890,7 +908,7 @@ ApplicationWindow {
                 width: conteudo.largura; spacing: 16
                 Text { text: "Firewall"; color: janela.texto; font.pixelSize: 30; font.weight: Font.Bold }
                 Rectangle {
-                    width: parent.width; height: fCol1.implicitHeight + 32; radius: 20; color: Qt.rgba(1, 1, 1, 0.05); border.color: Qt.rgba(1, 1, 1, 0.08)
+                    width: parent.width; height: fCol1.implicitHeight + 32; radius: 20; color: Tema.rgba(1, 1, 1, 0.05); border.color: Tema.rgba(1, 1, 1, 0.08)
                     Column {
                         id: fCol1
                         x: 18; y: 16; width: parent.width - 160; spacing: 6
@@ -904,12 +922,12 @@ ApplicationWindow {
                         anchors.right: parent.right; anchors.rightMargin: 18; anchors.verticalCenter: parent.verticalCenter
                         enabled: !central.ocupado && central.firewall >= 0
                         checked: central.firewall === 1
-                        onToggled: central.definirFirewall(checked)
+                        onToggled: { central.definirFirewall(checked); checked = Qt.binding(() => central.firewall === 1) }
                     }
                 }
                 Rectangle {
                     visible: central.firewall === 1
-                    width: parent.width; height: fCol2.implicitHeight + 32; radius: 20; color: Qt.rgba(1, 1, 1, 0.05); border.color: Qt.rgba(1, 1, 1, 0.08)
+                    width: parent.width; height: fCol2.implicitHeight + 32; radius: 20; color: Tema.rgba(1, 1, 1, 0.05); border.color: Tema.rgba(1, 1, 1, 0.08)
                     Column {
                         id: fCol2
                         x: 18; y: 16; width: parent.width - 36; spacing: 8
@@ -921,7 +939,7 @@ ApplicationWindow {
                         Text { visible: central.firewallAbertos.length === 0; text: "Nada: tudo fechado."; color: janela.suave; font.pixelSize: 14 }
                         Rectangle {
                             visible: !central.carinae || central.temGufw
-                            width: 230; height: 38; radius: 19; color: Qt.rgba(1, 1, 1, 0.08)
+                            width: 230; height: 38; radius: 19; color: Tema.rgba(1, 1, 1, 0.08)
                             Text { anchors.centerIn: parent; text: "Regras avançadas…"; color: janela.texto }
                             MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: central.abrir("systemsettings kcm_firewall") }
                         }
@@ -935,7 +953,7 @@ ApplicationWindow {
                 width: conteudo.largura; spacing: 16
                 Text { text: "Acesso remoto (SSH)"; color: janela.texto; font.pixelSize: 30; font.weight: Font.Bold }
                 Rectangle {
-                    width: parent.width; height: sCol1.implicitHeight + 32; radius: 20; color: Qt.rgba(1, 1, 1, 0.05); border.color: Qt.rgba(1, 1, 1, 0.08)
+                    width: parent.width; height: sCol1.implicitHeight + 32; radius: 20; color: Tema.rgba(1, 1, 1, 0.05); border.color: Tema.rgba(1, 1, 1, 0.08)
                     Column {
                         id: sCol1
                         x: 18; y: 16; width: parent.width - 160; spacing: 6
@@ -948,12 +966,12 @@ ApplicationWindow {
                         anchors.right: parent.right; anchors.rightMargin: 18; anchors.verticalCenter: parent.verticalCenter
                         enabled: !central.ocupado
                         checked: central.ssh === 1
-                        onToggled: central.definirSSH(checked)
+                        onToggled: { central.definirSSH(checked); checked = Qt.binding(() => central.ssh === 1) }
                     }
                 }
                 Rectangle {
                     visible: central.ssh === 1
-                    width: parent.width; height: sCol2.implicitHeight + 32; radius: 20; color: Qt.rgba(1, 1, 1, 0.05); border.color: Qt.rgba(1, 1, 1, 0.08)
+                    width: parent.width; height: sCol2.implicitHeight + 32; radius: 20; color: Tema.rgba(1, 1, 1, 0.05); border.color: Tema.rgba(1, 1, 1, 0.08)
                     Column {
                         id: sCol2
                         x: 18; y: 16; width: parent.width - 36; spacing: 8
@@ -964,7 +982,7 @@ ApplicationWindow {
                                 required property string modelData
                                 readOnly: true; selectByMouse: true
                                 text: "ssh " + central.usuario + "@" + modelData
-                                color: "#ffd6a8"; font.family: "monospace"; font.pixelSize: 16
+                                color: Tema.c("#ffd6a8"); font.family: "monospace"; font.pixelSize: 16
                             }
                         }
                         Text { width: parent.width; wrapMode: Text.WordWrap; color: janela.suave; font.pixelSize: 13
@@ -979,7 +997,7 @@ ApplicationWindow {
                 width: conteudo.largura; spacing: 16
                 Text { text: "Privacidade"; color: janela.texto; font.pixelSize: 30; font.weight: Font.Bold }
                 Rectangle {
-                    width: parent.width; height: pCol1.implicitHeight + 32; radius: 20; color: Qt.rgba(1, 1, 1, 0.05); border.color: Qt.rgba(1, 1, 1, 0.08)
+                    width: parent.width; height: pCol1.implicitHeight + 32; radius: 20; color: Tema.rgba(1, 1, 1, 0.05); border.color: Tema.rgba(1, 1, 1, 0.08)
                     Column {
                         id: pCol1
                         x: 18; y: 16; width: parent.width - 160; spacing: 6
@@ -989,13 +1007,13 @@ ApplicationWindow {
                     }
                     Switch {
                         anchors.right: parent.right; anchors.rightMargin: 18; anchors.verticalCenter: parent.verticalCenter
-                        enabled: central.convidado >= 0 && !central.ocupado
+                        enabled: !central.ocupado
                         checked: central.convidado === 1
-                        onToggled: central.definirConvidado(checked)
+                        onToggled: { central.definirConvidado(checked); checked = Qt.binding(() => central.convidado === 1) }
                     }
                 }
                 Rectangle {
-                    width: parent.width; height: pCol2.implicitHeight + 32; radius: 20; color: Qt.rgba(1, 1, 1, 0.05); border.color: Qt.rgba(1, 1, 1, 0.08)
+                    width: parent.width; height: pCol2.implicitHeight + 32; radius: 20; color: Tema.rgba(1, 1, 1, 0.05); border.color: Tema.rgba(1, 1, 1, 0.08)
                     Column {
                         id: pCol2
                         x: 18; y: 16; width: parent.width - 160; spacing: 6
@@ -1007,7 +1025,7 @@ ApplicationWindow {
                         anchors.right: parent.right; anchors.rightMargin: 18; anchors.verticalCenter: parent.verticalCenter
                         enabled: !central.ocupado
                         checked: central.escuroForcado
-                        onToggled: central.definirEscuro(checked)
+                        onToggled: { central.definirEscuro(checked); checked = Qt.binding(() => central.escuroForcado) }
                     }
                 }
             }

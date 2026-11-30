@@ -7,6 +7,7 @@ import QtQuick
 import QtQuick.Controls.Basic
 import QtQuick.Layouts
 import QtQuick.Window
+import "file:///usr/local/share/carinaeos/comum/tema"
 
 ApplicationWindow {
     id: janela
@@ -23,37 +24,37 @@ ApplicationWindow {
     QtObject {
         id: t
         readonly property bool e: arquivos.escuro
-        readonly property color fundo: e ? "#1e1e1e" : "#ffffff"
-        readonly property color barra: e ? "#2b2b2d" : "#f6f6f7"
+        readonly property color fundo: e ? Tema.c("#1e1e1e") : Tema.c("#ffffff")
+        readonly property color barra: e ? Tema.c("#2b2b2d") : Tema.c("#f6f6f7")
         readonly property color mica: barra
-        readonly property color lateral: e ? "#252527" : "#ebebef"
-        readonly property color linhaLateral: e ? "#3a3a3c" : "#dcdce0"
-        readonly property color painel: e ? "#232325" : "#f7f7f8"
-        readonly property color linha: e ? "#38383a" : "#e3e3e6"
-        readonly property color moldura: e ? "#4a4a4c" : Qt.rgba(0, 0, 0, 0.22)
-        readonly property color texto: e ? "#f2f2f7" : "#1d1d1f"
-        readonly property color texto2: e ? "#d1d1d6" : "#3c3c43"
-        readonly property color texto3: e ? "#98989d" : "#86868b"
-        readonly property color hover: e ? Qt.rgba(1, 1, 1, 0.07) : Qt.rgba(0, 0, 0, 0.05)
-        readonly property color carregado: e ? Qt.rgba(1, 1, 1, 0.12) : Qt.rgba(0, 0, 0, 0.10)
-        readonly property color acento: e ? "#0a84ff" : "#007aff"
-        readonly property color acentoTexto: "#ffffff"
-        readonly property color acentoAnel: e ? Qt.rgba(0.04, 0.52, 1, 0.6) : Qt.rgba(0, 0.48, 1, 0.5)
-        readonly property color selecao: e ? Qt.rgba(0.04, 0.52, 1, 0.25) : Qt.rgba(0, 0.48, 1, 0.12)
-        readonly property color selecaoHover: e ? Qt.rgba(0.04, 0.52, 1, 0.32) : Qt.rgba(0, 0.48, 1, 0.18)
-        readonly property color selInativa: e ? "#464649" : "#dcdce1"
-        readonly property color selIcone: e ? Qt.rgba(1, 1, 1, 0.12) : Qt.rgba(0, 0, 0, 0.08)
-        readonly property color navSel: e ? Qt.rgba(1, 1, 1, 0.11) : Qt.rgba(0, 0, 0, 0.09)
-        readonly property color faixa: e ? Qt.rgba(1, 1, 1, 0.035) : "#f4f5f5"
-        readonly property color segFundo: e ? "#3a3a3c" : "#e3e3e8"
-        readonly property color segAtivo: e ? "#636366" : "#ffffff"
-        readonly property color abas: e ? "#1f1f21" : "#e2e2e6"
+        readonly property color lateral: e ? Tema.c("#252527") : Tema.c("#ebebef")
+        readonly property color linhaLateral: e ? Tema.c("#3a3a3c") : Tema.c("#dcdce0")
+        readonly property color painel: e ? Tema.c("#232325") : Tema.c("#f7f7f8")
+        readonly property color linha: e ? Tema.c("#38383a") : Tema.c("#e3e3e6")
+        readonly property color moldura: e ? Tema.c("#4a4a4c") : Tema.rgba(0, 0, 0, 0.22)
+        readonly property color texto: e ? Tema.c("#f2f2f7") : Tema.c("#1d1d1f")
+        readonly property color texto2: e ? Tema.c("#d1d1d6") : Tema.c("#3c3c43")
+        readonly property color texto3: e ? Tema.c("#98989d") : Tema.c("#86868b")
+        readonly property color hover: e ? Tema.rgba(1, 1, 1, 0.07) : Tema.rgba(0, 0, 0, 0.05)
+        readonly property color carregado: e ? Tema.rgba(1, 1, 1, 0.12) : Tema.rgba(0, 0, 0, 0.10)
+        readonly property color acento: e ? Tema.c("#0a84ff") : Tema.c("#007aff")
+        readonly property color acentoTexto: Tema.c("#ffffff")
+        readonly property color acentoAnel: e ? Tema.rgba(0.04, 0.52, 1, 0.6) : Tema.rgba(0, 0.48, 1, 0.5)
+        readonly property color selecao: e ? Tema.rgba(0.04, 0.52, 1, 0.25) : Tema.rgba(0, 0.48, 1, 0.12)
+        readonly property color selecaoHover: e ? Tema.rgba(0.04, 0.52, 1, 0.32) : Tema.rgba(0, 0.48, 1, 0.18)
+        readonly property color selInativa: e ? Tema.c("#464649") : Tema.c("#dcdce1")
+        readonly property color selIcone: e ? Tema.rgba(1, 1, 1, 0.12) : Tema.rgba(0, 0, 0, 0.08)
+        readonly property color navSel: e ? Tema.rgba(1, 1, 1, 0.11) : Tema.rgba(0, 0, 0, 0.09)
+        readonly property color faixa: e ? Tema.rgba(1, 1, 1, 0.035) : Tema.c("#f4f5f5")
+        readonly property color segFundo: e ? Tema.c("#3a3a3c") : Tema.c("#e3e3e8")
+        readonly property color segAtivo: e ? Tema.c("#636366") : Tema.c("#ffffff")
+        readonly property color abas: e ? Tema.c("#1f1f21") : Tema.c("#e2e2e6")
         readonly property color abaAtiva: barra
-        readonly property color campo: e ? "#3a3a3c" : "#e5e5ea"
-        readonly property color campoBorda: e ? Qt.rgba(1, 1, 1, 0.08) : Qt.rgba(0, 0, 0, 0.06)
-        readonly property color menu: e ? "#2c2c2e" : "#f6f6f8"
-        readonly property color menuBorda: e ? "#48484a" : "#d2d2d7"
-        readonly property color perigo: "#ff3b30"
+        readonly property color campo: e ? Tema.c("#3a3a3c") : Tema.c("#e5e5ea")
+        readonly property color campoBorda: e ? Tema.rgba(1, 1, 1, 0.08) : Tema.rgba(0, 0, 0, 0.06)
+        readonly property color menu: e ? Tema.c("#2c2c2e") : Tema.c("#f6f6f8")
+        readonly property color menuBorda: e ? Tema.c("#48484a") : Tema.c("#d2d2d7")
+        readonly property color perigo: Tema.c("#ff3b30")
         readonly property string letra: "Inter"
     }
     font.family: t.letra
@@ -359,7 +360,7 @@ ApplicationWindow {
                                     readonly property bool marcado: janela.vista === modelData[0]
                                     width: 32; height: 24; radius: 5
                                     color: marcado ? t.segAtivo : (rseg.containsMouse ? t.hover : "transparent")
-                                    border.width: marcado && !t.e ? 0.5 : 0; border.color: Qt.rgba(0, 0, 0, 0.12)
+                                    border.width: marcado && !t.e ? 0.5 : 0; border.color: Tema.rgba(0, 0, 0, 0.12)
                                     IcoF { anchors.centerIn: parent; nome: modelData[1]; lado: 16; cor: parent.marcado ? t.texto : t.texto2 }
                                     MouseArea { id: rseg; anchors.fill: parent; hoverEnabled: true; enabled: janela.emPasta
                                                 onClicked: janela.mudarVista(modelData[0]) }
@@ -960,7 +961,7 @@ ApplicationWindow {
                             width: 13; height: 13; radius: 6.5
                             anchors.verticalCenter: parent.verticalCenter
                             x: regua.frac * (parent.width - width)
-                            color: t.e ? "#d8d8dc" : "#ffffff"; border.width: 0.5; border.color: Qt.rgba(0, 0, 0, 0.3)
+                            color: t.e ? Tema.c("#d8d8dc") : Tema.c("#ffffff"); border.width: 0.5; border.color: Tema.rgba(0, 0, 0, 0.3)
                         }
                         MouseArea {
                             anchors.fill: parent; anchors.margins: -4
@@ -1021,18 +1022,18 @@ ApplicationWindow {
                                      : (texto === "—" || nomeIco === "minimizar") ? "min"
                                      : (texto === "❐" || nomeIco === "restaurar") ? "repor" : "max"
         readonly property bool vermelho: tipo === "fechar" && (mbj.containsMouse || mbj.pressed)
-        readonly property color tinta: vermelho ? "#ffffff" : "#1a1a1f"
+        readonly property color tinta: vermelho ? Tema.c("#ffffff") : Tema.c("#1a1a1f")
         Rectangle {
             anchors.centerIn: parent
             width: 28; height: 20; radius: 5
             opacity: bj.Window.active || mbj.containsMouse ? 1 : 0.62
             border.width: 1
-            border.color: Qt.rgba(0, 0, 0, 0.35)
+            border.color: Tema.rgba(0, 0, 0, 0.35)
             gradient: Gradient {
-                GradientStop { position: 0; color: bj.vermelho ? (mbj.pressed ? "#c73838" : "#ed5454")
-                                                              : mbj.pressed ? "#cccccc" : mbj.containsMouse ? "#ffffff" : "#f7f7f7" }
-                GradientStop { position: 1; color: bj.vermelho ? (mbj.pressed ? "#9e292e" : "#cc292e")
-                                                              : mbj.pressed ? "#b3b3b3" : mbj.containsMouse ? "#e6e6e6" : "#d6d6d8" }
+                GradientStop { position: 0; color: bj.vermelho ? (mbj.pressed ? Tema.c("#c73838") : Tema.c("#ed5454"))
+                                                              : mbj.pressed ? Tema.c("#cccccc") : mbj.containsMouse ? Tema.c("#ffffff") : Tema.c("#f7f7f7") }
+                GradientStop { position: 1; color: bj.vermelho ? (mbj.pressed ? Tema.c("#9e292e") : Tema.c("#cc292e"))
+                                                              : mbj.pressed ? Tema.c("#b3b3b3") : mbj.containsMouse ? Tema.c("#e6e6e6") : Tema.c("#d6d6d8") }
             }
             Rectangle { visible: bj.tipo === "min"; anchors.centerIn: parent; width: 10; height: 1.5; radius: 0.75; color: bj.tinta }
             Rectangle { visible: bj.tipo === "max"; anchors.centerIn: parent; width: 9; height: 9; color: "transparent"; border.width: 1.5; border.color: bj.tinta }
@@ -1188,14 +1189,14 @@ ApplicationWindow {
             implicitWidth: br.hovered || br.pressed ? 8 : 5
             implicitHeight: br.hovered || br.pressed ? 8 : 5
             radius: 4
-            color: t.e ? Qt.rgba(1, 1, 1, br.pressed ? 0.6 : 0.4) : Qt.rgba(0, 0, 0, br.pressed ? 0.55 : 0.35)
+            color: t.e ? Tema.rgba(1, 1, 1, br.pressed ? 0.6 : 0.4) : Tema.rgba(0, 0, 0, br.pressed ? 0.55 : 0.35)
             opacity: br.size >= 1 ? 0 : (br.active || br.hovered ? 1 : 0)
             Behavior on opacity { NumberAnimation { duration: 250 } }
             Behavior on implicitWidth { NumberAnimation { duration: 120 } }
         }
         background: Rectangle {
             implicitWidth: 14; implicitHeight: 14
-            color: t.e ? Qt.rgba(1, 1, 1, 0.04) : Qt.rgba(0, 0, 0, 0.03)
+            color: t.e ? Tema.rgba(1, 1, 1, 0.04) : Tema.rgba(0, 0, 0, 0.03)
             opacity: (br.hovered || br.pressed) && br.size < 1 ? 1 : 0
             Behavior on opacity { NumberAnimation { duration: 150 } }
         }
@@ -1301,7 +1302,7 @@ ApplicationWindow {
             x: 23; anchors.verticalCenter: parent.verticalCenter
             width: 11; height: 11; radius: 5.5
             color: ln.corEtq || "transparent"
-            border.width: 0.5; border.color: Qt.rgba(0, 0, 0, 0.2)
+            border.width: 0.5; border.color: Tema.rgba(0, 0, 0, 0.2)
         }
         Text {
             visible: !ln.titulo
@@ -1443,7 +1444,7 @@ ApplicationWindow {
             delegate: Rectangle {
                 required property var modelData
                 width: 10; height: 10; radius: 5
-                color: modelData && modelData.icone && modelData.icone.startsWith("etq:") ? "#" + modelData.icone.split(":")[1] : "#95a5a6"
+                color: modelData && modelData.icone && modelData.icone.startsWith("etq:") ? "#" + modelData.icone.split(":")[1] : Tema.c("#95a5a6")
                 border.width: 1; border.color: t.fundo
             }
         }
@@ -1484,8 +1485,8 @@ ApplicationWindow {
                 visible: miniatura.visible && !ci.fotos
                 x: (parent.width - miniatura.paintedWidth) / 2 - 2; y: (parent.height - miniatura.paintedHeight) / 2 - 2
                 width: miniatura.paintedWidth + 4; height: miniatura.paintedHeight + 4
-                color: "transparent"; border.width: 2; border.color: t.e ? "#3a3a3c" : "#ffffff"
-                Rectangle { anchors.fill: parent; anchors.margins: -1; color: "transparent"; border.width: 1; border.color: Qt.rgba(0, 0, 0, 0.15) }
+                color: "transparent"; border.width: 2; border.color: t.e ? Tema.c("#3a3a3c") : Tema.c("#ffffff")
+                Rectangle { anchors.fill: parent; anchors.margins: -1; color: "transparent"; border.width: 1; border.color: Tema.rgba(0, 0, 0, 0.15) }
             }
             Image {
                 anchors.fill: parent
@@ -1502,8 +1503,8 @@ ApplicationWindow {
             }
             Rectangle {   // vídeo: o "play" por cima
                 visible: ci.modelData.video && miniatura.visible
-                anchors.centerIn: parent; width: 28; height: 28; radius: 14; color: Qt.rgba(0, 0, 0, 0.55)
-                Ico { anchors.centerIn: parent; nome: "avancar"; lado: 14; cor: "#ffffff" }
+                anchors.centerIn: parent; width: 28; height: 28; radius: 14; color: Tema.rgba(0, 0, 0, 0.55)
+                Ico { anchors.centerIn: parent; nome: "avancar"; lado: 14; cor: Tema.c("#ffffff") }
             }
         }
         // o nome: em duas linhas no máximo, numa pílula azul quando selecionado
@@ -1812,7 +1813,7 @@ ApplicationWindow {
         enter: Transition { NumberAnimation { property: "scale"; from: 0.92; to: 1; duration: 140; easing.type: Easing.OutCubic }
                             NumberAnimation { property: "opacity"; from: 0; to: 1; duration: 120 } }
         exit: Transition { NumberAnimation { property: "opacity"; from: 1; to: 0; duration: 100 } }
-        background: Rectangle { radius: 12; color: t.e ? "#2a2a2c" : "#f4f4f6"; border.width: 0.5; border.color: t.menuBorda }
+        background: Rectangle { radius: 12; color: t.e ? Tema.c("#2a2a2c") : Tema.c("#f4f4f6"); border.width: 0.5; border.color: t.menuBorda }
         contentItem: Item {
             id: caixaRapida
             focus: true
@@ -2201,12 +2202,12 @@ ApplicationWindow {
             Rectangle {
                 visible: mu.modelData.montado
                 width: parent.width; height: 12
-                color: t.e ? "#3a3a3a" : "#e6e6e6"
-                border.width: 1; border.color: t.e ? "#4a4a4a" : "#bcbcbc"
+                color: t.e ? Tema.c("#3a3a3a") : Tema.c("#e6e6e6")
+                border.width: 1; border.color: t.e ? Tema.c("#4a4a4a") : Tema.c("#bcbcbc")
                 Rectangle {
                     x: 1; y: 1; height: parent.height - 2
                     width: Math.max(0, (parent.width - 2) * mu.modelData.usado)
-                    color: mu.modelData.usado > 0.9 ? "#da3b01" : (t.e ? "#26a0da" : "#26a0da")
+                    color: mu.modelData.usado > 0.9 ? Tema.c("#da3b01") : (t.e ? Tema.c("#26a0da") : Tema.c("#26a0da"))
                 }
             }
             Text { color: t.texto3; font.pixelSize: 12; text: mu.modelData.texto }
@@ -2599,8 +2600,8 @@ ApplicationWindow {
         focus: true
         padding: 0
         width: 480
-        Overlay.modal: Rectangle { color: Qt.rgba(0, 0, 0, 0.35) }
-        background: Rectangle { radius: 8; color: t.e ? "#202020" : "#f3f3f3"; border.width: 1; border.color: t.menuBorda }
+        Overlay.modal: Rectangle { color: Tema.rgba(0, 0, 0, 0.35) }
+        background: Rectangle { radius: 8; color: t.e ? Tema.c("#202020") : Tema.c("#f3f3f3"); border.width: 1; border.color: t.menuBorda }
         enter: Transition { NumberAnimation { property: "opacity"; from: 0; to: 1; duration: 120 }
                             NumberAnimation { property: "scale"; from: 0.96; to: 1; duration: 160; easing.type: Easing.OutCubic } }
     }
@@ -2615,8 +2616,8 @@ ApplicationWindow {
         radius: 4
         opacity: ativo ? 1 : 0.45
         color: destaque ? (rbw.pressed ? Qt.darker(t.acento, 1.15) : rbw.containsMouse ? Qt.lighter(t.acento, 1.08) : t.acento)
-                        : (rbw.containsMouse ? (t.e ? "#3a3a3a" : "#f0f0f0") : (t.e ? "#2d2d2d" : "#fbfbfb"))
-        border.width: destaque ? 0 : 1; border.color: t.e ? "#3f3f3f" : "#d6d6d6"
+                        : (rbw.containsMouse ? (t.e ? Tema.c("#3a3a3a") : Tema.c("#f0f0f0")) : (t.e ? Tema.c("#2d2d2d") : Tema.c("#fbfbfb")))
+        border.width: destaque ? 0 : 1; border.color: t.e ? Tema.c("#3f3f3f") : Tema.c("#d6d6d6")
         Text { id: tbw; anchors.centerIn: parent; text: bw.texto; color: bw.destaque ? t.acentoTexto : t.texto; font.pixelSize: 13 }
         MouseArea { id: rbw; anchors.fill: parent; hoverEnabled: true; enabled: bw.ativo; onClicked: bw.clicado() }
     }
@@ -2722,7 +2723,7 @@ ApplicationWindow {
                    text: "A senha fica guardada no chaveiro do sistema (não neste programa)."; color: t.texto3; font.pixelSize: 12 }
             Rectangle {
                 Layout.fillWidth: true; Layout.preferredHeight: 72; Layout.topMargin: 8
-                color: t.e ? "#1b1b1b" : "#ebebeb"
+                color: t.e ? Tema.c("#1b1b1b") : Tema.c("#ebebeb")
                 bottomLeftRadius: 8; bottomRightRadius: 8
                 RowLayout {
                     anchors.right: parent.right; anchors.rightMargin: 24; anchors.verticalCenter: parent.verticalCenter
@@ -2763,7 +2764,7 @@ ApplicationWindow {
             }
             Rectangle {
                 Layout.fillWidth: true; Layout.preferredHeight: 72; Layout.topMargin: 8
-                color: t.e ? "#1b1b1b" : "#ebebeb"
+                color: t.e ? Tema.c("#1b1b1b") : Tema.c("#ebebeb")
                 bottomLeftRadius: 8; bottomRightRadius: 8
                 RowLayout {
                     anchors.fill: parent; anchors.leftMargin: 24; anchors.rightMargin: 24
@@ -2821,7 +2822,7 @@ ApplicationWindow {
             }
             Rectangle {
                 Layout.fillWidth: true; Layout.preferredHeight: 64
-                color: t.e ? "#1b1b1b" : "#ebebeb"
+                color: t.e ? Tema.c("#1b1b1b") : Tema.c("#ebebeb")
                 bottomLeftRadius: 8; bottomRightRadius: 8
                 BotaoW { anchors.right: parent.right; anchors.rightMargin: 20; anchors.verticalCenter: parent.verticalCenter
                          texto: "OK"; destaque: true; onClicado: propriedades.close() }
@@ -2867,7 +2868,7 @@ ApplicationWindow {
             CaixaW { id: sempre; Layout.leftMargin: 24; texto: "Usar sempre esta aplicação para este tipo de ficheiro" }
             Rectangle {
                 Layout.fillWidth: true; Layout.preferredHeight: 72; Layout.topMargin: 6
-                color: t.e ? "#1b1b1b" : "#ebebeb"
+                color: t.e ? Tema.c("#1b1b1b") : Tema.c("#ebebeb")
                 bottomLeftRadius: 8; bottomRightRadius: 8
                 RowLayout {
                     anchors.fill: parent; anchors.leftMargin: 24; anchors.rightMargin: 24
@@ -2895,7 +2896,7 @@ ApplicationWindow {
                    color: t.texto2; font.pixelSize: 13 }
             Rectangle {
                 Layout.fillWidth: true; Layout.preferredHeight: 72; Layout.topMargin: 8
-                color: t.e ? "#1b1b1b" : "#ebebeb"
+                color: t.e ? Tema.c("#1b1b1b") : Tema.c("#ebebeb")
                 bottomLeftRadius: 8; bottomRightRadius: 8
                 RowLayout {
                     anchors.fill: parent; anchors.leftMargin: 24; anchors.rightMargin: 24
@@ -2921,7 +2922,7 @@ ApplicationWindow {
                    color: t.texto2; font.pixelSize: 13 }
             Rectangle {
                 Layout.fillWidth: true; Layout.preferredHeight: 72; Layout.topMargin: 8
-                color: t.e ? "#1b1b1b" : "#ebebeb"
+                color: t.e ? Tema.c("#1b1b1b") : Tema.c("#ebebeb")
                 bottomLeftRadius: 8; bottomRightRadius: 8
                 RowLayout {
                     anchors.fill: parent; anchors.leftMargin: 24; anchors.rightMargin: 24
@@ -2937,7 +2938,7 @@ ApplicationWindow {
     DialogoW {
         id: novaEtiqueta
         width: 380
-        property string cor: "#3498db"
+        property string cor: Tema.c("#3498db")
         onOpened: { campoEtq.text = ""; campoEtq.focar() }
         contentItem: ColumnLayout {
             spacing: 12
@@ -2948,7 +2949,7 @@ ApplicationWindow {
             Row {
                 Layout.leftMargin: 24; spacing: 8
                 Repeater {
-                    model: ["#e74c3c", "#e67e22", "#f1c40f", "#2ecc71", "#3498db", "#9b59b6", "#95a5a6"]
+                    model: [Tema.c("#e74c3c"), Tema.c("#e67e22"), Tema.c("#f1c40f"), Tema.c("#2ecc71"), Tema.c("#3498db"), Tema.c("#9b59b6"), Tema.c("#95a5a6")]
                     delegate: Rectangle {
                         required property string modelData
                         width: 26; height: 26; radius: 13; color: modelData
@@ -2959,7 +2960,7 @@ ApplicationWindow {
             }
             Rectangle {
                 Layout.fillWidth: true; Layout.preferredHeight: 72; Layout.topMargin: 8
-                color: t.e ? "#1b1b1b" : "#ebebeb"
+                color: t.e ? Tema.c("#1b1b1b") : Tema.c("#ebebeb")
                 bottomLeftRadius: 8; bottomRightRadius: 8
                 RowLayout {
                     anchors.fill: parent; anchors.leftMargin: 24; anchors.rightMargin: 24
@@ -2984,7 +2985,7 @@ ApplicationWindow {
             x: 16; y: 14; width: parent.width - 32; spacing: 8
             Text { width: parent.width; elide: Text.ElideRight; text: cartaoOp.op.titulo || ""; color: t.texto; font.pixelSize: 13; font.weight: Font.DemiBold }
             Rectangle {
-                width: parent.width; height: 4; radius: 2; color: t.e ? "#3a3a3a" : "#e0e0e0"
+                width: parent.width; height: 4; radius: 2; color: t.e ? Tema.c("#3a3a3a") : Tema.c("#e0e0e0")
                 Rectangle { width: parent.width * (cartaoOp.op.fracao || 0); height: parent.height; radius: 2; color: t.acento
                             Behavior on width { NumberAnimation { duration: 120 } } }
             }

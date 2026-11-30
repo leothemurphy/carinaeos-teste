@@ -17,7 +17,8 @@ QtObject {
             ecra: modelData
         }
     }
-    property var barra: Barra {}
+    // visual Lótus (a barra antiga continua em Barra.qml)
+    property var barra: BarraLotus {}
     property var dock: JanelaDock {}
     property var avisos: Avisos {}
     property var desligar: Desligar {}

@@ -3,6 +3,7 @@
 // redimensiona, o × apaga. Em cima, os modelos prontos.
 import QtQuick
 import QtQuick.Window
+import "file:///usr/local/share/carinaeos/comum/tema"
 
 Window {
     id: janela
@@ -14,7 +15,7 @@ Window {
     color: "transparent"
     title: "Zonas"
 
-    readonly property color ambar: "#ffb46e"
+    readonly property color ambar: Tema.c("#ffb46e")
     readonly property real passo: 0.025          // as zonas encaixam numa grelha de 2,5 %
     property var zs: []                            // [{x, y, w, h}] em frações
     property int escolhida: -1
@@ -48,14 +49,14 @@ Window {
     Shortcut { sequences: ["Delete", "Backspace"]; onActivated: if (janela.escolhida >= 0) { const l = janela.copiar(); l.splice(janela.escolhida, 1); janela.zs = l; janela.escolhida = -1; } }
 
     // o fundo: escurece o ecrã e mostra a grelha (de 10 em 10 %)
-    Rectangle { anchors.fill: parent; color: Qt.rgba(0.05, 0.04, 0.09, 0.62) }
+    Rectangle { anchors.fill: parent; color: Tema.rgba(0.05, 0.04, 0.09, 0.62) }
     Repeater {
         model: 9
-        delegate: Rectangle { required property int index; x: (index + 1) * janela.width / 10; width: 1; height: janela.height; color: Qt.rgba(1, 1, 1, 0.05) }
+        delegate: Rectangle { required property int index; x: (index + 1) * janela.width / 10; width: 1; height: janela.height; color: Tema.rgba(1, 1, 1, 0.05) }
     }
     Repeater {
         model: 9
-        delegate: Rectangle { required property int index; y: (index + 1) * janela.height / 10; height: 1; width: janela.width; color: Qt.rgba(1, 1, 1, 0.05) }
+        delegate: Rectangle { required property int index; y: (index + 1) * janela.height / 10; height: 1; width: janela.width; color: Tema.rgba(1, 1, 1, 0.05) }
     }
 
     // desenhar uma zona nova: arrastar no vazio
@@ -87,7 +88,7 @@ Window {
     Rectangle {
         id: novo
         visible: desenho.aDesenhar && width > 4
-        radius: 12; color: Qt.rgba(1, 0.71, 0.43, 0.18); border.color: janela.ambar; border.width: 2
+        radius: 12; color: Tema.rgba(1, 0.71, 0.43, 0.18); border.color: janela.ambar; border.width: 2
     }
 
     // as zonas
@@ -103,18 +104,18 @@ Window {
             width: modelData.w * janela.width - 10
             height: modelData.h * janela.height - 10
             radius: 14
-            color: esta ? Qt.rgba(1, 0.71, 0.43, 0.24) : Qt.rgba(1, 1, 1, 0.08)
+            color: esta ? Tema.rgba(1, 0.71, 0.43, 0.24) : Tema.rgba(1, 1, 1, 0.08)
             border.width: esta ? 3 : 2
-            border.color: esta ? janela.ambar : Qt.rgba(1, 1, 1, 0.4)
+            border.color: esta ? janela.ambar : Tema.rgba(1, 1, 1, 0.4)
 
             Column {
                 anchors.centerIn: parent
                 spacing: 2
                 Text { anchors.horizontalCenter: parent.horizontalCenter; text: zona.index + 1
-                       color: zona.esta ? "#ffd29e" : Qt.rgba(1, 1, 1, 0.75); font.pixelSize: Math.min(56, zona.height / 4); font.weight: Font.DemiBold }
+                       color: zona.esta ? Tema.c("#ffd29e") : Tema.rgba(1, 1, 1, 0.75); font.pixelSize: Math.min(56, zona.height / 4); font.weight: Font.DemiBold }
                 Text { anchors.horizontalCenter: parent.horizontalCenter
                        text: Math.round(zona.modelData.w * 100) + " % × " + Math.round(zona.modelData.h * 100) + " %"
-                       color: Qt.rgba(1, 1, 1, 0.5); font.pixelSize: 12 }
+                       color: Tema.rgba(1, 1, 1, 0.5); font.pixelSize: 12 }
             }
             // mover
             MouseArea {
@@ -138,8 +139,8 @@ Window {
             Rectangle {
                 anchors.right: parent.right; anchors.bottom: parent.bottom; anchors.margins: 4
                 width: 22; height: 22; radius: 6
-                color: canto.containsMouse || canto.pressed ? janela.ambar : Qt.rgba(1, 1, 1, 0.25)
-                Text { anchors.centerIn: parent; text: "⤡"; color: "#1a1424"; font.pixelSize: 14 }
+                color: canto.containsMouse || canto.pressed ? janela.ambar : Tema.rgba(1, 1, 1, 0.25)
+                Text { anchors.centerIn: parent; text: "⤡"; color: Tema.c("#1a1424"); font.pixelSize: 14 }
                 MouseArea {
                     id: canto
                     anchors.fill: parent; anchors.margins: -6
@@ -164,8 +165,8 @@ Window {
             Rectangle {
                 anchors.right: parent.right; anchors.top: parent.top; anchors.margins: 6
                 width: 26; height: 26; radius: 13
-                color: apagar.containsMouse ? "#e0565b" : Qt.rgba(0, 0, 0, 0.35)
-                Text { anchors.centerIn: parent; text: "✕"; color: "white"; font.pixelSize: 13 }
+                color: apagar.containsMouse ? Tema.c("#e0565b") : Tema.rgba(0, 0, 0, 0.35)
+                Text { anchors.centerIn: parent; text: "✕"; color: Tema.c("#ffffff"); font.pixelSize: 13 }
                 MouseArea {
                     id: apagar
                     anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
@@ -183,8 +184,8 @@ Window {
         width: Math.min(janela.width - 40, conteudo.implicitWidth + 32)
         height: conteudo.implicitHeight + 24
         radius: 16
-        color: Qt.rgba(0.10, 0.09, 0.14, 0.96)
-        border.color: Qt.rgba(1, 1, 1, 0.14)
+        color: Tema.rgba(0.10, 0.09, 0.14, 0.96)
+        border.color: Tema.rgba(1, 1, 1, 0.14)
         MouseArea { anchors.fill: parent }          // os cliques na barra não desenham zonas
         Column {
             id: conteudo
@@ -193,9 +194,9 @@ Window {
             spacing: 10
             Row {
                 spacing: 12
-                Text { text: "Zonas"; color: "#f6f2ff"; font.pixelSize: 18; font.weight: Font.DemiBold; anchors.verticalCenter: parent.verticalCenter }
+                Text { text: "Zonas"; color: Tema.c("#f6f2ff"); font.pixelSize: 18; font.weight: Font.DemiBold; anchors.verticalCenter: parent.verticalCenter }
                 Text { text: "arraste no vazio para desenhar  ·  arraste uma zona para a mover  ·  ⤡ muda o tamanho  ·  ✕ apaga"
-                       color: "#b9b0cc"; font.pixelSize: 12; anchors.verticalCenter: parent.verticalCenter }
+                       color: Tema.c("#b9b0cc"); font.pixelSize: 12; anchors.verticalCenter: parent.verticalCenter }
             }
             Flow {
                 width: parent.width
@@ -205,17 +206,17 @@ Window {
                     delegate: Rectangle {
                         required property var modelData
                         width: tm.implicitWidth + 26; height: 32; radius: 16
-                        color: rm.containsMouse ? Qt.rgba(1, 1, 1, 0.12) : Qt.rgba(1, 1, 1, 0.06)
-                        border.color: Qt.rgba(1, 1, 1, 0.14)
-                        Text { id: tm; anchors.centerIn: parent; text: modelData.nome; color: "#f6f2ff"; font.pixelSize: 13 }
+                        color: rm.containsMouse ? Tema.rgba(1, 1, 1, 0.12) : Tema.rgba(1, 1, 1, 0.06)
+                        border.color: Tema.rgba(1, 1, 1, 0.14)
+                        Text { id: tm; anchors.centerIn: parent; text: modelData.nome; color: Tema.c("#f6f2ff"); font.pixelSize: 13 }
                         MouseArea { id: rm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: janela.carregar(modelData.z) }
                     }
                 }
                 Rectangle {
                     width: tl.implicitWidth + 26; height: 32; radius: 16
-                    color: rl.containsMouse ? Qt.rgba(1, 0.35, 0.35, 0.22) : Qt.rgba(1, 1, 1, 0.06)
-                    border.color: Qt.rgba(1, 1, 1, 0.14)
-                    Text { id: tl; anchors.centerIn: parent; text: "Limpar"; color: "#ffb3b3"; font.pixelSize: 13 }
+                    color: rl.containsMouse ? Tema.rgba(1, 0.35, 0.35, 0.22) : Tema.rgba(1, 1, 1, 0.06)
+                    border.color: Tema.rgba(1, 1, 1, 0.14)
+                    Text { id: tl; anchors.centerIn: parent; text: "Limpar"; color: Tema.c("#ffb3b3"); font.pixelSize: 13 }
                     MouseArea { id: rl; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { janela.zs = []; janela.escolhida = -1; } }
                 }
             }
@@ -227,21 +228,21 @@ Window {
                     text: zonas.mensagem !== "" ? zonas.mensagem
                           : "Para usar: arraste uma janela com <b>Shift</b> e largue-a numa zona, ou <b>Windows + Alt + 1…9</b>."
                     textFormat: Text.StyledText
-                    color: zonas.mensagem !== "" ? "#ffb3b3" : "#b9b0cc"; font.pixelSize: 12; wrapMode: Text.WordWrap
+                    color: zonas.mensagem !== "" ? Tema.c("#ffb3b3") : Tema.c("#b9b0cc"); font.pixelSize: 12; wrapMode: Text.WordWrap
                 }
                 Row {
                     anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
                     spacing: 8
                     Rectangle {
                         width: 100; height: 36; radius: 10
-                        color: rc.containsMouse ? Qt.rgba(1, 1, 1, 0.12) : Qt.rgba(1, 1, 1, 0.07)
-                        Text { anchors.centerIn: parent; text: "Cancelar"; color: "#f6f2ff"; font.pixelSize: 14 }
+                        color: rc.containsMouse ? Tema.rgba(1, 1, 1, 0.12) : Tema.rgba(1, 1, 1, 0.07)
+                        Text { anchors.centerIn: parent; text: "Cancelar"; color: Tema.c("#f6f2ff"); font.pixelSize: 14 }
                         MouseArea { id: rc; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: Qt.quit() }
                     }
                     Rectangle {
                         width: 110; height: 36; radius: 10
-                        color: rg.containsMouse ? "#ffc58e" : janela.ambar
-                        Text { anchors.centerIn: parent; text: "Guardar"; color: "#1a1424"; font.pixelSize: 14; font.weight: Font.DemiBold }
+                        color: rg.containsMouse ? Tema.c("#ffc58e") : janela.ambar
+                        Text { anchors.centerIn: parent; text: "Guardar"; color: Tema.c("#1a1424"); font.pixelSize: 14; font.weight: Font.DemiBold }
                         MouseArea { id: rg; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: janela.guardar() }
                     }
                 }

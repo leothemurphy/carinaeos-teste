@@ -8,6 +8,46 @@
 #   firewall estado          -> "ligado" ou "desligado", e os serviços abertos
 # Os serviços só ficam abertos para a rede de casa (endereços privados), nunca para a internet.
 set -e
+
+# ---- o firewall do CarinaeOS (nftables: /etc/carinaeos/firewall.nft, carinaeos-firewall.service) ----------
+# Quando existe, é ele o firewall (o ufw fica desligado, para não haver dois). Os serviços da rede de casa
+# (SSH, pastas, KDE Connect, descoberta, VNC) já estão no firewall.nft, só para endereços privados.
+if [ -f /etc/carinaeos/firewall.nft ] && grep -q nft /etc/systemd/system/carinaeos-firewall.service 2>/dev/null; then
+  anotar_nft() {
+    mkdir -p /var/lib/carinaeos
+    regras=$(nft list table inet carinaeos_firewall 2>/dev/null | grep dport || true)
+    {
+      echo "$regras" | grep -Eq '\b22\b' && echo ssh
+      echo "$regras" | grep -Eq '\b445\b' && echo partilha
+      echo "$regras" | grep -Eq '\b1714\b' && echo kdeconnect
+      echo "$regras" | grep -Eq '\b(5357|5355|3702|5353)\b' && echo descoberta
+      echo "$regras" | grep -Eq '\b5901\b' && echo vnc
+      echo "$regras" | grep -Eq '\b6600\b' && echo musica
+    } | sort -u > /var/lib/carinaeos/firewall-abertos || true
+    chmod 644 /var/lib/carinaeos/firewall-abertos 2>/dev/null || true
+  }
+  case "$1" in
+    ligar)
+      systemctl enable carinaeos-firewall >/dev/null 2>&1 || true
+      systemctl restart carinaeos-firewall
+      # o ufw antigo desligado (dois firewalls ao mesmo tempo bloqueavam o que este deixa passar)
+      command -v ufw >/dev/null && ufw --force disable >/dev/null 2>&1 || true
+      anotar_nft; echo ligado ;;
+    desligar)
+      systemctl stop carinaeos-firewall
+      systemctl disable carinaeos-firewall >/dev/null 2>&1 || true
+      : > /var/lib/carinaeos/firewall-abertos 2>/dev/null || true
+      echo desligado ;;
+    abrir|fechar) anotar_nft ;;    # já está no firewall.nft (só para a rede de casa)
+    anotar) anotar_nft ;;
+    estado)
+      if systemctl is-active -q carinaeos-firewall; then echo ligado; else echo desligado; fi
+      anotar_nft; cat /var/lib/carinaeos/firewall-abertos ;;
+    *) echo "uso: $0 ligar | desligar | abrir SERVIÇO | fechar SERVIÇO | estado" >&2; exit 2 ;;
+  esac
+  exit 0
+fi
+
 command -v ufw >/dev/null || { echo "ufw não está instalado" >&2; exit 1; }
 
 REDES="10.0.0.0/8 172.16.0.0/12 192.168.0.0/16 fe80::/10 fd00::/8"

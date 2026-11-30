@@ -8,6 +8,7 @@
 import QtQuick
 import QtQuick.Window
 import CarinaeOS.Base
+import "file:///usr/local/share/carinaeos/comum/tema"
 
 Window {
     id: janela
@@ -40,7 +41,7 @@ Window {
     color: "transparent"
     title: "CarinaeOS Zonas"
 
-    Rectangle { anchors.fill: parent; color: Qt.rgba(0.04, 0.03, 0.08, 0.25) }
+    Rectangle { anchors.fill: parent; color: Tema.rgba(0.04, 0.03, 0.08, 0.25) }
 
     Repeater {
         model: janela.lista
@@ -53,14 +54,14 @@ Window {
             width: Math.round(modelData.w * janela.width) - 12
             height: Math.round(modelData.h * janela.height) - 12
             radius: 14
-            color: aceso ? Qt.rgba(1, 0.71, 0.43, 0.30) : Qt.rgba(1, 1, 1, 0.07)
+            color: aceso ? Tema.rgba(1, 0.71, 0.43, 0.30) : Tema.rgba(1, 1, 1, 0.07)
             border.width: aceso ? 3 : 2
-            border.color: aceso ? "#ffb46e" : Qt.rgba(1, 1, 1, 0.35)
+            border.color: aceso ? Tema.c("#ffb46e") : Tema.rgba(1, 1, 1, 0.35)
             Behavior on color { ColorAnimation { duration: 90 } }
             Text {
                 anchors.centerIn: parent
                 text: index + 1
-                color: parent.aceso ? "#ffd29e" : Qt.rgba(1, 1, 1, 0.55)
+                color: parent.aceso ? Tema.c("#ffd29e") : Tema.rgba(1, 1, 1, 0.55)
                 font.pixelSize: Math.min(64, parent.height / 4)
                 font.weight: Font.DemiBold
             }
@@ -70,7 +71,7 @@ Window {
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: parent.bottom; anchors.bottomMargin: 18
         text: "Largue a janela numa zona  ·  solte o Shift para a pousar à vontade"
-        color: Qt.rgba(1, 1, 1, 0.7); font.pixelSize: 13
-        style: Text.Outline; styleColor: Qt.rgba(0, 0, 0, 0.5)
+        color: Tema.rgba(1, 1, 1, 0.7); font.pixelSize: 13
+        style: Text.Outline; styleColor: Tema.rgba(0, 0, 0, 0.5)
     }
 }

@@ -3,6 +3,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 import QtQuick.Window
+import "file:///usr/local/share/carinaeos/comum/tema"
 
 ApplicationWindow {
     id: janela
@@ -10,14 +11,14 @@ ApplicationWindow {
     minimumWidth: 760; minimumHeight: 560
     visible: true
     title: "Telas"
-    color: "#0c0a14"
+    color: Tema.c("#0c0a14")
     font.family: "Inter"; font.pixelSize: 14
 
-    readonly property color ambar: "#ffb46e"
-    readonly property color rosa: "#ff6f91"
-    readonly property color texto: "#f6f2ff"
-    readonly property color suave: "#b9b0cc"
-    readonly property color cartao: Qt.rgba(1, 1, 1, 0.05)
+    readonly property color ambar: Tema.c("#ffb46e")
+    readonly property color rosa: Tema.c("#ff6f91")
+    readonly property color texto: Tema.c("#f6f2ff")
+    readonly property color suave: Tema.c("#b9b0cc")
+    readonly property color cartao: Tema.rgba(1, 1, 1, 0.05)
     readonly property var nomesRot: ({ normal: "Normal", left: "90° à esquerda", inverted: "180° (de cabeça para baixo)", right: "90° à direita" })
 
     // cópia editável das saídas
@@ -103,7 +104,7 @@ ApplicationWindow {
             Layout.preferredHeight: 260
             radius: 16
             color: janela.cartao
-            border.color: Qt.rgba(1, 1, 1, 0.08)
+            border.color: Tema.rgba(1, 1, 1, 0.08)
 
             // escala para caber tudo com folga
             readonly property var caixa: {
@@ -132,9 +133,9 @@ ApplicationWindow {
                     y: arrasto.active ? y : palco.oy + modelData.y * palco.escala
                     width: t[0] * palco.escala - 4; height: t[1] * palco.escala - 4
                     radius: 10
-                    color: janela.escolhida === index ? Qt.rgba(1, 0.7, 0.43, 0.22) : Qt.rgba(1, 1, 1, 0.08)
+                    color: janela.escolhida === index ? Tema.rgba(1, 0.7, 0.43, 0.22) : Tema.rgba(1, 1, 1, 0.08)
                     border.width: 2
-                    border.color: janela.escolhida === index ? janela.ambar : Qt.rgba(1, 1, 1, 0.25)
+                    border.color: janela.escolhida === index ? janela.ambar : Tema.rgba(1, 1, 1, 0.25)
                     z: arrasto.active ? 2 : 1
 
                     Column {
@@ -182,7 +183,7 @@ ApplicationWindow {
                         id: rotulo
                         anchors.centerIn: parent
                         text: (index + 1) + "  " + janela.nomeDe(modelData) + (modelData.monitor ? "  ·  " + modelData.nome : "")
-                        color: janela.escolhida === index ? "#1b1030" : janela.texto
+                        color: janela.escolhida === index ? Tema.c("#1b1030") : janela.texto
                         font.weight: janela.escolhida === index ? Font.DemiBold : Font.Normal
                     }
                     MouseArea { anchors.fill: parent; onClicked: janela.escolhida = index }
@@ -196,7 +197,7 @@ ApplicationWindow {
             Layout.fillHeight: true
             radius: 16
             color: janela.cartao
-            border.color: Qt.rgba(1, 1, 1, 0.08)
+            border.color: Tema.rgba(1, 1, 1, 0.08)
             visible: janela.saidas.length > 0
             readonly property var s: janela.saidas[janela.escolhida] || null
 
@@ -298,7 +299,7 @@ ApplicationWindow {
     Rectangle {
         id: confirmar
         anchors.fill: parent
-        color: Qt.rgba(0, 0, 0, 0.6)
+        color: Tema.rgba(0, 0, 0, 0.6)
         visible: false
         property int resta: 15
         function abrir() { resta = 15; visible = true; contador.start() }
@@ -310,7 +311,7 @@ ApplicationWindow {
         Rectangle {
             anchors.centerIn: parent
             width: 440; height: col.implicitHeight + 48; radius: 18
-            color: "#1b1726"; border.color: Qt.rgba(1, 1, 1, 0.1)
+            color: Tema.c("#1b1726"); border.color: Tema.rgba(1, 1, 1, 0.1)
             Column {
                 id: col
                 anchors.centerIn: parent
@@ -347,7 +348,7 @@ ApplicationWindow {
             width: 190; height: 150
             visible: true
             Rectangle {
-                anchors.fill: parent; radius: 22; color: "#e61b1726"; border.color: janela.ambar; border.width: 2
+                anchors.fill: parent; radius: 22; color: Tema.c("#e61b1726"); border.color: janela.ambar; border.width: 2
                 Column {
                     anchors.centerIn: parent
                     Text { anchors.horizontalCenter: parent.horizontalCenter; text: indice >= 0 ? indice + 1 : "?"; color: janela.ambar; font.pixelSize: 72; font.weight: Font.Bold }
@@ -365,8 +366,8 @@ ApplicationWindow {
         signal clicado()
         implicitWidth: t.implicitWidth + 36; implicitHeight: 38; radius: 19
         opacity: enabled ? 1 : 0.4
-        color: destaque ? (area.containsMouse ? "#ffc58c" : janela.ambar) : (area.containsMouse ? Qt.rgba(1, 1, 1, 0.14) : Qt.rgba(1, 1, 1, 0.08))
-        Text { id: t; anchors.centerIn: parent; text: b.texto; color: b.destaque ? "#1b1030" : janela.texto; font.weight: Font.DemiBold }
+        color: destaque ? (area.containsMouse ? Tema.c("#ffc58c") : janela.ambar) : (area.containsMouse ? Tema.rgba(1, 1, 1, 0.14) : Tema.rgba(1, 1, 1, 0.08))
+        Text { id: t; anchors.centerIn: parent; text: b.texto; color: b.destaque ? Tema.c("#1b1030") : janela.texto; font.weight: Font.DemiBold }
         MouseArea { id: area; anchors.fill: parent; hoverEnabled: true; onClicked: b.clicado() }
     }
     component Interruptor: Rectangle {
@@ -375,8 +376,8 @@ ApplicationWindow {
         signal alternado(bool v)
         implicitWidth: 46; implicitHeight: 26; radius: 13
         opacity: enabled ? 1 : 0.4
-        color: ligado ? janela.ambar : Qt.rgba(1, 1, 1, 0.15)
-        Rectangle { width: 20; height: 20; radius: 10; y: 3; x: i.ligado ? 23 : 3; color: "white"; Behavior on x { NumberAnimation { duration: 120 } } }
+        color: ligado ? janela.ambar : Tema.rgba(1, 1, 1, 0.15)
+        Rectangle { width: 20; height: 20; radius: 10; y: 3; x: i.ligado ? 23 : 3; color: Tema.c("#ffffff"); Behavior on x { NumberAnimation { duration: 120 } } }
         MouseArea { anchors.fill: parent; onClicked: i.alternado(!i.ligado) }
     }
     component Escolha: ComboBox {
@@ -388,7 +389,7 @@ ApplicationWindow {
         opacity: enabled ? 1 : 0.4
         currentIndex: { for (var k = 0; k < count; k++) if (model[k] && model[k].valor === valor) return k; return -1 }
         onActivated: (k) => c.escolhido(model[k].valor)
-        background: Rectangle { radius: 10; color: Qt.rgba(1, 1, 1, c.hovered ? 0.12 : 0.07); border.color: c.activeFocus ? janela.ambar : Qt.rgba(1, 1, 1, 0.12) }
+        background: Rectangle { radius: 10; color: Tema.rgba(1, 1, 1, c.hovered ? 0.12 : 0.07); border.color: c.activeFocus ? janela.ambar : Tema.rgba(1, 1, 1, 0.12) }
         contentItem: Text { leftPadding: 12; text: c.displayText; color: janela.texto; verticalAlignment: Text.AlignVCenter; elide: Text.ElideRight }
         indicator: Text { x: c.width - width - 12; anchors.verticalCenter: parent.verticalCenter; text: "▾"; color: janela.suave }
         delegate: ItemDelegate {
@@ -397,8 +398,8 @@ ApplicationWindow {
             width: c.width
             highlighted: c.highlightedIndex === index
             contentItem: Text { text: modelData.texto; color: modelData.valor === c.valor ? janela.ambar : janela.texto }
-            background: Rectangle { color: parent.highlighted ? Qt.rgba(1, 1, 1, 0.1) : "transparent" }
+            background: Rectangle { color: parent.highlighted ? Tema.rgba(1, 1, 1, 0.1) : "transparent" }
         }
-        popup.background: Rectangle { color: "#1b1726"; radius: 10; border.color: Qt.rgba(1, 1, 1, 0.12) }
+        popup.background: Rectangle { color: Tema.c("#1b1726"); radius: 10; border.color: Tema.rgba(1, 1, 1, 0.12) }
     }
 }

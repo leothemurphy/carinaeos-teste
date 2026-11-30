@@ -14,31 +14,46 @@ import CarinaeOS.Compat as PlasmaCore
 import CarinaeOS.Compat as Mpris
 import CarinaeOS.Compat as P5Support
 import CarinaeOS.Compat as Kirigami
+import "file:///usr/local/share/carinaeos/comum/tema"
 
 PlasmoidItem {
     id: raiz
     preferredRepresentation: fullRepresentation
 
-    readonly property color ambar: "#ffb46e"
+    readonly property color ambar: Tema.c("#ffb46e")
     // para onde abre a janela dos controlos: para baixo na barra de cima, para cima na Dock de baixo
     property int localizacao: PlasmaCore.Types.TopEdge
 
-    // ---- o leitor MPD entre os leitores MPRIS ------------------------------------------------
+    // ---- o leitor: o MPD (Pulsar), o Carinae Tube, o YouTube Music ou outro que esteja a tocar ----------
+    // fica o que está a tocar; entre vários, o MPD e depois os nossos (Tube / YouTube Music)
     Mpris.Mpris2Model { id: leitores }
-    property int indiceMpd: -1
+    property var lista: []
     Instantiator {
         model: leitores
         delegate: QtObject {
-            required property int index
-            required property string identity
-            readonly property bool eMpd: /music player daemon|mpd/i.test(identity)
-            Component.onCompleted: if (eMpd) raiz.indiceMpd = index
-            Component.onDestruction: if (eMpd && raiz.indiceMpd === index) raiz.indiceMpd = -1
+            required property var container
+            Component.onCompleted: raiz.lista = raiz.lista.concat([container])
+            Component.onDestruction: { const c = container; raiz.lista = raiz.lista.filter(x => x !== c); }
         }
     }
-    onIndiceMpdChanged: if (indiceMpd >= 0) leitores.currentIndex = indiceMpd
-    readonly property var p: indiceMpd >= 0 ? leitores.currentPlayer : null
-
+    function eMpdDe(c) { return !!c && /music player daemon|mpd/i.test(c.identity || ""); }
+    readonly property var p: {
+        let melhor = null, nota = -1;
+        for (const c of lista) {
+            if (!c) continue;
+            const st = c.playbackStatus;
+            let n = st === Mpris.PlaybackStatus.Playing ? 100 : st === Mpris.PlaybackStatus.Paused ? 10 : -1;
+            if (n < 0) continue;
+            if (eMpdDe(c)) n += 5;
+            else if (/tube|youtube|music|pulsar/i.test((c.identity || "") + " " + (c.desktopEntry || ""))) n += 3;
+            if (n > nota) { nota = n; melhor = c; }
+        }
+        return melhor;
+    }
+    readonly property bool eMpd: eMpdDe(p)
+    readonly property string nomeLeitor: !p ? "" : eMpd ? "Pulsar Player"
+        : /youtube music/i.test(p.identity + " " + p.desktopEntry) ? "YouTube Music"
+        : /tube/i.test(p.identity + " " + p.desktopEntry) ? "Carinae Tube" : (p.identity || "Música")
     readonly property int estado: p ? p.playbackStatus : 0
     readonly property bool tocando: estado === Mpris.PlaybackStatus.Playing
     readonly property bool ativo: estado === Mpris.PlaybackStatus.Playing || estado === Mpris.PlaybackStatus.Paused
@@ -77,7 +92,7 @@ PlasmoidItem {
         height: Math.max(16, parent.height - 6)
         width: linha.implicitWidth + 16
         radius: height / 2
-        color: rato.containsMouse || janela.visible ? Qt.rgba(1, 1, 1, 0.16) : Qt.rgba(1, 1, 1, 0.07)
+        color: rato.containsMouse || janela.visible ? Tema.rgba(1, 1, 1, 0.16) : Tema.rgba(1, 1, 1, 0.07)
         Behavior on color { ColorAnimation { duration: 120 } }
 
         Row {
@@ -87,26 +102,24 @@ PlasmoidItem {
             Rectangle {
                 width: pilula.height - 6; height: width; radius: 4; clip: true
                 anchors.verticalCenter: parent.verticalCenter
-                color: Qt.rgba(1, 1, 1, 0.12)
+                color: Tema.rgba(1, 1, 1, 0.12)
                 Kirigami.Icon { anchors.fill: parent; anchors.margins: 2; source: "carinaeos-pulsar"; visible: capaMini.status !== Image.Ready }
                 Image { id: capaMini; anchors.fill: parent; source: raiz.capa; fillMode: Image.PreserveAspectCrop; asynchronous: true; sourceSize: Qt.size(64, 64) }
             }
-            Row {      // equalizador: mexe enquanto toca
+            Row {
+                id: eqLeve      // equalizador: mexe enquanto toca
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: 2
+                // CarinaeOS leve: 4 passos por segundo (antes eram 60 quadros por segundo)
+                property int passo: 0
+                Timer { running: raiz.tocando; repeat: true; interval: 250; onTriggered: eqLeve.passo = (eqLeve.passo + 1) % 4 }
                 Repeater {
                     model: 3
                     Rectangle {
                         required property int index
                         width: 2.5; radius: 1; color: raiz.ambar
                         anchors.bottom: parent.bottom
-                        height: raiz.tocando ? altura : 4
-                        property real altura: 6
-                        SequentialAnimation on altura {
-                            running: raiz.tocando; loops: Animation.Infinite
-                            NumberAnimation { to: 11 - index * 2; duration: 260 + index * 90; easing.type: Easing.InOutSine }
-                            NumberAnimation { to: 4 + index; duration: 300 + index * 70; easing.type: Easing.InOutSine }
-                        }
+                        height: raiz.tocando ? [[10, 5, 8, 4], [6, 10, 4, 8], [8, 4, 10, 6]][index][eqLeve.passo] : 4
                     }
                 }
             }
@@ -115,7 +128,7 @@ PlasmoidItem {
                 width: Math.min(implicitWidth, 260)
                 elide: Text.ElideRight
                 text: raiz.titulo + (raiz.artista ? "  ·  " + raiz.artista : "")
-                color: "white"
+                color: Tema.c("#ffffff")
                 font.pixelSize: Math.round(pilula.height * 0.55)
                 font.weight: Font.Medium
             }
@@ -126,7 +139,10 @@ PlasmoidItem {
             hoverEnabled: true
             acceptedButtons: Qt.LeftButton | Qt.MiddleButton
             onClicked: (m) => { if (raiz.p) raiz.p.PlayPause(); }
-            onWheel: (w) => raiz.correr("mpc -q volume " + (w.angleDelta.y > 0 ? "+5" : "-5"))
+            onWheel: (w) => {
+                if (raiz.eMpd) raiz.correr("mpc -q volume " + (w.angleDelta.y > 0 ? "+5" : "-5"));
+                else if (raiz.p) raiz.p.volume = Math.max(0, Math.min(1, raiz.p.volume + (w.angleDelta.y > 0 ? 0.05 : -0.05)));
+            }
         }
     }
 
@@ -157,12 +173,12 @@ PlasmoidItem {
         signal clicado()
         width: lado; height: lado; radius: lado / 2
         color: grande ? (mb.containsMouse ? Qt.lighter(raiz.ambar, 1.1) : raiz.ambar)
-                      : (mb.containsMouse ? Qt.rgba(1, 1, 1, 0.14) : "transparent")
+                      : (mb.containsMouse ? Tema.rgba(1, 1, 1, 0.14) : "transparent")
         Kirigami.Icon {
             anchors.centerIn: parent
             width: b.lado * (b.grande ? 0.46 : 0.52); height: width
             source: b.icone; isMask: true
-            color: b.grande ? "#1a1208" : (b.ligado ? raiz.ambar : "white")
+            color: b.grande ? Tema.c("#1a1208") : (b.ligado ? raiz.ambar : Tema.c("#ffffff"))
         }
         MouseArea { id: mb; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: b.clicado() }
     }
@@ -181,8 +197,8 @@ PlasmoidItem {
             width: 320
             height: coluna.height + 32
             radius: 18
-            color: Qt.rgba(0.09, 0.08, 0.13, 0.96)
-            border.color: Qt.rgba(1, 1, 1, 0.14)
+            color: Tema.rgba(0.09, 0.08, 0.13, 0.96)
+            border.color: Tema.rgba(1, 1, 1, 0.14)
             opacity: janela.visible ? 1 : 0
             Behavior on opacity { NumberAnimation { duration: 140 } }
             HoverHandler { id: sobreJanela; onHoveredChanged: if (!hovered) fechar.restart(); else fechar.stop() }
@@ -194,29 +210,29 @@ PlasmoidItem {
                 Row {      // Pulsar Player
                     spacing: 8
                     Kirigami.Icon { source: "carinaeos-pulsar"; width: 22; height: 22; anchors.verticalCenter: parent.verticalCenter }
-                    Text { text: "Pulsar Player"; color: "#ffcf8f"; font.pixelSize: 13; font.weight: Font.DemiBold; font.letterSpacing: 0.6; anchors.verticalCenter: parent.verticalCenter }
+                    Text { text: raiz.nomeLeitor; color: Tema.c("#ffcf8f"); font.pixelSize: 13; font.weight: Font.DemiBold; font.letterSpacing: 0.6; anchors.verticalCenter: parent.verticalCenter }
                 }
 
                 Rectangle {      // capa grande
                     width: parent.width; height: width; radius: 12; clip: true
                     gradient: Gradient {
-                        GradientStop { position: 0; color: "#3b2a55" }
-                        GradientStop { position: 1; color: "#7a3550" }
+                        GradientStop { position: 0; color: Tema.c("#3b2a55") }
+                        GradientStop { position: 1; color: Tema.c("#7a3550") }
                     }
                     Kirigami.Icon { anchors.centerIn: parent; width: parent.width * 0.35; height: width; source: "carinaeos-pulsar"; visible: capaGrande.status !== Image.Ready }
                     Image { id: capaGrande; anchors.fill: parent; source: raiz.capa; fillMode: Image.PreserveAspectCrop; asynchronous: true; sourceSize: Qt.size(600, 600) }
                 }
                 Column {
                     width: parent.width; spacing: 2
-                    Text { width: parent.width; text: raiz.titulo || "—"; color: "white"; font.pixelSize: 17; font.weight: Font.Bold; elide: Text.ElideRight }
-                    Text { width: parent.width; text: [raiz.artista, raiz.album].filter(x => x).join(" · "); color: "#b9b0cc"; font.pixelSize: 13; elide: Text.ElideRight }
+                    Text { width: parent.width; text: raiz.titulo || "—"; color: Tema.c("#ffffff"); font.pixelSize: 17; font.weight: Font.Bold; elide: Text.ElideRight }
+                    Text { width: parent.width; text: [raiz.artista, raiz.album].filter(x => x).join(" · "); color: Tema.c("#b9b0cc"); font.pixelSize: 13; elide: Text.ElideRight }
                 }
                 // tempo
                 Column {
                     width: parent.width; spacing: 4
                     Rectangle {
                         id: barraTempo
-                        width: parent.width; height: 5; radius: 2.5; color: Qt.rgba(1, 1, 1, 0.15)
+                        width: parent.width; height: 5; radius: 2.5; color: Tema.rgba(1, 1, 1, 0.15)
                         readonly property real fr: raiz.p && raiz.p.length > 0 ? Math.min(1, raiz.p.position / raiz.p.length) : 0
                         Rectangle { width: parent.width * barraTempo.fr; height: parent.height; radius: 2.5; color: raiz.ambar }
                         MouseArea {
@@ -231,9 +247,9 @@ PlasmoidItem {
                     }
                     RowLayout {
                         width: parent.width
-                        Text { text: raiz.p ? raiz.hms(raiz.p.position) : "0:00"; color: "#b9b0cc"; font.pixelSize: 11 }
+                        Text { text: raiz.p ? raiz.hms(raiz.p.position) : "0:00"; color: Tema.c("#b9b0cc"); font.pixelSize: 11 }
                         Item { Layout.fillWidth: true }
-                        Text { text: raiz.p ? raiz.hms(raiz.p.length) : "0:00"; color: "#b9b0cc"; font.pixelSize: 11 }
+                        Text { text: raiz.p ? raiz.hms(raiz.p.length) : "0:00"; color: Tema.c("#b9b0cc"); font.pixelSize: 11 }
                     }
                 }
                 // controlos
@@ -241,29 +257,30 @@ PlasmoidItem {
                     anchors.horizontalCenter: parent.horizontalCenter
                     spacing: 10
                     Botao { icone: "media-playlist-shuffle"; ligado: raiz.p && raiz.p.shuffle === Mpris.ShuffleStatus.On; anchors.verticalCenter: parent.verticalCenter
-                            onClicado: raiz.correr("mpc -q random") }
+                            onClicado: raiz.eMpd ? raiz.correr("mpc -q random") : (raiz.p && (raiz.p.shuffle = raiz.p.shuffle === Mpris.ShuffleStatus.On ? Mpris.ShuffleStatus.Off : Mpris.ShuffleStatus.On)) }
                     Botao { icone: "media-skip-backward"; anchors.verticalCenter: parent.verticalCenter; onClicado: raiz.p && raiz.p.Previous() }
                     Botao { grande: true; lado: 50; icone: raiz.tocando ? "media-playback-pause" : "media-playback-start"
                             onClicado: raiz.p && raiz.p.PlayPause() }
                     Botao { icone: "media-skip-forward"; anchors.verticalCenter: parent.verticalCenter; onClicado: raiz.p && raiz.p.Next() }
                     Botao { icone: "media-playlist-repeat"; ligado: raiz.p && raiz.p.loopStatus > Mpris.LoopStatus.None; anchors.verticalCenter: parent.verticalCenter
-                            onClicado: raiz.correr("mpc -q repeat") }
+                            onClicado: raiz.eMpd ? raiz.correr("mpc -q repeat") : (raiz.p && (raiz.p.loopStatus = raiz.p.loopStatus > Mpris.LoopStatus.None ? Mpris.LoopStatus.None : Mpris.LoopStatus.Playlist)) }
                 }
                 // volume (do MPD)
                 RowLayout {
                     width: parent.width; spacing: 10
-                    Kirigami.Icon { source: "audio-volume-medium"; isMask: true; color: "white"; Layout.preferredWidth: 16; Layout.preferredHeight: 16 }
+                    Kirigami.Icon { source: "audio-volume-medium"; isMask: true; color: Tema.c("#ffffff"); Layout.preferredWidth: 16; Layout.preferredHeight: 16 }
                     Rectangle {
                         id: barraVol
-                        Layout.fillWidth: true; height: 5; radius: 2.5; color: Qt.rgba(1, 1, 1, 0.15)
+                        Layout.fillWidth: true; height: 5; radius: 2.5; color: Tema.rgba(1, 1, 1, 0.15)
                         property real v: raiz.p ? raiz.p.volume : 0
-                        Rectangle { width: parent.width * Math.max(0, Math.min(1, barraVol.v)); height: parent.height; radius: 2.5; color: "white" }
+                        Rectangle { width: parent.width * Math.max(0, Math.min(1, barraVol.v)); height: parent.height; radius: 2.5; color: Tema.c("#ffffff") }
                         MouseArea {
                             anchors.fill: parent; anchors.margins: -8; cursorShape: Qt.PointingHandCursor
                             function por(x) {
                                 const v = Math.round(Math.max(0, Math.min(1, (x - 8) / barraVol.width)) * 100);
                                 barraVol.v = v / 100;
-                                raiz.correr("mpc -q volume " + v);
+                                if (raiz.eMpd) raiz.correr("mpc -q volume " + v);
+                                else if (raiz.p) raiz.p.volume = v / 100;
                             }
                             onPressed: (m) => por(m.x)
                             onPositionChanged: (m) => { if (pressed) por(m.x); }
@@ -275,17 +292,17 @@ PlasmoidItem {
                     width: parent.width; spacing: 8
                     Rectangle {
                         Layout.fillWidth: true; height: 34; radius: 17
-                        color: ma.containsMouse ? Qt.rgba(1, 1, 1, 0.16) : Qt.rgba(1, 1, 1, 0.08)
-                        Text { anchors.centerIn: parent; text: "Abrir o Música"; color: "white"; font.pixelSize: 13; font.weight: Font.DemiBold }
+                        color: ma.containsMouse ? Tema.rgba(1, 1, 1, 0.16) : Tema.rgba(1, 1, 1, 0.08)
+                        Text { anchors.centerIn: parent; text: raiz.eMpd ? "Abrir o Música" : "Abrir " + raiz.nomeLeitor; color: Tema.c("#ffffff"); font.pixelSize: 13; font.weight: Font.DemiBold }
                         MouseArea { id: ma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-                                    onClicked: { janela.visible = false; raiz.correr("carinaeos-pulsar"); } }
+                                    onClicked: { janela.visible = false; if (raiz.eMpd) raiz.correr("carinaeos-pulsar"); else if (raiz.p) raiz.p.Raise(); } }
                     }
                     Rectangle {
                         Layout.fillWidth: true; height: 34; radius: 17
-                        color: mp.containsMouse ? "#ff5f57" : Qt.rgba(1, 0.37, 0.34, 0.25)
-                        Text { anchors.centerIn: parent; text: "Parar a música"; color: "white"; font.pixelSize: 13; font.weight: Font.DemiBold }
+                        color: mp.containsMouse ? Tema.c("#ff5f57") : Tema.rgba(1, 0.37, 0.34, 0.25)
+                        Text { anchors.centerIn: parent; text: "Parar a música"; color: Tema.c("#ffffff"); font.pixelSize: 13; font.weight: Font.DemiBold }
                         MouseArea { id: mp; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-                                    onClicked: { janela.visible = false; raiz.correr("mpc -q stop"); } }
+                                    onClicked: { janela.visible = false; if (raiz.eMpd) raiz.correr("mpc -q stop"); else if (raiz.p) raiz.p.Pause(); } }
                     }
                 }
             }

@@ -1,6 +1,7 @@
 // CarinaeOS - Casa: uma imagem com cantos arredondados (fotos das pessoas, imagens, câmeras)
 import QtQuick
 import QtQuick.Effects
+import "file:///usr/local/share/carinaeos/comum/tema"
 
 Item {
     id: f
@@ -20,6 +21,6 @@ Item {
     Item {
         id: mascara
         anchors.fill: parent; visible: false; layer.enabled: f.mascarar; layer.smooth: true
-        Rectangle { anchors.fill: parent; radius: f.raio; color: "black"; antialiasing: true }
+        Rectangle { anchors.fill: parent; radius: f.raio; color: Tema.c("#000000"); antialiasing: true }
     }
 }

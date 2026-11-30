@@ -2,6 +2,7 @@
 // cartões no estilo Mushroom. Os painéis são os separadores do topo, como as "vistas" do HA.
 import QtQuick
 import QtQuick.Controls
+import "file:///usr/local/share/carinaeos/comum/tema"
 
 ApplicationWindow {
     id: janela
@@ -9,14 +10,14 @@ ApplicationWindow {
     minimumWidth: 760; minimumHeight: 540
     visible: true
     title: "Carinae Casa"
-    color: "#111111"
+    color: Tema.c("#111111")
     font.family: "Inter"; font.pixelSize: 14
 
-    readonly property color primaria: "#03a9f4"
-    readonly property color texto: "#e1e1e1"
-    readonly property color textoSuave: "#9b9b9b"
-    readonly property color cartao: "#1c1c1c"
-    readonly property color divisor: Qt.rgba(1, 1, 1, 0.12)
+    readonly property color primaria: Tema.c("#03a9f4")
+    readonly property color texto: Tema.c("#e1e1e1")
+    readonly property color textoSuave: Tema.c("#9b9b9b")
+    readonly property color cartao: Tema.c("#1c1c1c")
+    readonly property color divisor: Tema.rgba(1, 1, 1, 0.12)
     property string separador: "casa"
     property int painel: 0
     property bool editar: false
@@ -45,21 +46,21 @@ ApplicationWindow {
     function tinta(e) {
         if (!e || e.estado === "unavailable" || e.estado === "unknown") return ""
         const d = e.dominio, s = e.estado
-        if (d === "sensor") return ({ temperature: "#ff7043", humidity: "#29b6f6", power: "#ffc107", energy: "#ffc107", battery: "#66bb6a",
-                                      illuminance: "#ffc107", carbon_dioxide: "#9e9e9e", pressure: "#7e57c2" })[e.classe] || "#03a9f4"
-        if (d === "weather") return "#ffb300"
-        if (d === "lock") return s === "locked" ? "#4caf50" : s === "unlocked" ? "#f44336" : ""
-        if (d === "climate") return ({ heat: "#ff7043", cool: "#29b6f6", heat_cool: "#4caf50", auto: "#4caf50", dry: "#ff9800", fan_only: "#00bcd4" })[s] || ""
-        if (d === "alarm_control_panel") return s === "disarmed" ? "" : s === "triggered" ? "#f44336" : "#4caf50"
-        if (d === "person" || d === "device_tracker") return s === "home" ? "#4caf50" : ""
-        if (d === "sun") return s === "above_horizon" ? "#ffb300" : "#7e57c2"
-        if (d === "update") return s === "on" ? "#ff9800" : ""
-        if (d === "timer") return s === "active" ? "#03a9f4" : ""
-        if (["scene", "script", "button", "input_button", "automation", "camera", "input_number", "number", "select", "input_select"].indexOf(d) !== -1) return "#03a9f4"
+        if (d === "sensor") return ({ temperature: Tema.c("#ff7043"), humidity: Tema.c("#29b6f6"), power: Tema.c("#ffc107"), energy: Tema.c("#ffc107"), battery: Tema.c("#66bb6a"),
+                                      illuminance: Tema.c("#ffc107"), carbon_dioxide: Tema.c("#9e9e9e"), pressure: Tema.c("#7e57c2") })[e.classe] || Tema.c("#03a9f4")
+        if (d === "weather") return Tema.c("#ffb300")
+        if (d === "lock") return s === "locked" ? Tema.c("#4caf50") : s === "unlocked" ? Tema.c("#f44336") : ""
+        if (d === "climate") return ({ heat: Tema.c("#ff7043"), cool: Tema.c("#29b6f6"), heat_cool: Tema.c("#4caf50"), auto: Tema.c("#4caf50"), dry: Tema.c("#ff9800"), fan_only: Tema.c("#00bcd4") })[s] || ""
+        if (d === "alarm_control_panel") return s === "disarmed" ? "" : s === "triggered" ? Tema.c("#f44336") : Tema.c("#4caf50")
+        if (d === "person" || d === "device_tracker") return s === "home" ? Tema.c("#4caf50") : ""
+        if (d === "sun") return s === "above_horizon" ? Tema.c("#ffb300") : Tema.c("#7e57c2")
+        if (d === "update") return s === "on" ? Tema.c("#ff9800") : ""
+        if (d === "timer") return s === "active" ? Tema.c("#03a9f4") : ""
+        if (["scene", "script", "button", "input_button", "automation", "camera", "input_number", "number", "select", "input_select"].indexOf(d) !== -1) return Tema.c("#03a9f4")
         if (!ligadoE(e)) return ""
         if (d === "light" && e.rgb && e.rgb.length === 3) return rgbHex(e.rgb)     // a cor real da lâmpada, como no HA
-        return ({ light: "#ffc107", switch: "#ffc107", input_boolean: "#ffc107", fan: "#00bcd4", cover: "#ab47bc", media_player: "#03a9f4",
-                  binary_sensor: "#ffc107", vacuum: "#4caf50", humidifier: "#29b6f6", water_heater: "#ff7043" })[d] || "#03a9f4"
+        return ({ light: Tema.c("#ffc107"), switch: Tema.c("#ffc107"), input_boolean: Tema.c("#ffc107"), fan: Tema.c("#00bcd4"), cover: Tema.c("#ab47bc"), media_player: Tema.c("#03a9f4"),
+                  binary_sensor: Tema.c("#ffc107"), vacuum: Tema.c("#4caf50"), humidifier: Tema.c("#29b6f6"), water_heater: Tema.c("#ff7043") })[d] || Tema.c("#03a9f4")
     }
     function rgbHex(r) { return "#" + r.map(v => ("0" + Math.round(v).toString(16)).slice(-2)).join("") }
     function temCor(e) { return !!e && !!e.modos && e.modos.some(m => ["hs", "rgb", "rgbw", "rgbww", "xy"].indexOf(m) !== -1) }
@@ -181,7 +182,7 @@ ApplicationWindow {
         visible: !casa.ligado
         anchors.centerIn: parent
         width: Math.min(460, parent.width - 60); height: ligar.implicitHeight + 64
-        radius: 16; color: janela.cartao; border.color: Qt.rgba(1, 1, 1, 0.07)
+        radius: 16; color: janela.cartao; border.color: Tema.rgba(1, 1, 1, 0.07)
         Column {
             id: ligar
             x: 32; y: 32; width: parent.width - 64
@@ -195,7 +196,7 @@ ApplicationWindow {
             Campo { id: campoUrl; width: parent.width; placeholderText: "Endereço (ex.: homeassistant.local ou 192.168.1.20)"; text: casa.url }
             Campo { id: campoToken; width: parent.width; placeholderText: "Token de acesso"; echoMode: TextInput.Password
                     onAccepted: casa.conectar(campoUrl.text, campoToken.text) }
-            Text { visible: casa.erro !== ""; width: parent.width; wrapMode: Text.WordWrap; text: casa.erro; color: "#ef5350"; font.pixelSize: 13 }
+            Text { visible: casa.erro !== ""; width: parent.width; wrapMode: Text.WordWrap; text: casa.erro; color: Tema.c("#ef5350"); font.pixelSize: 13 }
             Botao { anchors.right: parent.right; texto: casa.ocupado ? "Conectando…" : "Conectar"; principal: true; onClicado: casa.conectar(campoUrl.text, campoToken.text) }
         }
     }
@@ -211,12 +212,12 @@ ApplicationWindow {
             width: janela.width < 960 ? 64 : 236; height: parent.height
             readonly property bool estreita: width < 100
             color: janela.cartao
-            Rectangle { anchors.right: parent.right; width: 1; height: parent.height; color: Qt.rgba(1, 1, 1, 0.06) }
+            Rectangle { anchors.right: parent.right; width: 1; height: parent.height; color: Tema.rgba(1, 1, 1, 0.06) }
             Item {
                 width: parent.width; height: 56
                 Text { x: 20; anchors.verticalCenter: parent.verticalCenter; text: janela.ic("home-assistant"); font.family: "Material Design Icons"; font.pixelSize: 26; color: janela.primaria }
                 Text { x: 64; anchors.verticalCenter: parent.verticalCenter; visible: !lado.estreita; text: casa.nome; color: janela.texto; font.pixelSize: 19; width: parent.width - 76; elide: Text.ElideRight }
-                Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 1; color: Qt.rgba(1, 1, 1, 0.06) }
+                Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 1; color: Tema.rgba(1, 1, 1, 0.06) }
             }
             Column {
                 y: 64; width: parent.width
@@ -231,7 +232,7 @@ ApplicationWindow {
                         width: parent.width; height: 48
                         Rectangle {
                             x: 8; width: parent.width - 16; height: 40; anchors.verticalCenter: parent.verticalCenter; radius: 8
-                            color: parent.ativo ? Qt.rgba(0.012, 0.663, 0.957, 0.14) : ml.containsMouse ? Qt.rgba(1, 1, 1, 0.05) : "transparent"
+                            color: parent.ativo ? Tema.rgba(0.012, 0.663, 0.957, 0.14) : ml.containsMouse ? Tema.rgba(1, 1, 1, 0.05) : "transparent"
                         }
                         Text { x: 20; anchors.verticalCenter: parent.verticalCenter; text: janela.ic(modelData.i); font.family: "Material Design Icons"; font.pixelSize: 24
                                color: parent.ativo ? janela.primaria : janela.textoSuave }
@@ -245,7 +246,7 @@ ApplicationWindow {
             }
             Row {
                 anchors.bottom: parent.bottom; anchors.bottomMargin: 18; x: 22; spacing: 10
-                Rectangle { width: 10; height: 10; radius: 5; anchors.verticalCenter: parent.verticalCenter; color: casa.erro !== "" ? "#ef5350" : "#4caf50" }
+                Rectangle { width: 10; height: 10; radius: 5; anchors.verticalCenter: parent.verticalCenter; color: casa.erro !== "" ? Tema.c("#ef5350") : Tema.c("#4caf50") }
                 Text { visible: !lado.estreita; text: casa.erro !== "" ? "Sem conexão" : "Conectado"; color: janela.textoSuave; font.pixelSize: 12 }
             }
         }
@@ -254,8 +255,8 @@ ApplicationWindow {
         Rectangle {
             id: topo
             x: lado.width; width: parent.width - lado.width; height: 56
-            color: janela.editar ? "#2b2b2b" : "#111111"
-            Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 1; color: Qt.rgba(1, 1, 1, 0.06) }
+            color: janela.editar ? Tema.c("#2b2b2b") : Tema.c("#111111")
+            Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 1; color: Tema.rgba(1, 1, 1, 0.06) }
             Text {
                 id: tituloTopo
                 x: 20; anchors.verticalCenter: parent.verticalCenter
@@ -298,7 +299,7 @@ ApplicationWindow {
                 Botao { visible: janela.editar; texto: "Concluído"; principal: true; onClicado: janela.editar = false }
                 Rectangle {
                     visible: !janela.editar
-                    width: 40; height: 40; radius: 20; color: lp.containsMouse ? Qt.rgba(1, 1, 1, 0.08) : "transparent"
+                    width: 40; height: 40; radius: 20; color: lp.containsMouse ? Tema.rgba(1, 1, 1, 0.08) : "transparent"
                     Text { anchors.centerIn: parent; text: janela.ic("pencil"); font.family: "Material Design Icons"; font.pixelSize: 22; color: janela.texto }
                     MouseArea { id: lp; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: janela.editar = true }
                     ToolTip.visible: lp.containsMouse; ToolTip.text: "Editar painel"
@@ -412,12 +413,12 @@ ApplicationWindow {
         Rectangle {
             visible: janela.editar && janela.separador === "casa"
             anchors.right: parent.right; anchors.bottom: parent.bottom; anchors.margins: 24
-            width: fab.implicitWidth + 40; height: 56; radius: 16; color: fabM.pressed ? "#0288d1" : janela.primaria
+            width: fab.implicitWidth + 40; height: 56; radius: 16; color: fabM.pressed ? Tema.c("#0288d1") : janela.primaria
             Row {
                 id: fab
                 anchors.centerIn: parent; spacing: 10
-                Text { text: janela.ic("plus"); font.family: "Material Design Icons"; font.pixelSize: 24; color: "white"; anchors.verticalCenter: parent.verticalCenter }
-                Text { text: "Adicionar cartão"; color: "white"; font.pixelSize: 14; font.weight: Font.DemiBold; anchors.verticalCenter: parent.verticalCenter }
+                Text { text: janela.ic("plus"); font.family: "Material Design Icons"; font.pixelSize: 24; color: Tema.c("#ffffff"); anchors.verticalCenter: parent.verticalCenter }
+                Text { text: "Adicionar cartão"; color: Tema.c("#ffffff"); font.pixelSize: 14; font.weight: Font.DemiBold; anchors.verticalCenter: parent.verticalCenter }
             }
             MouseArea { id: fabM; anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: dlgCartao.abrir(-1) }
         }
@@ -431,17 +432,17 @@ ApplicationWindow {
                 id: pcCol
                 x: 24; y: 24; width: Math.min(680, parent.width - 48); spacing: 16
                 Rectangle {
-                    width: parent.width; height: pcInt.implicitHeight + 40; radius: 12; color: janela.cartao; border.color: Qt.rgba(1, 1, 1, 0.07)
+                    width: parent.width; height: pcInt.implicitHeight + 40; radius: 12; color: janela.cartao; border.color: Tema.rgba(1, 1, 1, 0.07)
                     Column {
                         id: pcInt
                         x: 20; y: 20; width: parent.width - 40; spacing: 12
                         Row {
                             spacing: 12
-                            Forma { icone: janela.ic("monitor"); tinta: casa.agente ? "#4caf50" : "" }
+                            Forma { icone: janela.ic("monitor"); tinta: casa.agente ? Tema.c("#4caf50") : "" }
                             Column {
                                 anchors.verticalCenter: parent.verticalCenter
                                 Text { text: "Este computador no Home Assistant"; color: janela.texto; font.pixelSize: 16; font.weight: Font.DemiBold }
-                                Text { text: casa.agente ? "Conectado pelo MQTT" : "Desligado"; color: casa.agente ? "#66bb6a" : janela.textoSuave; font.pixelSize: 12 }
+                                Text { text: casa.agente ? "Conectado pelo MQTT" : "Desligado"; color: casa.agente ? Tema.c("#66bb6a") : janela.textoSuave; font.pixelSize: 12 }
                             }
                         }
                         Text {
@@ -460,7 +461,7 @@ ApplicationWindow {
                     }
                 }
                 Rectangle {
-                    width: parent.width; height: 76; radius: 12; color: janela.cartao; border.color: Qt.rgba(1, 1, 1, 0.07)
+                    width: parent.width; height: 76; radius: 12; color: janela.cartao; border.color: Tema.rgba(1, 1, 1, 0.07)
                     Column {
                         x: 20; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 220
                         Text { text: "Conectado a " + casa.nome; color: janela.texto; font.pixelSize: 14; font.weight: Font.DemiBold; width: parent.width; elide: Text.ElideRight }
@@ -483,8 +484,8 @@ ApplicationWindow {
             close()
         }
         modal: true; anchors.centerIn: parent; width: 400; padding: 24
-        Overlay.modal: Rectangle { color: Qt.rgba(0, 0, 0, 0.55) }
-        background: Rectangle { radius: 24; color: "#262626" }
+        Overlay.modal: Rectangle { color: Tema.rgba(0, 0, 0, 0.55) }
+        background: Rectangle { radius: 24; color: Tema.c("#262626") }
         contentItem: Column {
             spacing: 18
             Text { text: dlgPainel.indice >= 0 ? "Renomear painel" : "Novo painel"; color: janela.texto; font.pixelSize: 22 }
@@ -504,11 +505,11 @@ ApplicationWindow {
         property string eid: ""
         readonly property var e: janela.est[eid] || null
         readonly property bool on: janela.ligadoE(e)
-        readonly property string cor: janela.tinta(e) !== "" ? janela.tinta(e) : "#ffc107"
+        readonly property string cor: janela.tinta(e) !== "" ? janela.tinta(e) : Tema.c("#ffc107")
         modal: true; anchors.centerIn: parent
         width: 420; height: Math.min(parent.height - 40, lcol.implicitHeight + 48); padding: 24
-        Overlay.modal: Rectangle { color: Qt.rgba(0, 0, 0, 0.55) }
-        background: Rectangle { radius: 24; color: "#262626" }
+        Overlay.modal: Rectangle { color: Tema.rgba(0, 0, 0, 0.55) }
+        background: Rectangle { radius: 24; color: Tema.c("#262626") }
         contentItem: Flickable {
             contentHeight: lcol.implicitHeight; clip: true; boundsBehavior: Flickable.StopAtBounds
             Column {
@@ -548,14 +549,14 @@ ApplicationWindow {
                     visible: janela.temCor(dlgLuz.e) || janela.temBranco(dlgLuz.e)
                     width: parent.width; spacing: 10
                     Repeater {
-                        model: (janela.temBranco(dlgLuz.e) ? [{ k: 2700, c: "#ffb46b" }, { k: 4000, c: "#ffe2c0" }, { k: 6500, c: "#e6efff" }] : [])
+                        model: (janela.temBranco(dlgLuz.e) ? [{ k: 2700, c: Tema.c("#ffb46b") }, { k: 4000, c: Tema.c("#ffe2c0") }, { k: 6500, c: Tema.c("#e6efff") }] : [])
                                .concat(janela.temCor(dlgLuz.e) ? [{ h: 0, s: 100 }, { h: 30, s: 100 }, { h: 55, s: 100 }, { h: 120, s: 100 },
                                                                    { h: 185, s: 100 }, { h: 230, s: 100 }, { h: 275, s: 100 }, { h: 320, s: 80 }] : [])
                         delegate: Rectangle {
                             required property var modelData
                             width: 34; height: 34; radius: 17
                             color: modelData.c ? modelData.c : Qt.hsla(modelData.h / 360, modelData.s / 100, 0.5, 1)
-                            border.width: 2; border.color: fv.containsMouse ? "white" : Qt.rgba(1, 1, 1, 0.2)
+                            border.width: 2; border.color: fv.containsMouse ? Tema.c("#ffffff") : Tema.rgba(1, 1, 1, 0.2)
                             MouseArea {
                                 id: fv; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                                 onClicked: modelData.k ? casa.brancoLuz(dlgLuz.eid, Math.max(dlgLuz.e.kmin, Math.min(dlgLuz.e.kmax, modelData.k)))
@@ -592,8 +593,8 @@ ApplicationWindow {
         property var feito: null
         modal: true; anchors.centerIn: parent
         width: 360; height: Math.min(parent.height - 60, 120 + opcoes.length * 48); padding: 0
-        Overlay.modal: Rectangle { color: Qt.rgba(0, 0, 0, 0.55) }
-        background: Rectangle { radius: 24; color: "#262626" }
+        Overlay.modal: Rectangle { color: Tema.rgba(0, 0, 0, 0.55) }
+        background: Rectangle { radius: 24; color: Tema.c("#262626") }
         contentItem: Item {
             Text { x: 24; y: 22; width: parent.width - 48; elide: Text.ElideRight; text: dlgEscolha.titulo; color: janela.texto; font.pixelSize: 20 }
             ListView {
@@ -604,7 +605,7 @@ ApplicationWindow {
                     required property string modelData
                     readonly property bool sel: dlgEscolha.atual === modelData
                     width: ListView.view.width; height: 48; radius: 12
-                    color: sel ? Qt.rgba(0.012, 0.663, 0.957, 0.16) : eo.containsMouse ? Qt.rgba(1, 1, 1, 0.05) : "transparent"
+                    color: sel ? Tema.rgba(0.012, 0.663, 0.957, 0.16) : eo.containsMouse ? Tema.rgba(1, 1, 1, 0.05) : "transparent"
                     Text { x: 16; anchors.verticalCenter: parent.verticalCenter; text: janela.ic(parent.sel ? "radiobox-marked" : "radiobox-blank")
                            font.family: "Material Design Icons"; font.pixelSize: 22; color: parent.sel ? janela.primaria : janela.textoSuave }
                     Text { x: 52; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 64; elide: Text.ElideRight; text: modelData; color: janela.texto }
@@ -654,8 +655,8 @@ ApplicationWindow {
         }
         modal: true; anchors.centerIn: parent
         width: Math.min(parent.width - 60, 900); height: Math.min(parent.height - 60, 660); padding: 0
-        Overlay.modal: Rectangle { color: Qt.rgba(0, 0, 0, 0.55) }
-        background: Rectangle { radius: 24; color: "#262626" }
+        Overlay.modal: Rectangle { color: Tema.rgba(0, 0, 0, 0.55) }
+        background: Rectangle { radius: 24; color: Tema.c("#262626") }
         contentItem: Item {
             Text { x: 24; y: 22; text: dlgCartao.indice >= 0 ? "Editar cartão" : "Adicionar cartão"; color: janela.texto; font.pixelSize: 22 }
             // os tipos de cartão
@@ -667,7 +668,7 @@ ApplicationWindow {
                     required property var modelData
                     readonly property bool sel: dlgCartao.tipo === modelData.id
                     width: 262; height: 52; radius: 12
-                    color: sel ? Qt.rgba(0.012, 0.663, 0.957, 0.16) : (tm.containsMouse ? Qt.rgba(1, 1, 1, 0.05) : "transparent")
+                    color: sel ? Tema.rgba(0.012, 0.663, 0.957, 0.16) : (tm.containsMouse ? Tema.rgba(1, 1, 1, 0.05) : "transparent")
                     Text { x: 12; anchors.verticalCenter: parent.verticalCenter; text: janela.ic(modelData.icone); font.family: "Material Design Icons"; font.pixelSize: 22
                            color: parent.sel ? janela.primaria : janela.textoSuave }
                     Column {
@@ -683,7 +684,7 @@ ApplicationWindow {
                                 } }
                 }
             }
-            Rectangle { x: 294; y: 66; width: 1; height: parent.height - 78; color: Qt.rgba(1, 1, 1, 0.08) }
+            Rectangle { x: 294; y: 66; width: 1; height: parent.height - 78; color: Tema.rgba(1, 1, 1, 0.08) }
             // entidades e opções
             Item {
                 x: 312; y: 66; width: parent.width - 336; height: parent.height - 66 - 20
@@ -722,7 +723,7 @@ ApplicationWindow {
                                 required property int modelData
                                 readonly property bool sel: dlgCartao.largura === modelData
                                 width: 48; height: 32; radius: 16
-                                color: sel ? Qt.rgba(0.012, 0.663, 0.957, 0.2) : Qt.rgba(1, 1, 1, 0.06)
+                                color: sel ? Tema.rgba(0.012, 0.663, 0.957, 0.2) : Tema.rgba(1, 1, 1, 0.06)
                                 border.width: sel ? 1 : 0; border.color: janela.primaria
                                 Text { anchors.centerIn: parent; text: modelData + "×"; color: parent.sel ? janela.primaria : janela.texto; font.weight: Font.DemiBold }
                                 MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: dlgCartao.largura = modelData }
@@ -746,7 +747,7 @@ ApplicationWindow {
                         required property var modelData
                         readonly property bool marcado: dlgCartao.escolhidas.indexOf(modelData.id) !== -1
                         width: ListView.view.width - 12; height: 48; radius: 10
-                        color: marcado ? Qt.rgba(0.012, 0.663, 0.957, 0.16) : (em.containsMouse ? Qt.rgba(1, 1, 1, 0.05) : "transparent")
+                        color: marcado ? Tema.rgba(0.012, 0.663, 0.957, 0.16) : (em.containsMouse ? Tema.rgba(1, 1, 1, 0.05) : "transparent")
                         Text { x: 12; anchors.verticalCenter: parent.verticalCenter; text: janela.ic(marcado ? "checkbox-marked" : "checkbox-blank-outline")
                                font.family: "Material Design Icons"; font.pixelSize: 22; color: marcado ? janela.primaria : janela.textoSuave }
                         Column {
@@ -782,8 +783,8 @@ ApplicationWindow {
         function abrir() { substituir.ligado = false; casa.listarHA(); open() }
         modal: true; anchors.centerIn: parent
         width: Math.min(parent.width - 60, 520); height: Math.min(parent.height - 60, impCol.implicitHeight + 48); padding: 24
-        Overlay.modal: Rectangle { color: Qt.rgba(0, 0, 0, 0.55) }
-        background: Rectangle { radius: 24; color: "#262626" }
+        Overlay.modal: Rectangle { color: Tema.rgba(0, 0, 0, 0.55) }
+        background: Rectangle { radius: 24; color: Tema.c("#262626") }
         contentItem: Column {
             id: impCol
             spacing: 14
@@ -796,7 +797,7 @@ ApplicationWindow {
                 model: casa.haPaineis
                 delegate: Rectangle {
                     required property var modelData
-                    width: impCol.width; height: 56; radius: 12; color: Qt.rgba(1, 1, 1, 0.04)
+                    width: impCol.width; height: 56; radius: 12; color: Tema.rgba(1, 1, 1, 0.04)
                     Text { x: 16; anchors.verticalCenter: parent.verticalCenter; text: janela.ic("view-dashboard"); font.family: "Material Design Icons"; font.pixelSize: 22; color: janela.primaria }
                     Text { x: 50; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 50 - cp.width - 24; elide: Text.ElideRight
                            text: modelData.titulo; color: janela.texto; font.pixelSize: 15 }
@@ -810,7 +811,7 @@ ApplicationWindow {
                 Text { anchors.verticalCenter: parent.verticalCenter; text: "Substituir os painéis do Casa (em vez de acrescentar)"; color: janela.texto; font.pixelSize: 13 }
             }
             Text { visible: casa.haMsg !== ""; width: parent.width; wrapMode: Text.WordWrap; text: casa.haMsg; font.pixelSize: 13
-                   color: casa.haMsg.startsWith("✓") ? "#66bb6a" : casa.haMsg.startsWith("Não") ? "#ef5350" : janela.textoSuave }
+                   color: casa.haMsg.startsWith("✓") ? Tema.c("#66bb6a") : casa.haMsg.startsWith("Não") ? Tema.c("#ef5350") : janela.textoSuave }
             Botao { anchors.right: parent.right; texto: "Fechar"; plano: true; onClicado: { dlgImportar.close(); janela.painel = Math.min(janela.painel, casa.paineis.length - 1) } }
         }
     }
@@ -823,7 +824,7 @@ ApplicationWindow {
         property bool sel: false
         signal clicado()
         width: (icone !== "" ? 44 : lp2.implicitWidth + 28); height: 32; radius: 16
-        color: sel ? Qt.rgba(0.012, 0.663, 0.957, 0.2) : Qt.rgba(1, 1, 1, 0.06)
+        color: sel ? Tema.rgba(0.012, 0.663, 0.957, 0.2) : Tema.rgba(1, 1, 1, 0.06)
         border.width: sel ? 1 : 0; border.color: janela.primaria
         Text { id: lp2; anchors.centerIn: parent; text: pl.icone !== "" ? janela.ic(pl.icone) : pl.texto
                font.family: pl.icone !== "" ? "Material Design Icons" : "Inter"; font.pixelSize: pl.icone !== "" ? 18 : 13; font.weight: Font.DemiBold
@@ -834,9 +835,9 @@ ApplicationWindow {
         color: janela.texto; placeholderTextColor: janela.textoSuave; selectByMouse: true
         leftPadding: 14; rightPadding: 14; topPadding: 14; bottomPadding: 14
         background: Rectangle {
-            radius: 8; color: Qt.rgba(1, 1, 1, 0.05)
+            radius: 8; color: Tema.rgba(1, 1, 1, 0.05)
             Rectangle { anchors.bottom: parent.bottom; x: 0; width: parent.width; height: parent.parent.activeFocus ? 2 : 1
-                        color: parent.parent.activeFocus ? janela.primaria : Qt.rgba(1, 1, 1, 0.3) }
+                        color: parent.parent.activeFocus ? janela.primaria : Tema.rgba(1, 1, 1, 0.3) }
         }
     }
     component Botao: Rectangle {
@@ -850,17 +851,17 @@ ApplicationWindow {
         signal clicado()
         implicitWidth: lb.implicitWidth + 32; implicitHeight: 40; radius: 20
         opacity: ativo ? 1 : 0.4
-        color: principal ? (mb.pressed ? "#0288d1" : janela.primaria)
-             : plano ? (mb.containsMouse ? Qt.rgba(0.012, 0.663, 0.957, 0.1) : "transparent")
-             : (mb.containsMouse ? Qt.rgba(1, 1, 1, 0.1) : Qt.rgba(1, 1, 1, 0.06))
-        border.width: !principal && !plano ? 1 : 0; border.color: perigo ? Qt.rgba(0.94, 0.33, 0.31, 0.5) : Qt.rgba(1, 1, 1, 0.15)
+        color: principal ? (mb.pressed ? Tema.c("#0288d1") : janela.primaria)
+             : plano ? (mb.containsMouse ? Tema.rgba(0.012, 0.663, 0.957, 0.1) : "transparent")
+             : (mb.containsMouse ? Tema.rgba(1, 1, 1, 0.1) : Tema.rgba(1, 1, 1, 0.06))
+        border.width: !principal && !plano ? 1 : 0; border.color: perigo ? Tema.rgba(0.94, 0.33, 0.31, 0.5) : Tema.rgba(1, 1, 1, 0.15)
         Row {
             id: lb
             anchors.centerIn: parent; spacing: 6
             Text { visible: bo.icone !== ""; text: janela.ic(bo.icone); font.family: "Material Design Icons"; font.pixelSize: 18; anchors.verticalCenter: parent.verticalCenter
-                   color: bo.principal ? "white" : janela.primaria }
+                   color: bo.principal ? Tema.c("#ffffff") : janela.primaria }
             Text { text: bo.texto; font.pixelSize: 14; font.weight: Font.DemiBold; anchors.verticalCenter: parent.verticalCenter
-                   color: bo.principal ? "white" : bo.perigo ? "#ef5350" : bo.plano ? janela.primaria : janela.texto }
+                   color: bo.principal ? Tema.c("#ffffff") : bo.perigo ? Tema.c("#ef5350") : bo.plano ? janela.primaria : janela.texto }
         }
         MouseArea { id: mb; anchors.fill: parent; enabled: bo.ativo; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: bo.clicado() }
     }

@@ -181,14 +181,18 @@ def baixar(url):
 def avisar_aurora(chave):
     """A Aurora vigia o carinaeos-shell.json: uma marca nova faz a barra reagir na hora
     (agendaMudou: relê a agenda; abrirAgenda: abre o calendário do relógio)."""
-    d = _ler_json(SHELL_JSON, {})
-    if not isinstance(d, dict):
-        return
-    d[chave] = int(time.time() * 1000)
-    tmp = SHELL_JSON + '.tmp'
-    with open(tmp, 'w', encoding='utf-8') as x:
-        json.dump(d, x, ensure_ascii=False)
-    os.replace(tmp, SHELL_JSON)
+    # também a sessão Wayland (aurora-wl), que vigia o carinaeos-shell-wl.json
+    for p in (SHELL_JSON, SHELL_JSON[:-len('.json')] + '-wl.json'):
+        if p != SHELL_JSON and not os.path.exists(p):
+            continue
+        d = _ler_json(p, {})
+        if not isinstance(d, dict):
+            continue
+        d[chave] = int(time.time() * 1000)
+        tmp = p + '.tmp'
+        with open(tmp, 'w', encoding='utf-8') as x:
+            json.dump(d, x, ensure_ascii=False)
+        os.replace(tmp, p)
 
 
 def _juntar(fonte, novos):

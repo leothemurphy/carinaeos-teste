@@ -13,6 +13,7 @@ import QtQuick.Window
 import CarinaeOS.Base
 import CarinaeOS.Compat as PlasmaCore
 import CarinaeOS.Compat as Kirigami
+import "file:///usr/local/share/carinaeos/comum/tema"
 
 Window {
     id: painel
@@ -36,7 +37,7 @@ Window {
     readonly property string modelo: visao ? "grade" : estilo
     visible: emAltTab || visao
 
-    readonly property color ouro: "#ffb35a"
+    readonly property color ouro: Tema.c("#ffb35a")
 
     function abrirVisao() {
         janelasVisao = Sistema.janelasAbertas();
@@ -58,7 +59,7 @@ Window {
     // fundo escurecido
     Rectangle {
         anchors.fill: parent
-        color: Qt.rgba(0.04, 0.03, 0.06, painel.modelo === "compacto" || painel.modelo === "lista" ? 0.25 : 0.55)
+        color: Tema.rgba(0.04, 0.03, 0.06, painel.modelo === "compacto" || painel.modelo === "lista" ? 0.25 : 0.55)
         MouseArea { anchors.fill: parent; enabled: painel.visao; onClicked: painel.fecharVisao() }
     }
 
@@ -84,9 +85,9 @@ Window {
             anchors.fill: parent
             anchors.bottomMargin: mini.mostrarTitulo ? 34 : 0
             radius: 12
-            color: Qt.rgba(1, 1, 1, 0.05)
+            color: Tema.rgba(1, 1, 1, 0.05)
             border.width: mini.escolhida ? 3 : 1
-            border.color: mini.escolhida ? painel.ouro : Qt.rgba(1, 1, 1, 0.12)
+            border.color: mini.escolhida ? painel.ouro : Tema.rgba(1, 1, 1, 0.12)
             PlasmaCore.WindowThumbnail {
                 anchors.fill: parent
                 anchors.margins: 8
@@ -105,7 +106,7 @@ Window {
             horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
             elide: Text.ElideRight
             text: mini.janela.titulo
-            color: mini.escolhida ? "#ffffff" : "#d6cfc8"
+            color: mini.escolhida ? Tema.c("#ffffff") : Tema.c("#d6cfc8")
             font.pixelSize: 13; font.weight: mini.escolhida ? Font.DemiBold : Font.Normal
         }
         MouseArea {
@@ -142,8 +143,8 @@ Window {
         anchors.centerIn: parent
         width: linhaIcones.width + 48; height: 190
         radius: 26
-        color: Qt.rgba(0.09, 0.08, 0.12, 0.92)
-        border.color: Qt.rgba(1, 1, 1, 0.08)
+        color: Tema.rgba(0.09, 0.08, 0.12, 0.92)
+        border.color: Tema.rgba(1, 1, 1, 0.08)
         Row {
             id: linhaIcones
             anchors.centerIn: parent
@@ -155,7 +156,7 @@ Window {
                     required property var modelData
                     required property int index
                     width: 112; height: 112; radius: 22
-                    color: index === painel.indice ? Qt.rgba(1, 0.7, 0.35, 0.22) : "transparent"
+                    color: index === painel.indice ? Tema.rgba(1, 0.7, 0.35, 0.22) : "transparent"
                     border.width: index === painel.indice ? 2 : 0
                     border.color: painel.ouro
                     Kirigami.Icon { anchors.centerIn: parent; width: 84; height: 84; source: parent.modelData.icone }
@@ -167,7 +168,7 @@ Window {
             anchors.bottom: parent.bottom; anchors.bottomMargin: 16
             width: parent.width - 40; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight
             text: painel.janelas.length ? painel.janelas[Math.min(painel.indice, painel.janelas.length - 1)].titulo : ""
-            color: "white"; font.pixelSize: 15; font.weight: Font.DemiBold
+            color: Tema.c("#ffffff"); font.pixelSize: 15; font.weight: Font.DemiBold
         }
     }
 
@@ -175,7 +176,7 @@ Window {
     Rectangle {
         visible: painel.modelo === "lista"
         x: 0; y: 0; width: 380; height: parent.height
-        color: Qt.rgba(0.08, 0.07, 0.11, 0.94)
+        color: Tema.rgba(0.08, 0.07, 0.11, 0.94)
         Column {
             x: 16; y: 70; width: parent.width - 32
             spacing: 6
@@ -185,14 +186,14 @@ Window {
                     required property var modelData
                     required property int index
                     width: parent.width; height: 58; radius: 12
-                    color: index === painel.indice ? Qt.rgba(1, 0.7, 0.35, 0.20) : "transparent"
+                    color: index === painel.indice ? Tema.rgba(1, 0.7, 0.35, 0.20) : "transparent"
                     border.width: index === painel.indice ? 1 : 0
                     border.color: painel.ouro
                     Kirigami.Icon { x: 12; anchors.verticalCenter: parent.verticalCenter; width: 36; height: 36; source: parent.modelData.icone }
                     Column {
                         x: 60; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 72
-                        Text { width: parent.width; elide: Text.ElideRight; text: modelData.nomeApp; color: "white"; font.pixelSize: 14; font.weight: Font.DemiBold }
-                        Text { width: parent.width; elide: Text.ElideRight; text: modelData.titulo; color: "#bdb4ad"; font.pixelSize: 12 }
+                        Text { width: parent.width; elide: Text.ElideRight; text: modelData.nomeApp; color: Tema.c("#ffffff"); font.pixelSize: 14; font.weight: Font.DemiBold }
+                        Text { width: parent.width; elide: Text.ElideRight; text: modelData.titulo; color: Tema.c("#bdb4ad"); font.pixelSize: 12 }
                     }
                 }
             }
@@ -205,8 +206,8 @@ Window {
         anchors.centerIn: parent
         width: 460; height: colunaCompacta.height + 24
         radius: 14
-        color: Qt.rgba(0.09, 0.08, 0.12, 0.95)
-        border.color: Qt.rgba(1, 1, 1, 0.08)
+        color: Tema.rgba(0.09, 0.08, 0.12, 0.95)
+        border.color: Tema.rgba(1, 1, 1, 0.08)
         Column {
             id: colunaCompacta
             x: 12; y: 12; width: parent.width - 24
@@ -221,7 +222,7 @@ Window {
                     Text {
                         x: 38; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 48; elide: Text.ElideRight
                         text: modelData.titulo
-                        color: index === painel.indice ? "#1d130b" : "white"; font.pixelSize: 13
+                        color: index === painel.indice ? Tema.c("#1d130b") : Tema.c("#ffffff"); font.pixelSize: 13
                     }
                 }
             }

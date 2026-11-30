@@ -68,11 +68,18 @@ def aparencia_estado():
     # os papéis de parede do sistema são os da pasta escolhida (carinae-papeis: ~/Downloads/wallpapper);
     # os de /usr/share/wallpapers deixaram de aparecer aqui (continuam no disco)
     candidatos, pasta_papeis = papeis_do_sistema()
+    # os papéis do visual Lótus (claros e escuros) aparecem sempre, à frente
+    lotus = []
+    for n in ('Lago', 'Prado', 'Amanhecer', 'Estrelas', 'AuroraBoreal', 'Cerejeira'):
+        p = '/usr/share/wallpapers/CarinaeOS-%s/contents/images/2560x1440.jpg' % n
+        if os.path.exists(p):
+            lotus.append(p)
+    candidatos = lotus + [c for c in candidatos if c not in lotus]
     for c in candidatos:
         if c not in vistos:
             vistos.add(c)
             if '/usr/share/wallpapers/' in c:       # pacote de papel: o nome é o da pasta (Fusão, Crista…), não "3840x2160"
-                nome = c.split('/usr/share/wallpapers/', 1)[1].split('/', 1)[0].replace('CarinaeOS-', '').replace('Fusao', 'Fusão')
+                nome = c.split('/usr/share/wallpapers/', 1)[1].split('/', 1)[0].replace('CarinaeOS-', '').replace('Fusao', 'Fusão').replace('AuroraBoreal', 'Aurora Boreal')
             else:
                 nome = os.path.splitext(os.path.basename(c))[0]
             papeis.append(dict(caminho=c, nome=nome))
@@ -82,6 +89,11 @@ def aparencia_estado():
 
 
 def definir_tema(tema):
+    # o sistema inteiro: apps, barra, Dock, molduras, Qt/GTK e o papel de parede do modo (carinae-tema)
+    import shutil
+    if shutil.which('carinae-tema'):
+        _cmd(['carinae-tema', tema], 40)
+        return
     a = _ler('aparencia.json', dict(tema='escuro'))
     a['tema'] = tema
     _gravar('aparencia.json', a)
@@ -91,17 +103,29 @@ def definir_tema(tema):
 
 
 def definir_papel(caminho):
-    f = os.path.join(HOME, '.config', 'carinaeos-shell.json')
-    try:
-        c = json.load(open(f, encoding='utf-8'))
-    except (OSError, ValueError):
-        c = {}
-    c['papel'] = caminho
-    c['papel2'] = caminho
-    with open(f + '.tmp', 'w', encoding='utf-8') as o:
-        json.dump(c, o, ensure_ascii=False)
-    os.replace(f + '.tmp', f)
-
+    """O papel de parede escolhido vale nas duas sessões (X11 e Wayland) e em todas as áreas de trabalho."""
+    for nome in ('carinaeos-shell.json', 'carinaeos-shell-wl.json'):
+        f = os.path.join(HOME, '.config', nome)
+        if nome.endswith('-wl.json') and not os.path.exists(f):
+            continue
+        try:
+            c = json.load(open(f, encoding='utf-8'))
+        except (OSError, ValueError):
+            c = {}
+        c['papel'] = caminho
+        c['papel2'] = caminho
+        for a in c.get('areas') or []:
+            if isinstance(a, dict) and a.get('papel'):
+                a.setdefault('papelAntesTema', a['papel'])
+                del a['papel']
+        tmp = f + '.tmp'
+        with open(tmp, 'w', encoding='utf-8') as x:
+            json.dump(c, x, ensure_ascii=False, indent=1)
+        os.replace(tmp, f)
+    # um papel de fora dos nossos: a troca de modo deixa de o mudar
+    a = _ler('aparencia.json', {})
+    a['papelNosso'] = '/usr/share/wallpapers/CarinaeOS-' in caminho
+    _gravar('aparencia.json', a)
 
 def luz_noturna(ligar):
     """Cores mais quentes (a mesma luz noturna da central de ajustes da barra)."""

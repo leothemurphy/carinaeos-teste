@@ -10,6 +10,7 @@
     SPDX-License-Identifier: GPL-2.0-or-later
 */
 import QtQuick
+import "file:///usr/local/share/carinaeos/comum/tema"
 
 Item {
     id: ef
@@ -108,7 +109,7 @@ Item {
             width: ef.width; height: width; radius: width / 2
             color: "transparent"
             border.width: Math.max(1.5, ef.dock.base * 0.04)
-            border.color: index === 0 ? "#ffb46e" : "#ff6f91"
+            border.color: index === 0 ? Tema.c("#ffb46e") : Tema.c("#ff6f91")
             opacity: 0; scale: 0.6
             visible: ef.tipo === "onda"
             Connections {
@@ -146,7 +147,7 @@ Item {
             radius: height / 2
             color: "transparent"
             border.width: Math.max(1.5, ef.dock.base * 0.035)
-            border.color: Qt.rgba(0.31, 0.78, 0.86, 0.75)
+            border.color: Tema.rgba(0.31, 0.78, 0.86, 0.75)
         }
         Rectangle {    // o ponto: maior e mais vivo quando passa à frente do ícone
             readonly property real a: orbita.angulo * Math.PI / 180
@@ -154,7 +155,7 @@ Item {
             width: ef.dock.base * (0.11 + 0.04 * frente); height: width; radius: width / 2
             x: orbita.width / 2 + Math.cos(a) * orbita.width / 2 - width / 2
             y: orbita.height / 2 + Math.sin(a) * orbita.height / 2 - height / 2
-            color: "#bff4ee"
+            color: Tema.c("#bff4ee")
             opacity: 0.45 + 0.55 * (frente + 1) / 2
         }
     }
@@ -181,7 +182,7 @@ Item {
         gradient: Gradient {
             orientation: Gradient.Horizontal
             GradientStop { position: Math.max(0, Math.min(1, 0.5 + ef.girarY / 64 - 0.25)); color: "transparent" }
-            GradientStop { position: Math.max(0, Math.min(1, 0.5 + ef.girarY / 64)); color: Qt.rgba(1, 1, 1, 0.16) }
+            GradientStop { position: Math.max(0, Math.min(1, 0.5 + ef.girarY / 64)); color: Tema.rgba(1, 1, 1, 0.16) }
             GradientStop { position: Math.max(0, Math.min(1, 0.5 + ef.girarY / 64 + 0.25)); color: "transparent" }
         }
     }

@@ -9,6 +9,7 @@ import QtCore
 import CarinaeOS.Base
 import CarinaeOS.Compat as C
 import "../barra"
+import "file:///usr/local/share/carinaeos/comum/tema"
 
 Window {
     id: avisos
@@ -65,9 +66,9 @@ Window {
             width: parent.width
             height: corpo.implicitHeight + 28
             radius: 16
-            color: Qt.rgba(0.10, 0.09, 0.14, 0.97)
+            color: Tema.rgba(0.10, 0.09, 0.14, 0.97)
             border.width: cartao.urgente ? 1.5 : 1
-            border.color: cartao.urgente ? "#ff7a6e" : Qt.rgba(1, 1, 1, rato.containsMouse ? 0.22 : 0.12)
+            border.color: cartao.urgente ? Tema.c("#ff7a6e") : Tema.rgba(1, 1, 1, rato.containsMouse ? 0.22 : 0.12)
 
             MouseArea {
                 id: rato
@@ -120,21 +121,21 @@ Window {
                         }
                         Text {
                             text: (cartao.modelData.app || "Aviso").toUpperCase()
-                            color: cartao.urgente ? "#ff9d94" : "#ffb46e"
+                            color: cartao.urgente ? Tema.c("#ff9d94") : Tema.c("#ffb46e")
                             font.pixelSize: 10; font.weight: Font.Bold; font.letterSpacing: 1.1
                             elide: Text.ElideRight
                             width: Math.min(implicitWidth, parent.width - 70)
                         }
                         Text {
                             text: "agora"
-                            color: "#8f87a3"; font.pixelSize: 10
+                            color: Tema.c("#8f87a3"); font.pixelSize: 10
                         }
                     }
                     Text {
                         width: parent.width
                         visible: text !== ""
                         text: cartao.modelData.titulo
-                        color: "#f6f2ff"
+                        color: Tema.c("#f6f2ff")
                         font.pixelSize: 14; font.weight: Font.DemiBold
                         wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight
                         textFormat: Text.PlainText
@@ -143,11 +144,11 @@ Window {
                         width: parent.width
                         visible: text !== ""
                         text: cartao.modelData.corpo
-                        color: "#d9d2e8"
+                        color: Tema.c("#d9d2e8")
                         font.pixelSize: 13
                         wrapMode: Text.Wrap; maximumLineCount: rato.containsMouse ? 12 : 4; elide: Text.ElideRight
                         textFormat: Text.StyledText
-                        linkColor: "#ffb46e"
+                        linkColor: Tema.c("#ffb46e")
                         onLinkActivated: (l) => Qt.openUrlExternally(l)
                     }
                     // os botões do app ("Responder", "Marcar como lido"…)
@@ -161,8 +162,8 @@ Window {
                             delegate: Rectangle {
                                 required property var modelData
                                 width: t.implicitWidth + 24; height: 28; radius: 14
-                                color: Qt.rgba(1, 1, 1, bRato.containsMouse ? 0.16 : 0.08)
-                                Text { id: t; anchors.centerIn: parent; text: parent.modelData.texto; color: "#f6f2ff"; font.pixelSize: 12; font.weight: Font.DemiBold }
+                                color: Tema.rgba(1, 1, 1, bRato.containsMouse ? 0.16 : 0.08)
+                                Text { id: t; anchors.centerIn: parent; text: parent.modelData.texto; color: Tema.c("#f6f2ff"); font.pixelSize: 12; font.weight: Font.DemiBold }
                                 MouseArea { id: bRato; anchors.fill: parent; hoverEnabled: true
                                             onClicked: Notificacoes.acao(cartao.modelData.id, parent.modelData.chave) }
                             }
@@ -176,8 +177,8 @@ Window {
                 anchors.right: parent.right; anchors.top: parent.top; anchors.margins: 10
                 width: 22; height: 22; radius: 11
                 visible: rato.containsMouse || xRato.containsMouse
-                color: Qt.rgba(1, 1, 1, xRato.containsMouse ? 0.18 : 0.08)
-                Text { anchors.centerIn: parent; text: "✕"; color: "#f6f2ff"; font.pixelSize: 10 }
+                color: Tema.rgba(1, 1, 1, xRato.containsMouse ? 0.18 : 0.08)
+                Text { anchors.centerIn: parent; text: "✕"; color: Tema.c("#f6f2ff"); font.pixelSize: 10 }
                 MouseArea { id: xRato; anchors.fill: parent; hoverEnabled: true; onClicked: Notificacoes.fechar(cartao.modelData.id) }
             }
         }

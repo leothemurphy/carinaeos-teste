@@ -35,7 +35,12 @@ def tema_icones(kg):
     candidatos = []
     if kg.has_option('Icons', 'Theme'):
         candidatos.append(kg.get('Icons', 'Theme'))
-    candidatos += ['WhiteSur-dark', 'Papirus-Dark', 'Adwaita']
+    # no modo claro, os ícones claros do tema (os brancos sumiam nas janelas claras)
+    if ESCURO:
+        candidatos += ['WhiteSur-dark', 'Papirus-Dark', 'Adwaita']
+    else:
+        candidatos = [c.replace('-dark', '-light').replace('-Dark', '') for c in candidatos]
+        candidatos += ['WhiteSur-light', 'WhiteSur', 'Papirus-Light', 'Papirus', 'Adwaita']
     for t in candidatos:
         for base in (os.path.join(CASA, '.local/share/icons'), os.path.join(CASA, '.icons'),
                      '/usr/share/icons', '/usr/local/share/icons'):
@@ -57,6 +62,11 @@ def existe_letra(nome):
     return False
 
 
+import json
+try:
+    ESCURO = json.load(open(os.path.join(CASA, '.config/carinaeos/aparencia.json'))).get('tema', 'escuro') != 'claro'
+except (OSError, ValueError):
+    ESCURO = True
 kg = ler_kdeglobals()
 icones = tema_icones(kg)
 geral = 'Inter' if existe_letra('Inter') else 'Noto Sans'
@@ -87,10 +97,10 @@ for i in (0, 6, 8):
 desativada[12] = '#ff3a3d55'
 
 if not ESCURO:
-    # o tema claro do CarinaeOS: fundo claro, seleção âmbar
-    ativa = ['#ff1b1b1f', '#ffefedf2', '#ffffffff', '#fff6f4f8', '#ffb9b6c0', '#ffd6d3dc', '#ff1b1b1f', '#ffffffff',
-             '#ff1b1b1f', '#ffffffff', '#fff4f2f7', '#ff8a8792', '#ffe8a062', '#ff000000', '#ffb5601b', '#ff8e44ad',
-             '#fff7f5fa', '#ff000000', '#ffffffff', '#ff1b1b1f', '#801b1b1f', '#ffe8a062']
+    # o tema claro do CarinaeOS (visual Lótus): fundo claro lilás-acinzentado, seleção lilás
+    ativa = ['#ff24213a', '#ffeeecf6', '#ffffffff', '#fff6f5fb', '#ffb9b5cc', '#ffd8d4e6', '#ff24213a', '#ffffffff',
+             '#ff24213a', '#ffffffff', '#fff3f2fa', '#ff8a8799', '#ff8b6cff', '#ffffffff', '#ff6a3de8', '#ff8e44ad',
+             '#fff7f6fc', '#ff000000', '#ffffffff', '#ff24213a', '#8024213a', '#ff7c4dff']
     inativa = list(ativa)
     desativada = list(ativa)
     for i in (0, 6, 8):

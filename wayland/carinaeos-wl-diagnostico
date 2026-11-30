@@ -1,0 +1,23 @@
+#!/bin/bash
+# CarinaeOS — junta num ficheiro tudo o que ajuda a perceber lentidão e janelas presas na sessão Wayland.
+#   bash ~/carinaeos-correcoes/wayland/carinaeos-wl-diagnostico
+# Resultado: ~/.cache/carinaeos/diagnostico-wl.txt (o Claude lê-o daí)
+OUT="$HOME/.cache/carinaeos/diagnostico-wl.txt"
+mkdir -p "$(dirname "$OUT")"
+{
+echo "== diagnóstico Wayland $(date)"
+echo "== sessão: XDG_SESSION_TYPE=$XDG_SESSION_TYPE WAYLAND_DISPLAY=$WAYLAND_DISPLAY DESKTOP=$XDG_CURRENT_DESKTOP"
+echo; echo "== gravidade-wl a correr:"; ls -la --time-style=+%d/%m-%H:%M "$(command -v gravidade-wl)" 2>&1; pgrep -a gravidade-wl
+echo; echo "== processador e memória"; uptime; free -h
+echo; echo "== quem gasta mais processador"; ps -eo pid,pcpu,pmem,etime,comm --sort=-pcpu | head -20
+echo; echo "== placas"; for c in /sys/class/drm/card[0-9]; do echo "${c##*/}: $(basename "$(readlink -f "$c/device/driver")")"; done
+for c in /sys/class/drm/card*-*; do [ "$(cat "$c/status" 2>/dev/null)" = connected ] && echo "  ligado: ${c##*/}"; done
+echo; echo "== portais"; systemctl --user --no-pager status xdg-desktop-portal xdg-desktop-portal-gtk 2>&1 | grep -E "●|Active|Main PID"
+ls /usr/share/xdg-desktop-portal/ ~/.config/xdg-desktop-portal/ 2>&1
+systemctl --user show-environment 2>/dev/null | grep -E "WAYLAND|DISPLAY|XDG_CURRENT"
+echo; echo "== quedas de programas (core dumps) de hoje"; coredumpctl list --since today --no-pager 2>&1 | tail -20
+echo; echo "== journal do utilizador (avisos e erros, este arranque)"; journalctl --user -b -p warning --no-pager 2>&1 | tail -150
+echo; echo "== journal do sistema (avisos e erros, este arranque)"; journalctl -b -p warning --no-pager 2>&1 | grep -vE "audit|kernel: .*ACPI" | tail -150
+echo; echo "== kernel: gráficos"; journalctl -k -b --no-pager 2>&1 | grep -iE "nouveau|i915|drm|gpu hang|fence|timeout" | tail -60
+} > "$OUT" 2>&1
+echo "pronto: $OUT ($(wc -l < "$OUT") linhas)"

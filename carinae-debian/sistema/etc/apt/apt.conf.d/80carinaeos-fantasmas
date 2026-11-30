@@ -1,0 +1,2 @@
+// CarinaeOS: depois de instalar/desinstalar pacotes, não deixar atalhos "fantasma" no lançador.
+DPkg::Post-Invoke { "if [ -x /usr/lib/carinaeos/limpar-fantasmas ]; then /usr/lib/carinaeos/limpar-fantasmas || true; fi"; };

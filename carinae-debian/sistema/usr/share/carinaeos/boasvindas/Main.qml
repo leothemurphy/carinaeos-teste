@@ -4,6 +4,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 import QtQuick.Window
+import "file:///usr/local/share/carinaeos/comum/tema"
 
 ApplicationWindow {
     id: janela
@@ -13,13 +14,13 @@ ApplicationWindow {
     minimumHeight: 560
     visible: true
     title: "Configuração inicial"
-    color: "#1e1d24"
+    color: Tema.c("#1e1d24")
 
-    readonly property color cartao: "#2d2b35"
-    readonly property color texto: "#f2f0f6"
-    readonly property color suave: "#a8a3b6"
-    readonly property color realce: "#7aa7ff"
-    readonly property color linha: Qt.rgba(1, 1, 1, 0.07)
+    readonly property color cartao: Tema.c("#2d2b35")
+    readonly property color texto: Tema.c("#f2f0f6")
+    readonly property color suave: Tema.c("#a8a3b6")
+    readonly property color realce: Tema.c("#7aa7ff")
+    readonly property color linha: Tema.rgba(1, 1, 1, 0.07)
     readonly property var paginas: ["boasvindas", "wifi", "privacidade", "aparencia", "contas", "pronto"]
     readonly property var titulos: ["Boas-vindas", "Wi-Fi", "Privacidade", "Aparência", "Contas online", "Tudo pronto"]
     property int pagina: 0
@@ -41,13 +42,13 @@ ApplicationWindow {
     // ---- barra de cima, como no GNOME: Anterior · título · Seguinte -----------------------------------
     header: Rectangle {
         height: 52
-        color: "#25232c"
+        color: Tema.c("#25232c")
         Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 1; color: janela.linha }
         Rectangle {
             visible: janela.pagina > 0 && janela.atual !== "pronto"
             x: 12; anchors.verticalCenter: parent.verticalCenter
             width: ta.implicitWidth + 26; height: 34; radius: 8
-            color: ma.containsMouse ? Qt.rgba(1, 1, 1, 0.14) : Qt.rgba(1, 1, 1, 0.08)
+            color: ma.containsMouse ? Tema.rgba(1, 1, 1, 0.14) : Tema.rgba(1, 1, 1, 0.08)
             Text { id: ta; anchors.centerIn: parent; text: "Anterior"; color: janela.texto; font.pixelSize: 13; font.weight: Font.DemiBold }
             MouseArea { id: ma; anchors.fill: parent; hoverEnabled: true; onClicked: janela.pagina-- }
         }
@@ -57,7 +58,7 @@ ApplicationWindow {
             anchors.right: parent.right; anchors.rightMargin: 12; anchors.verticalCenter: parent.verticalCenter
             width: ts.implicitWidth + 26; height: 34; radius: 8
             color: ms.containsMouse ? Qt.lighter(janela.realce, 1.08) : janela.realce
-            Text { id: ts; anchors.centerIn: parent; text: janela.atual === "wifi" && !(janela.e.redes || []).some(r => r.ligada) ? "Ignorar" : "Seguinte"; color: "#0b1530"; font.pixelSize: 13; font.weight: Font.DemiBold }
+            Text { id: ts; anchors.centerIn: parent; text: janela.atual === "wifi" && !(janela.e.redes || []).some(r => r.ligada) ? "Ignorar" : "Seguinte"; color: Tema.c("#0b1530"); font.pixelSize: 13; font.weight: Font.DemiBold }
             MouseArea { id: ms; anchors.fill: parent; hoverEnabled: true; onClicked: janela.seguinte() }
         }
     }
@@ -83,7 +84,7 @@ ApplicationWindow {
         signal carregado()
         width: parent ? parent.width : 0
         height: Math.max(58, cols.implicitHeight + 22)
-        color: clicavel && ml.containsMouse ? Qt.rgba(1, 1, 1, 0.04) : "transparent"
+        color: clicavel && ml.containsMouse ? Tema.rgba(1, 1, 1, 0.04) : "transparent"
         Rectangle { anchors.bottom: parent.bottom; x: 16; width: parent.width - 32; height: 1; color: janela.linha }
         Image { id: ic; visible: lin.icone !== ""; x: 16; anchors.verticalCenter: parent.verticalCenter; width: 24; height: 24; sourceSize: Qt.size(48, 48); source: lin.icone !== "" ? "image://icone/" + lin.icone : "" }
         Column {
@@ -129,7 +130,7 @@ ApplicationWindow {
                     Layout.topMargin: 14
                     width: tc.implicitWidth + 40; height: 42; radius: 10
                     color: mc.containsMouse ? Qt.lighter(janela.realce, 1.08) : janela.realce
-                    Text { id: tc; anchors.centerIn: parent; text: "Começar a configuração"; color: "#0b1530"; font.pixelSize: 15; font.weight: Font.DemiBold }
+                    Text { id: tc; anchors.centerIn: parent; text: "Começar a configuração"; color: Tema.c("#0b1530"); font.pixelSize: 15; font.weight: Font.DemiBold }
                     MouseArea { id: mc; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: janela.seguinte() }
                 }
             }
@@ -189,7 +190,7 @@ ApplicationWindow {
                 Layout.alignment: Qt.AlignHCenter
                 spacing: 28
                 Repeater {
-                    model: [[false, "Escuro", "#17151f", "#2d2b38"], [true, "Claro", "#f4f4f6", "#ffffff"]]
+                    model: [[false, "Escuro", Tema.c("#17151f"), Tema.c("#2d2b38")], [true, "Claro", Tema.c("#f4f4f6"), Tema.c("#ffffff")]]
                     delegate: Column {
                         required property var modelData
                         spacing: 8
@@ -198,7 +199,7 @@ ApplicationWindow {
                             color: modelData[2]
                             border.width: (!!janela.e.claro) === modelData[0] ? 3 : 1
                             border.color: (!!janela.e.claro) === modelData[0] ? janela.realce : janela.linha
-                            Rectangle { x: 20; y: 20; width: 124; height: 74; radius: 8; color: modelData[3]; border.color: Qt.rgba(0.5, 0.5, 0.5, 0.3) }
+                            Rectangle { x: 20; y: 20; width: 124; height: 74; radius: 8; color: modelData[3]; border.color: Tema.rgba(0.5, 0.5, 0.5, 0.3) }
                             MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: { ajustes.definirClaro(modelData[0]); ajustes.ler("aparencia"); } }
                         }
                         Text { anchors.horizontalCenter: parent.horizontalCenter; text: modelData[1]; color: janela.texto; font.pixelSize: 14 }
@@ -260,7 +261,7 @@ ApplicationWindow {
                     Layout.topMargin: 8
                     width: tf.implicitWidth + 44; height: 44; radius: 10
                     color: mfim.containsMouse ? Qt.lighter(janela.realce, 1.08) : janela.realce
-                    Text { id: tf; anchors.centerIn: parent; text: "Começar a usar o CarinaeOS"; color: "#0b1530"; font.pixelSize: 15; font.weight: Font.DemiBold }
+                    Text { id: tf; anchors.centerIn: parent; text: "Começar a usar o CarinaeOS"; color: Tema.c("#0b1530"); font.pixelSize: 15; font.weight: Font.DemiBold }
                     MouseArea { id: mfim; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: janela.seguinte() }
                 }
             }
@@ -278,7 +279,7 @@ ApplicationWindow {
             delegate: Rectangle {
                 required property int index
                 width: index === janela.pagina ? 20 : 8; height: 8; radius: 4
-                color: index === janela.pagina ? janela.realce : Qt.rgba(1, 1, 1, 0.22)
+                color: index === janela.pagina ? janela.realce : Tema.rgba(1, 1, 1, 0.22)
                 Behavior on width { NumberAnimation { duration: 180 } }
             }
         }

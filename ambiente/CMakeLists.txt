@@ -139,3 +139,14 @@ install(PROGRAMS apps/escudo/carinaeos-escudo DESTINATION ${CMAKE_INSTALL_BINDIR
 install(FILES apps/escudo/carinaeos-escudo.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
 install(PROGRAMS apps/escudo/escudo-dns DESTINATION /usr/lib/carinaeos)
 install(FILES apps/escudo/carinaeos-escudo.service apps/escudo/carinaeos-escudo-socorro.service DESTINATION /etc/systemd/system)
+
+# ---- 30/11/2026: o que entrou no PC de desenvolvimento entre 27 e 30/11 ----
+# comum: as opções do ambiente nos dois ficheiros (X11 e Wayland) e o modo claro/escuro dos apps
+install(FILES apps/comum/shell_cfg.py DESTINATION ${CMAKE_INSTALL_DATADIR}/carinaeos/comum)
+install(DIRECTORY apps/comum/tema DESTINATION ${CMAKE_INSTALL_DATADIR}/carinaeos/comum)
+# ferramentas: instalar programas (Flathub, AppImage, .deb, sites), abrir pelo Xwayland, modo claro/escuro
+install(PROGRAMS ferramentas/carinae-instalar ferramentas/carinae-x11 ferramentas/carinae-tema DESTINATION ${CMAKE_INSTALL_BINDIR})
+# ícones novos dos apps (visual Lótus), em todos os tamanhos
+install(DIRECTORY icones/hicolor DESTINATION ${CMAKE_INSTALL_DATADIR}/icons)
+# o "Monitor do sistema" do KDE abre o nosso Monitor (e fica escondido do lançador)
+install(FILES sessao/org.kde.plasma-systemmonitor.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)

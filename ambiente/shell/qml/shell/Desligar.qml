@@ -7,6 +7,7 @@ import QtQuick
 import QtQuick.Window
 import CarinaeOS.Base
 import CarinaeOS.Compat as C
+import "file:///usr/local/share/carinaeos/comum/tema"
 
 Window {
     id: ecra
@@ -52,7 +53,7 @@ Window {
     Rectangle {
         id: fundo
         anchors.fill: parent
-        color: Qt.rgba(0.04, 0.03, 0.08, 0.82)
+        color: Tema.rgba(0.04, 0.03, 0.08, 0.82)
         NumberAnimation on opacity { id: entrada; running: false; from: 0; to: 1; duration: 180 }
         MouseArea { anchors.fill: parent; onClicked: ecra.fechar() }
 
@@ -62,7 +63,7 @@ Window {
             Text {
                 anchors.horizontalCenter: parent.horizontalCenter
                 text: "O que quer fazer?"
-                color: "#f6f2ff"; font.pixelSize: 26; font.weight: Font.Light
+                color: Tema.c("#f6f2ff"); font.pixelSize: 26; font.weight: Font.Light
             }
             Row {
                 id: foco
@@ -87,14 +88,14 @@ Window {
                             width: 84; height: 84; radius: 42
                             scale: rOp.pressed ? 0.94 : op.ativo ? 1.06 : 1
                             Behavior on scale { NumberAnimation { duration: 120 } }
-                            color: op.index === 4 && op.ativo ? "#ff7a6e" : op.ativo ? "#ffb46e" : Qt.rgba(1, 1, 1, 0.10)
-                            border.width: 1; border.color: Qt.rgba(1, 1, 1, op.ativo ? 0 : 0.15)
+                            color: op.index === 4 && op.ativo ? Tema.c("#ff7a6e") : op.ativo ? Tema.c("#ffb46e") : Tema.rgba(1, 1, 1, 0.10)
+                            border.width: 1; border.color: Tema.rgba(1, 1, 1, op.ativo ? 0 : 0.15)
                             Image {
                                 anchors.centerIn: parent; width: 34; height: 34
                                 sourceSize: Qt.size(68, 68)
                                 source: "data:image/svg+xml;utf8," + encodeURIComponent(
                                     "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='"
-                                    + (op.ativo ? "#1b1030" : "#f6f2ff") + "' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'><path d='"
+                                    + (op.ativo ? Tema.c("#1b1030") : Tema.c("#f6f2ff")) + "' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'><path d='"
                                     + op.modelData.icone + "'/></svg>")
                             }
                             MouseArea {
@@ -108,7 +109,7 @@ Window {
                         Text {
                             anchors.horizontalCenter: parent.horizontalCenter
                             text: op.modelData.texto
-                            color: op.ativo ? "#f6f2ff" : "#b9b0cc"; font.pixelSize: 14
+                            color: op.ativo ? Tema.c("#f6f2ff") : Tema.c("#b9b0cc"); font.pixelSize: 14
                         }
                     }
                 }
@@ -119,12 +120,12 @@ Window {
                 Text {
                     anchors.horizontalCenter: parent.horizontalCenter
                     text: "Setas para escolher · Enter para confirmar · Esc para voltar"
-                    color: "#8f87a3"; font.pixelSize: 12
+                    color: Tema.c("#8f87a3"); font.pixelSize: 12
                 }
                 Text {
                     anchors.horizontalCenter: parent.horizontalCenter
                     text: "Opções de energia…"
-                    color: rOpc.containsMouse ? "#ffc58c" : "#ffb46e"; font.pixelSize: 13
+                    color: rOpc.containsMouse ? Tema.c("#ffc58c") : Tema.c("#ffb46e"); font.pixelSize: 13
                     MouseArea { id: rOpc; anchors.fill: parent; anchors.margins: -6; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                                 onClicked: { ecra.fechar(); Sistema.executar("carinae-energia-ajustes") } }
                 }

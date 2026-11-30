@@ -1,10 +1,10 @@
 [Desktop Entry]
 Type=Application
-Name=Central CarinaeOS
+Name=Carinae Central
 GenericName=Ferramentas do sistema
 Comment=Todas as ferramentas do CarinaeOS num só lugar
 Exec=carinaeos-central %u
-Icon=carinaeos
+Icon=carinaeos-central
 Categories=Settings;System;
 Keywords=carinaeos;central;ferramentas;supernova;orbita;casa;cadeado;etiquetas;calendario;google;icloud;drivers;nvidia;zonas;janelas;privacidade;convidado;escuro;
 StartupWMClass=carinaeos-central

@@ -96,6 +96,23 @@ modo_misto() {
     export __GLX_VENDOR_LIBRARY_NAME=mesa
     echo "== modo misto: desenha a $IG (motherboard), mostra a $NV (NVIDIA)"
 }
+# duas placas sem o controlador proprietário (Intel + nouveau): desenha a placa que tem mais monitores
+# (copiar cada imagem da nouveau para os monitores da Intel era o que fazia as janelas travarem a arrastar).
+# Para voltar a desenhar com a nouveau:  echo nouveau > ~/.config/carinaeos/wayland-placa
+if [ -z "$NV" ] && [ "$MODO" = placa ] && [ "$(cat "$HOME/.config/carinaeos/wayland-placa" 2>/dev/null)" != nouveau ]; then
+    IGP=$(placa_de i915 || placa_de amdgpu || placa_de radeon); NVO=$(placa_de nouveau)
+    ligados() { local n=0 s; for s in /sys/class/drm/"${1##*/}"-*/status; do [ "$(cat "$s" 2>/dev/null)" = connected ] && n=$((n + 1)); done; echo $n; }
+    if [ -n "$IGP" ] && [ -n "$NVO" ]; then
+        a=$(ligados "$IGP"); b=$(ligados "$NVO")
+        if [ "$a" -ge "$b" ]; then
+            export WLR_DRM_DEVICES="$IGP:$NVO"
+            echo "== duas placas: desenha a $IGP ($a monitores), a $NVO ($b) só mostra"
+        else
+            export WLR_DRM_DEVICES="$NVO:$IGP"
+            echo "== duas placas: desenha a $NVO ($b monitores), a $IGP ($a) só mostra"
+        fi
+    fi
+fi
 case "$MODO" in
     misto) modo_misto ;;
     software) modo_software ;;

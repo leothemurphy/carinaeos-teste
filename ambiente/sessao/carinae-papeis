@@ -34,7 +34,26 @@ def pasta():
     return PADRAO
 
 
+LOTUS = ['Lago', 'Prado', 'Amanhecer', 'Estrelas', 'AuroraBoreal', 'Cerejeira', 'Carina', 'CarinaClaro']
+
+
+def lotus():
+    """Os papéis do sistema (visual Lótus): aparecem sempre, à frente dos da pasta."""
+    r = []
+    for n in LOTUS:
+        for t in ('2560x1440', '3840x2160'):
+            f = '/usr/share/wallpapers/CarinaeOS-%s/contents/images/%s.jpg' % (n, t)
+            if os.path.isfile(f):
+                r.append(f)
+                break
+    return r
+
+
 def imagens():
+    return lotus() + imagens_da_pasta()
+
+
+def imagens_da_pasta():
     p = pasta()
     try:
         # por nome; entre cópias, a sem "(1)" vem primeiro (é essa que fica)

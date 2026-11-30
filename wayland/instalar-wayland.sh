@@ -126,6 +126,8 @@ montar_aurora() {
     cp "$AQUI/protocolos/carinae-shell-v1.xml" "$fonte/protocolos/" || return 1
     sed -i 's#/.config/carinaeos/dock.json#/.config/carinaeos/dock-wl.json#' "$fonte/src/base/plasmoid.cpp"
     python3 "$AQUI/aurora-wl/adaptar-qml.py" "$fonte/qml" || return 1
+    # peças que no Wayland são diferentes de propósito (a luz noturna da barra)
+    [ -d "$AQUI/aurora-wl/qml-wl" ] && cp -a "$AQUI/aurora-wl/qml-wl/." "$fonte/qml/"
     cmake -S "$fonte" -B "$cons" -DCMAKE_BUILD_TYPE=RelWithDebInfo -DCMAKE_INSTALL_PREFIX=/usr/local || return 1
     cmake --build "$cons" -j"$(nproc)" || return 1
 }

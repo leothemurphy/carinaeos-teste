@@ -11,6 +11,7 @@ import QtQuick.Window
 import QtQml.Models
 import CarinaeOS.Base
 import "areas.js" as Areas
+import "file:///usr/local/share/carinaeos/comum/tema"
 
 QtObject {
     id: troca
@@ -229,8 +230,8 @@ QtObject {
                 Rectangle {     // por baixo da imagem (e no lugar dela, se não houver papel)
                     anchors.fill: parent
                     gradient: Gradient {
-                        GradientStop { position: 0; color: "#1b1433" }
-                        GradientStop { position: 1; color: "#120f1c" }
+                        GradientStop { position: 0; color: Tema.c("#1b1433") }
+                        GradientStop { position: 1; color: Tema.c("#120f1c") }
                     }
                 }
                 Image {
@@ -255,8 +256,8 @@ QtObject {
                     y: troca.direcao > 0 ? -height : parent.height
                     opacity: troca.fase <= 1 ? 1 - troca.fase * 0.6 : 0
                     gradient: Gradient {
-                        GradientStop { position: 0; color: troca.direcao > 0 ? "transparent" : Qt.rgba(0, 0, 0, 0.45) }
-                        GradientStop { position: 1; color: troca.direcao > 0 ? Qt.rgba(0, 0, 0, 0.45) : "transparent" }
+                        GradientStop { position: 0; color: troca.direcao > 0 ? "transparent" : Tema.rgba(0, 0, 0, 0.45) }
+                        GradientStop { position: 1; color: troca.direcao > 0 ? Tema.rgba(0, 0, 0, 0.45) : "transparent" }
                     }
                 }
                 // o nome da área, com a luz dourada, no canto de cima à direita (abaixo da barra de cima)
@@ -276,13 +277,13 @@ QtObject {
                                 required property int index
                                 readonly property bool esta: index === troca.alvo
                                 width: esta ? 30 : 10; height: 10; radius: 5
-                                color: esta ? "#ffb46e" : Qt.rgba(1, 1, 1, 0.35)
+                                color: esta ? Tema.c("#ffb46e") : Tema.rgba(1, 1, 1, 0.35)
                                 Rectangle {     // o brilho
                                     visible: parent.esta
                                     anchors.centerIn: parent
                                     width: parent.width + 18; height: parent.height + 18; radius: height / 2
                                     color: "transparent"
-                                    border.width: 6; border.color: Qt.rgba(1, 0.71, 0.43, 0.22)
+                                    border.width: 6; border.color: Tema.rgba(1, 0.71, 0.43, 0.22)
                                 }
                             }
                         }
@@ -290,11 +291,11 @@ QtObject {
                     Text {
                         anchors.right: parent.right
                         text: { Sistema.shell; return Areas.nome(Sistema, troca.alvo); }
-                        color: "white"
+                        color: Tema.c("#ffffff")
                         font.pixelSize: 34
                         font.weight: Font.DemiBold
                         style: Text.Raised
-                        styleColor: Qt.rgba(1, 0.6, 0.25, 0.55)
+                        styleColor: Tema.rgba(1, 0.6, 0.25, 0.55)
                     }
                 }
             }

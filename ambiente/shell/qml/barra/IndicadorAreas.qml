@@ -9,6 +9,7 @@ import QtQuick
 import CarinaeOS.Base
 import CarinaeOS.Compat as C
 import "../shell/areas.js" as Areas
+import "file:///usr/local/share/carinaeos/comum/tema"
 
 Item {
     id: ind
@@ -61,7 +62,7 @@ Item {
                 Rectangle {
                     anchors.centerIn: barrinha
                     width: barrinha.width + 12; height: barrinha.height + 12; radius: height / 2
-                    color: Qt.rgba(1, 0.71, 0.43, 0.16)
+                    color: Tema.rgba(1, 0.71, 0.43, 0.16)
                     visible: ponto.esta
                 }
                 Rectangle {
@@ -70,8 +71,8 @@ Item {
                     width: parent.width; height: 8; radius: 4
                     gradient: Gradient {
                         orientation: Gradient.Horizontal
-                        GradientStop { position: 0; color: ponto.esta ? "#ffd29e" : Qt.rgba(1, 1, 1, rato.containsMouse ? 0.6 : 0.32) }
-                        GradientStop { position: 1; color: ponto.esta ? "#ff9f4a" : Qt.rgba(1, 1, 1, rato.containsMouse ? 0.6 : 0.32) }
+                        GradientStop { position: 0; color: ponto.esta ? Tema.c("#ffd29e") : Tema.rgba(1, 1, 1, rato.containsMouse ? 0.6 : 0.32) }
+                        GradientStop { position: 1; color: ponto.esta ? Tema.c("#ff9f4a") : Tema.rgba(1, 1, 1, rato.containsMouse ? 0.6 : 0.32) }
                     }
                 }
                 MouseArea {
@@ -92,7 +93,7 @@ Item {
             visible: ind.comNome
             anchors.verticalCenter: parent.verticalCenter
             text: { Sistema.shell; return Areas.nome(Sistema, Sistema.area); }
-            color: "#ffd29e"
+            color: Tema.c("#ffd29e")
             font.pixelSize: 12
             font.weight: Font.DemiBold
             leftPadding: 2

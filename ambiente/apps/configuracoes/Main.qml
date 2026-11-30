@@ -4,6 +4,7 @@ import QtQuick.Controls
 import QtQuick.Layouts
 import QtQuick.Window
 import QtQuick.Dialogs
+import "file:///usr/local/share/carinaeos/comum/tema"
 
 ApplicationWindow {
     id: janela
@@ -14,22 +15,34 @@ ApplicationWindow {
     minimumHeight: 500
     visible: true
     title: "Configurações"
-    color: "#1e1d24"
+    color: Tema.c("#1e1d24")
 
-    readonly property color fundoLado: "#25232c"
-    readonly property color cartao: "#2d2b35"
-    readonly property color texto: "#f2f0f6"
-    readonly property color suave: "#a8a3b6"
-    readonly property color realce: "#7aa7ff"
+    readonly property color fundoLado: Tema.c("#25232c")
+    readonly property color cartao: Tema.c("#2d2b35")
+    readonly property color texto: Tema.c("#f2f0f6")
+    readonly property color suave: Tema.c("#a8a3b6")
+    readonly property color realce: Tema.c("#7aa7ff")
     property string msgVista: ""             // a mensagem de baixo some sozinha passados uns segundos        // Configurações › Dock: mostrar os modelos clássicos
-    readonly property color linha: Qt.rgba(1, 1, 1, 0.07)
+    readonly property color linha: Tema.rgba(1, 1, 1, 0.07)
     property string pagina: ajustes.inicio
     readonly property var e: ajustes.estado
     readonly property var seccao: {
         for (const s of ajustes.seccoes) if (s.id === pagina) return s;
         return ajustes.seccoes[0];
     }
-    onPaginaChanged: { ajustes.ler(pagina); if (pagina === "contas") prepararContas(); }
+    onPaginaChanged: { ajustes.ler(pagina); lerCentral(pagina); if (pagina === "contas") prepararContas(); }
+    // as páginas que eram da Central: cada uma lê o seu estado ao abrir
+    function lerCentral(p: string): void {
+        if (typeof central === "undefined" || !central) return;
+        if (p === "celular") central.lerCelular();
+        else if (p === "drivers") central.lerHardware();
+        else if (p === "jogos") central.lerJogos();
+        else if (p === "windows") central.lerWindows();
+        else if (p === "clipboard") central.lerHistorico();
+        else if (p === "calendarios") central.lerCalendarios();
+        else if (p === "entrada") central.lerPapeis();
+        else if (p === "firewall" || p === "privacidade") central.lerSSH();
+    }
 
     // ---- contas online (KDE Online Accounts) --------------------------------
     property var contasModelo: null
@@ -81,7 +94,7 @@ ApplicationWindow {
         running: janela.active && ["som", "ecras", "energia", "wifi", "rede", "bluetooth", "partilha", "impressoras", "rato"].indexOf(janela.pagina) !== -1
         onTriggered: ajustes.ler(janela.pagina)
     }
-    Component.onCompleted: { ajustes.ler(pagina); if (pagina === "contas") prepararContas(); }
+    Component.onCompleted: { ajustes.ler(pagina); lerCentral(pagina); if (pagina === "contas") prepararContas(); }
 
     // ---- aplicativos instalados ---------------------------------------------------------------------
     property string procuraApps: ajustes.procuraInicial
@@ -137,7 +150,7 @@ ApplicationWindow {
         signal carregado()
         width: parent ? parent.width : 0
         height: Math.max(56, cols.implicitHeight + 22)
-        color: clicavel && ml.containsMouse ? Qt.rgba(1, 1, 1, 0.04) : "transparent"
+        color: clicavel && ml.containsMouse ? Tema.rgba(1, 1, 1, 0.04) : "transparent"
         Rectangle { anchors.bottom: parent.bottom; x: 16; width: parent.width - 32; height: 1; color: janela.linha }
         Image {
             id: ic
@@ -160,11 +173,51 @@ ApplicationWindow {
         MouseArea { id: ml; anchors.fill: parent; enabled: lin.clicavel; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: lin.carregado(); z: -1 }
     }
     component Seta: Text { text: "›"; color: janela.suave; font.pixelSize: 20 }
+    component Mod: Grupo {
+        id: gm
+        property string ident: ""
+        property string pag: ""
+        readonly property var mod: {
+            for (const m of ajustes.mods) if (m.id === gm.ident) return m;
+            return null;
+        }
+        readonly property var escolhido: {
+            if (!mod) return null;
+            for (const x of mod.modelos) if (x.id === mod.escolhido) return x;
+            return null;
+        }
+        visible: janela.pagina === pag && mod !== null && mod.modelos.length > 0
+        titulo: mod ? mod.nome : ""
+        Item {
+            width: parent.width
+            height: fluxoMod.implicitHeight + descMod.implicitHeight + 40
+            Text {
+                id: descMod
+                x: 16; y: 14; width: parent.width - 32
+                wrapMode: Text.WordWrap; color: janela.suave; font.pixelSize: 12
+                text: gm.mod ? (gm.mod.desc + (gm.escolhido && gm.escolhido.desc ? "\n" + gm.escolhido.nome + ": " + gm.escolhido.desc : "")) : ""
+            }
+            Flow {
+                id: fluxoMod
+                x: 16; anchors.top: descMod.bottom; anchors.topMargin: 12; width: parent.width - 32
+                spacing: 8
+                Repeater {
+                    model: gm.mod ? gm.mod.modelos : []
+                    delegate: Botao {
+                        required property var modelData
+                        texto: modelData.nome
+                        principal: gm.mod.escolhido === modelData.id
+                        onCarregado: ajustes.escolherMod(gm.ident, modelData.id)
+                    }
+                }
+            }
+        }
+    }
     component BotaoMudo: Rectangle {
         property bool mudo: false
         signal carregado()
         width: 34; height: 34; radius: 17
-        color: mm.containsMouse ? Qt.rgba(1, 1, 1, 0.14) : Qt.rgba(1, 1, 1, 0.06)
+        color: mm.containsMouse ? Tema.rgba(1, 1, 1, 0.14) : Tema.rgba(1, 1, 1, 0.06)
         Image { anchors.centerIn: parent; width: 18; height: 18; sourceSize: Qt.size(36, 36)
                 source: "image://icone/" + (parent.mudo ? "audio-volume-muted" : "audio-volume-high"); opacity: parent.mudo ? 0.6 : 1 }
         MouseArea { id: mm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: parent.carregado() }
@@ -173,12 +226,12 @@ ApplicationWindow {
         id: cb
         width: 220; height: 34
         contentItem: Text { leftPadding: 12; rightPadding: 28; text: cb.displayText; color: janela.texto; verticalAlignment: Text.AlignVCenter; font.pixelSize: 13; elide: Text.ElideRight }
-        background: Rectangle { radius: 8; color: Qt.rgba(1, 1, 1, cb.hovered ? 0.12 : 0.07); border.width: 1; border.color: janela.linha }
+        background: Rectangle { radius: 8; color: Tema.rgba(1, 1, 1, cb.hovered ? 0.12 : 0.07); border.width: 1; border.color: janela.linha }
         indicator: Text { x: cb.width - 22; anchors.verticalCenter: parent.verticalCenter; text: "▾"; color: janela.suave }
         popup: Popup {
             y: cb.height + 4; width: cb.width; padding: 4
             implicitHeight: Math.min(contentItem.implicitHeight + 8, 320)
-            background: Rectangle { radius: 10; color: janela.cartao; border.color: Qt.rgba(1, 1, 1, 0.12) }
+            background: Rectangle { radius: 10; color: janela.cartao; border.color: Tema.rgba(1, 1, 1, 0.12) }
             contentItem: ListView { implicitHeight: contentHeight; clip: true; model: cb.popup.visible ? cb.delegateModel : null }
         }
         delegate: ItemDelegate {
@@ -186,7 +239,7 @@ ApplicationWindow {
             required property var modelData
             width: cb.width - 8; height: 32
             contentItem: Text { text: modelData; color: index === cb.currentIndex ? janela.realce : janela.texto; font.pixelSize: 13; verticalAlignment: Text.AlignVCenter; elide: Text.ElideRight }
-            background: Rectangle { radius: 6; color: parent.hovered ? Qt.rgba(1, 1, 1, 0.08) : "transparent" }
+            background: Rectangle { radius: 6; color: parent.hovered ? Tema.rgba(1, 1, 1, 0.08) : "transparent" }
         }
     }
     component EscolhaE: Combo {
@@ -203,8 +256,8 @@ ApplicationWindow {
         property bool principal: false
         signal carregado()
         implicitWidth: tb.implicitWidth + 28; implicitHeight: 34; radius: 8
-        color: principal ? (mb.containsMouse ? Qt.lighter(janela.realce, 1.08) : janela.realce) : (mb.containsMouse ? Qt.rgba(1, 1, 1, 0.14) : Qt.rgba(1, 1, 1, 0.08))
-        Text { id: tb; anchors.centerIn: parent; text: parent.texto; color: parent.principal ? "#0b1530" : janela.texto; font.pixelSize: 13; font.weight: Font.DemiBold }
+        color: principal ? (mb.containsMouse ? Qt.lighter(janela.realce, 1.08) : janela.realce) : (mb.containsMouse ? Tema.rgba(1, 1, 1, 0.14) : Tema.rgba(1, 1, 1, 0.08))
+        Text { id: tb; anchors.centerIn: parent; text: parent.texto; color: parent.principal ? Tema.c("#0b1530") : janela.texto; font.pixelSize: 13; font.weight: Font.DemiBold }
         MouseArea { id: mb; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: parent.carregado() }
     }
     component Deslizante: Slider {
@@ -219,13 +272,13 @@ ApplicationWindow {
         from: 0; to: 1
         background: Rectangle {
             x: ds.leftPadding; y: ds.topPadding + ds.availableHeight / 2 - 2
-            width: ds.availableWidth; height: 4; radius: 2; color: Qt.rgba(1, 1, 1, 0.2)
+            width: ds.availableWidth; height: 4; radius: 2; color: Tema.rgba(1, 1, 1, 0.2)
             Rectangle { width: ds.visualPosition * parent.width; height: 4; radius: 2; color: janela.realce }
         }
         handle: Rectangle {
             x: ds.leftPadding + ds.visualPosition * (ds.availableWidth - width)
             y: ds.topPadding + ds.availableHeight / 2 - 10
-            width: 20; height: 20; radius: 10; color: "white"
+            width: 20; height: 20; radius: 10; color: Tema.c("#ffffff")
         }
     }
 
@@ -242,7 +295,7 @@ ApplicationWindow {
             id: caixa
             x: 12; y: 52
             width: parent.width - 24; height: 36; radius: 8
-            color: Qt.rgba(1, 1, 1, 0.07)
+            color: Tema.rgba(1, 1, 1, 0.07)
             Text { x: 12; anchors.verticalCenter: parent.verticalCenter; text: "⌕"; color: janela.suave; font.pixelSize: 16 }
             TextField {
                 id: procura
@@ -268,10 +321,13 @@ ApplicationWindow {
                 width: listaLado.width
                 height: 40
                 radius: 8
-                color: janela.pagina === modelData.id ? Qt.rgba(1, 1, 1, 0.10) : (mr.containsMouse ? Qt.rgba(1, 1, 1, 0.05) : "transparent")
+                color: janela.pagina === modelData.id ? Tema.rgba(1, 1, 1, 0.10) : (mr.containsMouse ? Tema.rgba(1, 1, 1, 0.05) : "transparent")
                 Image { id: li; x: 12; anchors.verticalCenter: parent.verticalCenter; width: 20; height: 20; sourceSize: Qt.size(40, 40); source: "image://icone/" + parent.modelData.icone }
                 Text { anchors.left: li.right; anchors.leftMargin: 12; anchors.verticalCenter: parent.verticalCenter; text: parent.modelData.nome; color: janela.texto; font.pixelSize: 14 }
-                MouseArea { id: mr; anchors.fill: parent; hoverEnabled: true; onClicked: janela.pagina = parent.modelData.id }
+                Text { visible: parent.modelData.cmd !== ""; anchors.right: parent.right; anchors.rightMargin: 12; anchors.verticalCenter: parent.verticalCenter
+                       text: "↗"; color: janela.suave; font.pixelSize: 13 }
+                MouseArea { id: mr; anchors.fill: parent; hoverEnabled: true
+                            onClicked: parent.modelData.cmd !== "" ? ajustes.abrir(parent.modelData.cmd) : janela.pagina = parent.modelData.id }
             }
         }
     }
@@ -291,8 +347,47 @@ ApplicationWindow {
             anchors.bottom: parent.bottom; anchors.bottomMargin: 18
             z: 5
             width: tm.implicitWidth + 32; height: 36; radius: 18
-            color: "#3a3846"
+            color: Tema.c("#3a3846")
             Text { id: tm; anchors.centerIn: parent; text: ajustes.mensagem; color: janela.texto; font.pixelSize: 13 }
+        }
+
+        Rectangle {
+            visible: !!central && central.mensagem !== ""
+            anchors.horizontalCenter: parent.horizontalCenter
+            anchors.bottom: parent.bottom; anchors.bottomMargin: 62
+            z: 6
+            width: Math.min(parent.width - 40, tc.implicitWidth + 64); height: 36; radius: 18
+            color: Tema.c("#3a3846")
+            Row {
+                anchors.centerIn: parent; spacing: 8
+                BusyIndicator { running: central.ocupado; visible: central.ocupado; width: 20; height: 20 }
+                Text { id: tc; text: central.mensagem; color: janela.texto; font.pixelSize: 13; anchors.verticalCenter: parent.verticalCenter
+                       width: Math.min(implicitWidth, 560); elide: Text.ElideRight }
+            }
+        }
+        Rectangle {
+            visible: !!central && !!central.codigoMok
+            anchors.fill: parent; z: 20
+            color: Tema.rgba(0, 0, 0, 0.55)
+            MouseArea { anchors.fill: parent }
+            Rectangle {
+                anchors.centerIn: parent
+                width: Math.min(parent.width - 60, 520); height: colMok.implicitHeight + 44; radius: 16
+                color: janela.cartao; border.color: janela.linha
+                Column {
+                    id: colMok
+                    x: 24; y: 22; width: parent.width - 48; spacing: 10
+                    Text { text: "Falta um passo para o Secure Boot"; color: janela.texto; font.pixelSize: 18; font.weight: Font.DemiBold }
+                    Text { width: parent.width; wrapMode: Text.WordWrap; color: janela.suave; font.pixelSize: 13
+                           text: "Reinicie e, na tela azul (tem 10 segundos: carregue numa tecla): Enroll MOK › Continue › Yes, escreva o código abaixo (não aparece nada enquanto escreve) e Reboot." }
+                    Text { text: central.codigoMok.replace(/(\d{4})(\d{4})/, "$1 $2"); color: janela.realce; font.pixelSize: 34; font.weight: Font.Bold; font.letterSpacing: 4 }
+                    Row {
+                        spacing: 10
+                        Botao { texto: "Reiniciar agora"; onCarregado: central.abrir("systemctl reboot") }
+                        Botao { texto: "Entendi"; principal: true; onCarregado: central.esquecerMok() }
+                    }
+                }
+            }
         }
 
         ScrollView {
@@ -346,7 +441,7 @@ ApplicationWindow {
                                         required property int index
                                         anchors.bottom: parent.bottom
                                         width: 4; height: 5 + index * 4; radius: 1
-                                        color: modelData.sinal > index * 25 ? (modelData.ligada ? janela.realce : janela.texto) : Qt.rgba(1, 1, 1, 0.18)
+                                        color: modelData.sinal > index * 25 ? (modelData.ligada ? janela.realce : janela.texto) : Tema.rgba(1, 1, 1, 0.18)
                                     }
                                 }
                             }
@@ -451,7 +546,7 @@ ApplicationWindow {
                         Rectangle {
                             id: caixaSrv
                             x: 16; y: 40; width: parent.width - 32 - btLigar.width - 10; height: 36; radius: 8
-                            color: Qt.rgba(1, 1, 1, 0.07)
+                            color: Tema.rgba(1, 1, 1, 0.07)
                             border.color: endSrv.activeFocus ? janela.realce : janela.linha
                             TextField {
                                 id: endSrv
@@ -540,9 +635,8 @@ ApplicationWindow {
                     visible: janela.pagina === "ecras"
                     Linha { visible: (janela.e.brilho || -1) >= 0; titulo: "Brilho"
                             Deslizante { alvo: janela.e.brilho || 0; onMoved: ajustes.definirBrilho(value) } }
-                    Linha { titulo: "Luz noturna"; sub: "Cores mais quentes à noite, para descansar a vista"
-                            Switch { onToggled: ajustes.luzNoturna(checked) } }
                 }
+                Mod { ident: "noite"; pag: "ecras" }
 
                 // ===== Som =====
                 Grupo {
@@ -644,7 +738,7 @@ ApplicationWindow {
                                 width: 20; height: 20; radius: 10
                                 color: "transparent"
                                 border.width: 2
-                                border.color: janela.e.perfil === modelData[0] ? janela.realce : Qt.rgba(1, 1, 1, 0.3)
+                                border.color: janela.e.perfil === modelData[0] ? janela.realce : Tema.rgba(1, 1, 1, 0.3)
                                 Rectangle { anchors.centerIn: parent; width: 10; height: 10; radius: 5; color: janela.realce; visible: janela.e.perfil === modelData[0] }
                             }
                         }
@@ -691,7 +785,7 @@ ApplicationWindow {
                             anchors.centerIn: parent
                             spacing: 24
                             Repeater {
-                                model: [[false, "Escuro", "#17151f", "#2d2b38"], [true, "Claro", "#f4f4f6", "#ffffff"]]
+                                model: [[false, "Escuro", "#17151f", "#2d2b38"], [true, "Claro", "#f4f4f6", "#ffffff"]]  // tema:fixo
                                 delegate: Column {
                                     required property var modelData
                                     spacing: 8
@@ -700,7 +794,7 @@ ApplicationWindow {
                                         color: modelData[2]
                                         border.width: (!!janela.e.claro) === modelData[0] ? 3 : 1
                                         border.color: (!!janela.e.claro) === modelData[0] ? janela.realce : janela.linha
-                                        Rectangle { x: 18; y: 18; width: 110; height: 66; radius: 8; color: modelData[3]; border.color: Qt.rgba(0.5, 0.5, 0.5, 0.3) }
+                                        Rectangle { x: 18; y: 18; width: 110; height: 66; radius: 8; color: modelData[3]; border.color: Tema.rgba(0.5, 0.5, 0.5, 0.3) }
                                         MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: { ajustes.definirClaro(modelData[0]); ajustes.ler("aparencia"); } }
                                     }
                                     Text { anchors.horizontalCenter: parent.horizontalCenter; text: modelData[1]; color: janela.texto; font.pixelSize: 13 }
@@ -735,7 +829,7 @@ ApplicationWindow {
                                 required property var modelData
                                 readonly property bool atual: janela.e.papel === modelData.caminho
                                 width: 182; height: 104; radius: 10
-                                color: Qt.rgba(1, 1, 1, 0.04)
+                                color: Tema.rgba(1, 1, 1, 0.04)
                                 border.width: atual ? 3 : (mf.containsMouse ? 2 : 0)
                                 border.color: janela.realce
                                 Image { anchors.fill: parent; anchors.margins: 3; source: "file://" + modelData.caminho; sourceSize: Qt.size(364, 208)
@@ -746,11 +840,8 @@ ApplicationWindow {
                     }
                     Linha { titulo: "Escolher outra imagem…"; icone: "folder-pictures"; clicavel: true; onCarregado: escolherPapel.open(); Seta {} }
                 }
-                Grupo {
-                    visible: janela.pagina === "aparencia"
-                    Linha { titulo: "Luz noturna"; sub: "Cores mais quentes, para descansar a vista à noite"
-                            Switch { checked: !!janela.e.luzNoturna; onToggled: ajustes.luzNoturna(checked) } }
-                }
+                Mod { ident: "mesa"; pag: "aparencia" }
+                Mod { ident: "canto"; pag: "aparencia" }
 
                 // ===== Notificações =====
                 Grupo {
@@ -852,9 +943,53 @@ ApplicationWindow {
                         sub: "Ao passar o mouse num aplicativo: os últimos documentos, sites ou conversas (lidos só neste computador)"
                         Switch { checked: janela.e.recentes !== false; onToggled: ajustes.definirRecentes(checked) }
                     }
-                    Linha { titulo: "Sessão sem rastro, modo escuro forçado"; sub: "Na Central do CarinaeOS"; clicavel: true; onCarregado: ajustes.abrir("carinaeos-central privacidade"); Seta {} }
-                    Linha { titulo: "Pastas, arquivos e aplicativos com senha"; sub: "Cadeado"; clicavel: true; onCarregado: ajustes.abrir("carinaeos-central cadeado"); Seta {} }
                     Linha { titulo: "Bloqueio da tela…"; sub: "Energia: bloquear quando o ecrã se desliga e ao suspender"; clicavel: true; onCarregado: janela.pagina = "energia"; Seta {} }
+                }
+
+                Grupo {
+                    visible: janela.pagina === "firewall"
+                    titulo: "Firewall"
+                    Linha {
+                        titulo: central.firewall === 1 ? "Firewall ligado" : "Firewall desligado"
+                        sub: central.firewall < 0 ? "O firewall não está instalado."
+                             : central.firewall === 1 ? "Ninguém de fora consegue ligar-se a este computador. Navegar, jogos e atualizações funcionam normalmente. Os serviços da casa só abrem para a rede de casa (nunca para a internet)."
+                             : "Recomendamos deixá-lo ligado: sem firewall, outros na mesma rede (num café, hotel ou aeroporto) podem chegar aos serviços deste computador."
+                        icone: "security-high"
+                        Switch { enabled: !central.ocupado && central.firewall >= 0; checked: central.firewall === 1
+                                 onToggled: { central.definirFirewall(checked); checked = Qt.binding(() => central.firewall === 1) } }
+                    }
+                    Repeater {
+                        model: janela.pagina === "firewall" && central.firewall === 1 ? central.firewallAbertos : []
+                        delegate: Linha { required property string modelData; titulo: modelData; sub: "Aberto só para a rede de casa"; icone: "network-wired" }
+                    }
+                }
+                Grupo {
+                    visible: janela.pagina === "privacidade"
+                    titulo: "Sem rastro e modo escuro"
+                    Linha {
+                        titulo: "Sessão sem rastro"
+                        sub: "Na tela de entrada aparece “Convidado (sem rastro)”, sem senha. Tudo o que se fizer nessa sessão (arquivos, histórico, senhas, downloads) desaparece ao sair."
+                        icone: "user-identity"
+                        Switch { enabled: !central.ocupado; checked: central.convidado === 1
+                                 onToggled: { central.definirConvidado(checked); checked = Qt.binding(() => central.convidado === 1) } }
+                    }
+                    Linha {
+                        titulo: "Modo escuro em todo o lado"
+                        sub: "Força o escuro nos aplicativos teimosos: Chrome, Brave, Edge, apps Electron (também as páginas), Firefox, apps GTK e Flatpak"
+                        icone: "weather-clear-night"
+                        Switch { enabled: !central.ocupado; checked: central.escuroForcado
+                                 onToggled: { central.definirEscuro(checked); checked = Qt.binding(() => central.escuroForcado) } }
+                    }
+                }
+                Grupo {
+                    visible: janela.pagina === "cadeado"
+                    titulo: "Cadeado"
+                    Linha { titulo: "Pastas e arquivos com senha"; icone: "folder-locked"
+                            sub: "Nos Documentos: botão direito › “Trancar com senha”. A pasta só abre com a senha e por dentro fica cifrada (AES-256)." }
+                    Linha { titulo: "Aplicativos com senha"; sub: "Escolha aplicativos que pedem uma senha para abrir (por exemplo o WhatsApp ou o navegador)"
+                            icone: "object-locked"; clicavel: true; onCarregado: central.abrir("carinaeos-cadeado aplicativos"); Seta {} }
+                    Linha { titulo: "Cofres"; sub: "Pastas cifradas que abre e fecha no Cadeado"
+                            icone: "security-medium"; clicavel: true; onCarregado: central.abrir("kcmshell6 kcm_plasmavault 2>/dev/null || plasma-vault"); Seta {} }
                 }
 
                 // ===== Partilha =====
@@ -898,7 +1033,7 @@ ApplicationWindow {
                     }
                 }
                 Grupo {
-                    visible: janela.pagina === "partilha"
+                    visible: janela.pagina === "ssh"
                     titulo: "Acesso remoto (SSH)"
                     Linha {
                         titulo: "Permitir entrar neste computador por SSH"
@@ -922,7 +1057,7 @@ ApplicationWindow {
                                 delegate: Column {
                                     required property string modelData
                                     spacing: 2
-                                    TextEdit { readOnly: true; selectByMouse: true; color: "#ffd6a8"; font.family: "monospace"; font.pixelSize: 15
+                                    TextEdit { readOnly: true; selectByMouse: true; color: Tema.c("#ffd6a8"); font.family: "monospace"; font.pixelSize: 15
                                                text: "ssh " + (janela.e.usuario || "") + "@" + modelData }
                                     TextEdit { readOnly: true; selectByMouse: true; color: janela.suave; font.family: "monospace"; font.pixelSize: 13
                                                text: "sftp://" + (janela.e.usuario || "") + "@" + modelData }
@@ -941,7 +1076,7 @@ ApplicationWindow {
                         visible: !janela.e.auto
                         titulo: "Mudar a data e a hora"
                         TextField { id: campoHora; width: 190; placeholderText: "2026-11-22 15:30"; color: janela.texto
-                                    background: Rectangle { radius: 8; color: Qt.rgba(1, 1, 1, 0.07); border.color: janela.linha } }
+                                    background: Rectangle { radius: 8; color: Tema.rgba(1, 1, 1, 0.07); border.color: janela.linha } }
                         Botao { texto: "Aplicar"; principal: true; onCarregado: ajustes.dataHora("hora", campoHora.text.length === 16 ? campoHora.text + ":00" : campoHora.text) }
                     }
                 }
@@ -955,7 +1090,7 @@ ApplicationWindow {
                         TextField {
                             id: procuraFuso
                             width: 220; color: janela.texto; placeholderText: "Procurar…"
-                            background: Rectangle { radius: 8; color: Qt.rgba(1, 1, 1, 0.07); border.color: janela.linha }
+                            background: Rectangle { radius: 8; color: Tema.rgba(1, 1, 1, 0.07); border.color: janela.linha }
                         }
                     }
                     Repeater {
@@ -988,7 +1123,7 @@ ApplicationWindow {
                                 anchors.horizontalCenter: parent.horizontalCenter
                                 width: 96; height: 96; radius: 48; clip: true
                                 color: janela.realce
-                                Text { anchors.centerIn: parent; visible: (janela.e.foto || "") === ""; text: (janela.e.nome || "?").charAt(0).toUpperCase(); color: "#0b1530"; font.pixelSize: 40; font.weight: Font.DemiBold }
+                                Text { anchors.centerIn: parent; visible: (janela.e.foto || "") === ""; text: (janela.e.nome || "?").charAt(0).toUpperCase(); color: Tema.c("#0b1530"); font.pixelSize: 40; font.weight: Font.DemiBold }
                                 Image { anchors.fill: parent; visible: (janela.e.foto || "") !== ""; source: janela.e.foto || ""; fillMode: Image.PreserveAspectCrop }
                             }
                             Text { anchors.horizontalCenter: parent.horizontalCenter; text: janela.e.nome || ""; color: janela.texto; font.pixelSize: 18; font.weight: Font.DemiBold }
@@ -997,7 +1132,7 @@ ApplicationWindow {
                     }
                     Linha { titulo: "Nome"; sub: janela.e.nome || ""
                             TextField { id: campoNome; width: 200; placeholderText: "Novo nome"; color: janela.texto
-                                        background: Rectangle { radius: 8; color: Qt.rgba(1, 1, 1, 0.07); border.color: janela.linha } }
+                                        background: Rectangle { radius: 8; color: Tema.rgba(1, 1, 1, 0.07); border.color: janela.linha } }
                             Botao { texto: "Mudar"; onCarregado: if (campoNome.text.trim()) { ajustes.mudarNome(campoNome.text.trim()); campoNome.text = "" } } }
                     Linha { titulo: "Foto"; sub: "Aparece na tela de entrada e no bloqueio"; clicavel: true; onCarregado: escolherFoto.open(); Seta {} }
                     Linha { titulo: "Mudar a senha"; clicavel: true; onCarregado: dlgSenhaConta.abrir(janela.e.usuario, true); Seta {} }
@@ -1023,6 +1158,51 @@ ApplicationWindow {
                     Linha { visible: !!janela.e.euAdmin; titulo: "Adicionar uma conta…"; icone: "list-add"; clicavel: true; onCarregado: dlgNovaConta.open(); Seta {} }
                 }
 
+
+                Grupo {
+                    visible: janela.pagina === "entrada"
+                    titulo: "A sua foto"
+                    Item {
+                        width: parent.width; height: 140
+                        Row {
+                            anchors.centerIn: parent; spacing: 20
+                            Rectangle {
+                                width: 96; height: 96; radius: 48; clip: true; color: janela.realce
+                                Image { anchors.fill: parent; source: central.fotoUsuario; fillMode: Image.PreserveAspectCrop; cache: false; visible: source != "" }
+                            }
+                            Column {
+                                anchors.verticalCenter: parent.verticalCenter; spacing: 8
+                                Text { text: "Aparece na tela de entrada, no bloqueio e no lançador"; color: janela.suave; font.pixelSize: 13 }
+                                Botao { texto: "Escolher foto…"; principal: true; onCarregado: central.escolherImagem("foto") }
+                            }
+                        }
+                    }
+                }
+                Grupo {
+                    visible: janela.pagina === "entrada"
+                    titulo: "Fundo da tela de entrada"
+                    Flow {
+                        width: parent.width
+                        padding: 14
+                        spacing: 12
+                        Repeater {
+                            model: janela.pagina === "entrada" ? central.papeisSistema : []
+                            delegate: Rectangle {
+                                required property string modelData
+                                width: 170; height: 96; radius: 10; clip: true
+                                color: Tema.rgba(1, 1, 1, 0.04)
+                                border.width: mpe.containsMouse ? 2 : 0; border.color: janela.realce
+                                Image { anchors.fill: parent; anchors.margins: 3; source: "file://" + parent.modelData; sourceSize: Qt.size(340, 192)
+                                        fillMode: Image.PreserveAspectCrop; asynchronous: true }
+                                MouseArea { id: mpe; anchors.fill: parent; hoverEnabled: true; enabled: !central.ocupado; cursorShape: Qt.PointingHandCursor
+                                            onClicked: central.definirFundoEntrada("file://" + parent.modelData) }
+                            }
+                        }
+                    }
+                    Linha { titulo: "Escolher outra imagem…"; sub: "Fica desfocada atrás do relógio e da sua foto. Pede a senha de administrador."
+                            icone: "folder-pictures"; clicavel: true; onCarregado: central.escolherImagem("fundo"); Seta {} }
+                    Linha { titulo: "Voltar ao fundo do CarinaeOS"; icone: "edit-undo"; clicavel: true; onCarregado: central.reporFundoEntrada(); Seta {} }
+                }
 
                 // ===== Sistema (sobre) =====
                 Item {
@@ -1087,7 +1267,7 @@ ApplicationWindow {
                         sub: janela.tipoVisto.mime ? (janela.tipoVisto.descricao + "  (." + janela.tipoVisto.extensao + ")") : "Escreva a extensão: pdf, mp3, docx, png…"
                         TextField {
                             width: 130; color: janela.texto; placeholderText: ".extensão"
-                            background: Rectangle { radius: 8; color: Qt.rgba(1, 1, 1, 0.07); border.color: janela.linha }
+                            background: Rectangle { radius: 8; color: Tema.rgba(1, 1, 1, 0.07); border.color: janela.linha }
                             onAccepted: ajustes.procurarTipo(text)
                             onTextEdited: if (text.length >= 2) ajustes.procurarTipo(text)
                         }
@@ -1105,7 +1285,7 @@ ApplicationWindow {
                     visible: janela.pagina === "aplicativos"
                     Layout.fillWidth: true; spacing: 8
                     Rectangle {
-                        Layout.fillWidth: true; height: 36; radius: 8; color: Qt.rgba(1, 1, 1, 0.07)
+                        Layout.fillWidth: true; height: 36; radius: 8; color: Tema.rgba(1, 1, 1, 0.07)
                         Text { x: 12; anchors.verticalCenter: parent.verticalCenter; text: "⌕"; color: janela.suave; font.pixelSize: 16 }
                         TextField {
                             x: 30; width: parent.width - 36; anchors.verticalCenter: parent.verticalCenter
@@ -1120,7 +1300,7 @@ ApplicationWindow {
                         delegate: Rectangle {
                             required property var modelData
                             implicitWidth: to.implicitWidth + 24; height: 32; radius: 16
-                            color: janela.ordemApps === modelData[0] ? Qt.rgba(0.48, 0.65, 1, 0.22) : Qt.rgba(1, 1, 1, 0.07)
+                            color: janela.ordemApps === modelData[0] ? Tema.rgba(0.48, 0.65, 1, 0.22) : Tema.rgba(1, 1, 1, 0.07)
                             Text { id: to; anchors.centerIn: parent; text: modelData[1]; color: janela.ordemApps === modelData[0] ? janela.realce : janela.texto; font.pixelSize: 12; font.weight: Font.DemiBold }
                             MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: janela.ordemApps = modelData[0] }
                         }
@@ -1136,7 +1316,7 @@ ApplicationWindow {
                             readonly property int n: modelData[0] === "" ? (janela.e.apps || []).length : (janela.e.apps || []).filter(a => a.origem === modelData[0]).length
                             visible: modelData[0] === "" || n > 0
                             width: tf.implicitWidth + 24; height: 28; radius: 14
-                            color: janela.origemApps === modelData[0] ? Qt.rgba(0.48, 0.65, 1, 0.22) : "transparent"
+                            color: janela.origemApps === modelData[0] ? Tema.rgba(0.48, 0.65, 1, 0.22) : "transparent"
                             border.width: 1; border.color: janela.origemApps === modelData[0] ? janela.realce : janela.linha
                             Text { id: tf; anchors.centerIn: parent; text: modelData[1] + "  " + n; color: janela.origemApps === modelData[0] ? janela.realce : janela.suave; font.pixelSize: 12 }
                             MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: janela.origemApps = modelData[0] }
@@ -1273,7 +1453,7 @@ ApplicationWindow {
                                 required property var modelData
                                 required property int index
                                 x: 16; y: 36 + index * 44; width: parent.width - 32 - (index === 1 ? btGuardarG.width + 10 : 0); height: 36; radius: 8
-                                color: Qt.rgba(1, 1, 1, 0.07)
+                                color: Tema.rgba(1, 1, 1, 0.07)
                                 border.color: campoG.activeFocus ? janela.realce : janela.linha
                                 TextField {
                                     id: campoG
@@ -1292,10 +1472,35 @@ ApplicationWindow {
                     }
                 }
                 Grupo {
-                    visible: janela.pagina === "contas"
-                    titulo: "Calendários pelo endereço (iCal)"
-                    Linha { titulo: "Google, iCloud ou Outlook"; sub: "Mostrar um calendário no relógio pelo endereço secreto iCal"; icone: "view-calendar"; clicavel: true; onCarregado: ajustes.abrir("carinaeos-central calendarios"); Seta {} }
+                    visible: janela.pagina === "contas" && ((janela.e.google || {}).contas || []).some(c => c.drive)
+                    titulo: "Google Drive"
                     Linha { visible: ((janela.e.google || {}).contas || []).some(c => c.drive); titulo: "Abrir o Google Drive"; sub: "A pasta Google Drive (ligue o Drive na conta, em cima)"; icone: "folder-gdrive"; clicavel: true; onCarregado: ajustes.abrir("dolphin --new-window \"$HOME/Google Drive\""); Seta {} }
+                }
+
+                Grupo {
+                    visible: janela.pagina === "calendarios"
+                    titulo: "Calendários (agenda do relógio da barra)"
+                    Repeater {
+                        model: janela.pagina === "calendarios" ? central.calendarios : []
+                        delegate: Linha {
+                            required property var modelData
+                            titulo: modelData.nome; sub: modelData.tipo; icone: "view-calendar"
+                            Botao { texto: "Remover"; onCarregado: central.removerCalendario(modelData.id) }
+                        }
+                    }
+                    Linha {
+                        titulo: "Adicionar um calendário"
+                        sub: "O endereço iCal do Google, iCloud, Outlook, escola ou feriados (https://… ou webcal://…)"
+                        icone: "list-add"
+                        TextField { id: icalUrl; width: 190; placeholderText: "Endereço"; color: janela.texto
+                                    background: Rectangle { radius: 8; color: Tema.rgba(1, 1, 1, 0.07); border.color: janela.linha } }
+                        TextField { id: icalNome; width: 110; placeholderText: "Nome"; color: janela.texto
+                                    background: Rectangle { radius: 8; color: Tema.rgba(1, 1, 1, 0.07); border.color: janela.linha } }
+                        Botao { texto: "Adicionar"; principal: true
+                                onCarregado: if (icalUrl.text.trim() !== "" && !central.ocupado) { central.adicionarIcal(icalUrl.text.trim(), icalNome.text); icalUrl.text = ""; icalNome.text = "" } }
+                    }
+                    Linha { visible: central.calendarios.length > 0; titulo: "Atualizar agora"; icone: "view-refresh"; clicavel: true; onCarregado: central.sincronizarAgora(); Seta {} }
+                    Linha { titulo: "Abrir o Calendário"; icone: "view-calendar"; clicavel: true; onCarregado: central.abrirAgenda(); Seta {} }
                 }
 
                 // ===== Dock =====
@@ -1324,9 +1529,9 @@ ApplicationWindow {
                                     readonly property bool escolhido: (janela.e.estilo || "fluent") === modelData[0]
                                     width: Math.floor((gradeModelos.width - 24) / 3); height: width * 0.24 + 50
                                     radius: 14
-                                    color: escolhido ? Qt.rgba(1, 0.7, 0.43, 0.12) : Qt.rgba(1, 1, 1, ratoModelo.containsMouse ? 0.07 : 0.03)
+                                    color: escolhido ? Tema.rgba(1, 0.7, 0.43, 0.12) : Tema.rgba(1, 1, 1, ratoModelo.containsMouse ? 0.07 : 0.03)
                                     border.width: escolhido ? 2 : 1
-                                    border.color: escolhido ? janela.realce : Qt.rgba(1, 1, 1, 0.10)
+                                    border.color: escolhido ? janela.realce : Tema.rgba(1, 1, 1, 0.10)
                                     Image {
                                         x: 8; y: 8; width: parent.width - 16; height: parent.width * 0.24 - 4
                                         source: janela.e.pastaEstilos ? "file://" + janela.e.pastaEstilos + "/" + cartaoModelo.modelData[0] + ".png" : ""
@@ -1385,10 +1590,42 @@ ApplicationWindow {
                 }
                 Grupo {
                     visible: janela.pagina === "dock"
+                    titulo: "Lançador de aplicativos"
+                    Item {
+                        width: parent.width; height: 70
+                        Row {
+                            anchors.centerIn: parent
+                            spacing: 10
+                            Repeater {
+                                model: [["faixa", "Faixa à direita"], ["ecra", "Ecrã inteiro (Launchpad)"]]
+                                delegate: Botao {
+                                    required property var modelData
+                                    texto: modelData[1]
+                                    principal: (janela.e.lancEstilo || "faixa") === modelData[0]
+                                    onCarregado: ajustes.definirDock("lancEstilo", modelData[0])
+                                }
+                            }
+                        }
+                    }
+                    Linha {
+                        visible: (janela.e.lancEstilo || "faixa") === "faixa"
+                        titulo: "Abrir ao encostar o rato à direita"
+                        icone: "input-mouse"
+                        sub: "A faixa aparece quando o rato chega à beira direita do ecrã"
+                        Switch { checked: !!janela.e.lancBorda; onToggled: ajustes.definirDock("lancBorda", checked) }
+                    }
+                }
+                Grupo {
+                    visible: janela.pagina === "dock"
                     titulo: "Tamanho"
                     Linha { titulo: "Tamanho dos ícones"; sub: Math.round(janela.e.iconSize || 56) + " px"
                             Deslizante { from: 32; to: 96; stepSize: 2; alvo: janela.e.iconSize || 56; onMoved: ajustes.definirDock("iconSize", Math.round(value)) } }
+                    Linha { titulo: "Lupa ao passar o mouse"
+                            sub: ajustes.lupa <= 1.01 ? "Desligada" : Math.round((ajustes.lupa - 1) * 100) + "% maior"
+                            Deslizante { from: 1.0; to: 2.6; stepSize: 0.05; alvo: ajustes.lupa; onPressedChanged: if (!pressed) ajustes.definirLupa(value) } }
                 }
+                Mod { ident: "roda"; pag: "dock" }
+                Mod { ident: "meio"; pag: "dock" }
                 Grupo {
                     visible: janela.pagina === "dock" && !janela.e.carinae
                     titulo: "Posição"
@@ -1423,19 +1660,255 @@ ApplicationWindow {
                             anchors.right: parent.right; anchors.rightMargin: 16; anchors.verticalCenter: parent.verticalCenter
                             spacing: 8
                             Repeater {
-                                model: ["#59ffffff", "#ffffffff", "#ffb46e", "#7aa7ff", "#a35bff", "#3ee0b0", "#ff6f91", "#000000"]
+                                model: [Tema.c("#59ffffff"), Tema.c("#ffffffff"), Tema.c("#ffb46e"), Tema.c("#7aa7ff"), Tema.c("#a35bff"), Tema.c("#3ee0b0"), Tema.c("#ff6f91"), Tema.c("#000000")]
                                 delegate: Rectangle {
                                     required property string modelData
                                     width: 26; height: 26; radius: 13
                                     color: modelData
-                                    border.width: (janela.e.separatorColor || "#59ffffff") === modelData ? 3 : 1
-                                    border.color: (janela.e.separatorColor || "#59ffffff") === modelData ? janela.realce : Qt.rgba(1, 1, 1, 0.3)
+                                    border.width: (janela.e.separatorColor || Tema.c("#59ffffff")) === modelData ? 3 : 1
+                                    border.color: (janela.e.separatorColor || Tema.c("#59ffffff")) === modelData ? janela.realce : Tema.rgba(1, 1, 1, 0.3)
                                     MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: { ajustes.definirDock("separatorColor", parent.modelData); ajustes.ler("dock"); } }
                                 }
                             }
                         }
                     }
                     Linha { titulo: "Colocar um separador"; sub: "Na Dock: botão direito num ícone › Adicionar separador à direita. Arraste os ícones para os reorganizar." }
+                }
+
+                // ===== Janelas (o que era da Supernova) =====
+                Mod { ident: "troca"; pag: "janelas" }
+                Mod { ident: "abrir"; pag: "janelas" }
+                Mod { ident: "minimizar"; pag: "janelas" }
+                Mod { ident: "botoes"; pag: "janelas" }
+                Mod { ident: "sombra"; pag: "janelas" }
+                Mod { ident: "transparencia"; pag: "janelas" }
+                Mod { ident: "foco"; pag: "janelas" }
+                Mod { ident: "gelatina"; pag: "janelas" }
+                Mod { ident: "desfoque"; pag: "janelas" }
+                Mod { ident: "velocidade"; pag: "janelas" }
+                Text {
+                    // na sessão Wayland os efeitos (do picom) não existem: ficam só no X11
+                    visible: janela.pagina === "janelas" && !ajustes.mods.some(m => m.id === "sombra")
+                    Layout.fillWidth: true
+                    wrapMode: Text.WordWrap; color: janela.suave; font.pixelSize: 12
+                    text: "As animações, sombras, transparência, vidro fosco e a posição dos botões das janelas só existem na sessão X11."
+                }
+
+                Grupo {
+                    visible: janela.pagina === "janelas"
+                    titulo: "Encaixar as janelas"
+                    Repeater {
+                        model: central.wayland ? [
+                            ["Metade esquerda / direita", "Meta + ← / →"],
+                            ["Zonas (25% · 50% · 25%, ou as que desenhar)", "Arrastar a janela com Shift carregado"],
+                            ["Maximizar ou repor", "Meta + M  ou  Meta + PgUp  ou  duplo clique no título"],
+                            ["Ecrã inteiro", "Meta + F"],
+                            ["Minimizar", "Meta + H  ou  Meta + PgDn"],
+                            ["Mudar de área de trabalho", "Meta + ↑ / ↓  ou  Meta + Ctrl + ← / →  (com Shift leva a janela)"],
+                            ["Mostrar a área de trabalho", "Meta + D"]
+                        ] : [
+                            ["Metade esquerda / direita", "Meta + ← / →  ou arrastar até à borda"],
+                            ["Zonas 25% · 50% · 25%", "Meta + Alt + 1 / 2 / 3"],
+                            ["Maximizar", "Meta + ↑  ou arrastar até ao topo"],
+                            ["Repor ou minimizar", "Meta + ↓"],
+                            ["Mudar de área de trabalho", "Meta + Ctrl + ← / →  (com Shift leva a janela)"],
+                            ["Mostrar a área de trabalho", "Meta + D"]
+                        ]
+                        delegate: Linha { required property var modelData; titulo: modelData[0]; sub: modelData[1]; icone: "view-grid" }
+                    }
+                    Linha { titulo: "Desenhar as minhas zonas"; sub: "Meta + Z"; icone: "draw-rectangle"; clicavel: true; onCarregado: central.abrir("carinaeos-zonas"); Seta {} }
+                }
+
+                // ===== Celular, Drivers, Jogos, Vindo do Windows (o que era da Central) =====
+                Grupo {
+                    visible: janela.pagina === "celular"
+                    titulo: "Celulares (KDE Connect)"
+                    Linha {
+                        titulo: "Com o app KDE Connect no celular, na mesma rede Wi-Fi"
+                        sub: "Envie arquivos e texto, faça o celular tocar para o encontrar e, no Android, veja os arquivos dele."
+                        icone: "smartphone"
+                        Botao { texto: "Atualizar"; onCarregado: central.lerCelular() }
+                    }
+                    Repeater {
+                        model: janela.pagina === "celular" ? ((central.celular || {}).aparelhos || []) : []
+                        delegate: Item {
+                            id: cel
+                            required property var modelData
+                            width: parent.width; height: colCel.implicitHeight + 24
+                            Column {
+                                id: colCel
+                                x: 16; y: 12; width: parent.width - 32; spacing: 10
+                                Row {
+                                    spacing: 12
+                                    Image { width: 28; height: 28; sourceSize: Qt.size(56, 56); opacity: cel.modelData.ligado ? 1 : 0.5
+                                            source: "image://icone/" + (cel.modelData.tipo === "tablet" ? "tablet" : "smartphone") }
+                                    Column {
+                                        Text { text: cel.modelData.nome; color: janela.texto; font.pixelSize: 14; font.weight: Font.DemiBold }
+                                        Text { color: cel.modelData.ligado ? janela.realce : janela.suave; font.pixelSize: 12
+                                               text: !cel.modelData.pareado ? "Não pareado"
+                                                     : !cel.modelData.ligado ? "Fora de alcance (abra o KDE Connect no celular, na mesma rede)"
+                                                     : "Ligado" + (cel.modelData.bateria >= 0 ? " · bateria " + cel.modelData.bateria + "%" : "") }
+                                    }
+                                }
+                                Flow {
+                                    visible: cel.modelData.ligado
+                                    width: parent.width; spacing: 8
+                                    Botao { texto: "Enviar arquivo…"; principal: true; onCarregado: central.celularAcao(cel.modelData.id, "arquivo") }
+                                    Botao { texto: "Enviar texto copiado"; onCarregado: central.celularAcao(cel.modelData.id, "texto") }
+                                    Botao { texto: "Tocar (encontrar)"; onCarregado: central.celularAcao(cel.modelData.id, "tocar") }
+                                    Botao { visible: cel.modelData.arquivos; texto: "Ver arquivos do celular"; onCarregado: central.celularAcao(cel.modelData.id, "ver") }
+                                }
+                                Botao { visible: !cel.modelData.pareado; texto: "Parear…"; principal: true; onCarregado: central.celularAcao(cel.modelData.id, "parear") }
+                            }
+                            Rectangle { anchors.bottom: parent.bottom; x: 16; width: parent.width - 32; height: 1; color: janela.linha }
+                        }
+                    }
+                    Linha {
+                        visible: (((central.celular || {}).aparelhos) || []).length === 0
+                        titulo: "Nenhum celular encontrado"
+                        sub: "1. Instale o KDE Connect no celular (App Store ou Google Play). 2. Ligue-o à mesma rede Wi-Fi e abra o app. 3. Toque no nome deste computador e em Parear; aceite aqui o pedido."
+                        Botao { texto: "Abrir o KDE Connect"; onCarregado: central.abrir("kdeconnect-app") }
+                    }
+                }
+                Grupo {
+                    visible: janela.pagina === "celular"
+                    titulo: "Arquivos pelo app Arquivos do iPhone"
+                    Linha {
+                        titulo: (central.celular || {}).samba && (central.celular || {}).ip ? "smb://" + (central.celular || {}).ip : "Compartilhamento de pastas desligado"
+                        sub: (central.celular || {}).samba
+                             ? "No iPhone: app Arquivos › ··· › Conectar ao servidor, escreva este endereço e entre com o seu usuário e a senha da rede."
+                             : "O app Arquivos do iPhone (e do Android) abre as pastas que compartilhar deste computador."
+                        icone: "folder-publicshare"
+                        Botao { texto: (central.celular || {}).samba ? "Escolher as pastas…" : "Ligar"; principal: !(central.celular || {}).samba
+                                onCarregado: janela.pagina = "partilha" }
+                    }
+                    Linha {
+                        titulo: "O que o iPhone não deixa fazer"
+                        sub: "A Apple não deixa mostrar aqui as notificações, SMS e chamadas do iPhone, sincronizar o Ctrl+C sozinho, nem funcionar com o app fechado. No Android tudo isto funciona."
+                        icone: "dialog-information"
+                    }
+                }
+                Grupo {
+                    visible: janela.pagina === "drivers"
+                    titulo: "O que encontrei neste computador"
+                    Repeater {
+                        model: janela.pagina === "drivers" ? central.hardware : []
+                        delegate: Linha {
+                            required property var modelData
+                            titulo: modelData.nome
+                            sub: modelData.detalhe + (modelData.nota !== "" ? "\n" + modelData.nota : "")
+                            icone: modelData.icone
+                            Botao { visible: modelData.falta.length > 0; texto: "Instalar"; principal: true
+                                    onCarregado: if (!central.ocupado) central.instalarDriver(modelData.id) }
+                            Text { visible: modelData.falta.length === 0; text: "✓ Pronto"; color: Tema.c("#8fe3a8"); font.pixelSize: 13 }
+                        }
+                    }
+                    Linha { visible: central.hardware.length === 0; titulo: "A ver o hardware…"; sub: "Leva uns segundos" }
+                }
+                Grupo {
+                    visible: janela.pagina === "jogos"
+                    titulo: "Steam e jogos"
+                    Linha {
+                        titulo: (central.jogos || {}).steam ? "Pronto para jogar" : "Preparar este computador para jogos"
+                        sub: (central.jogos || {}).steam
+                             ? "O Steam está instalado, com o Proton para os jogos do Windows (Steam › Configurações › Compatibilidade: ative o Steam Play para todos os títulos)."
+                             : "Nada de jogos vem instalado. Um clique instala o Steam (isolado, Flatpak) com o Proton, o GameMode e o MangoHud."
+                        icone: "applications-games"
+                        Botao { texto: (central.jogos || {}).steam ? "Abrir o Steam" : "Preparar"; principal: true
+                                onCarregado: if (!central.ocupado) ((central.jogos || {}).steam ? central.abrir("flatpak run com.valvesoftware.Steam")
+                                                                                                 : central.prepararJogos(jHeroic.checked, jProton.checked)) }
+                        Botao { visible: !!(central.jogos || {}).steam; texto: "Remover tudo"; onCarregado: if (!central.ocupado) central.removerJogos() }
+                    }
+                    Linha {
+                        visible: !(central.jogos || {}).steam
+                        titulo: "Também instalar"
+                        CheckBox { id: jHeroic; text: "Heroic (Epic e GOG)"; palette.windowText: janela.texto }
+                        CheckBox { id: jProton; text: "ProtonUp-Qt"; palette.windowText: janela.texto }
+                    }
+                    Repeater {
+                        model: [
+                            { chave: "mangohud", titulo: "Mostrar FPS e temperaturas nos jogos", sub: "MangoHud (Shift direito + F12 esconde e mostra)", ver: true },
+                            { chave: "desempenho", titulo: "Processador no máximo com o Steam aberto", sub: "GameMode: mais desempenho e mais consumo", ver: true },
+                            { chave: "wined3d", titulo: "Modo para placas antigas", sub: "Sem Vulkan 1.3: os jogos do Windows usam OpenGL (WineD3D)", ver: !!(central.jogos || {}).kepler }
+                        ]
+                        delegate: Linha {
+                            id: lj
+                            required property var modelData
+                            visible: !!(central.jogos || {}).steam && modelData.ver
+                            titulo: modelData.titulo; sub: modelData.sub
+                            Switch { enabled: !central.ocupado; checked: !!(central.jogos || {})[lj.modelData.chave]
+                                     onToggled: { central.definirJogos(lj.modelData.chave, checked)
+                                                  checked = Qt.binding(() => !!(central.jogos || {})[lj.modelData.chave]) } }
+                        }
+                    }
+                }
+                Grupo {
+                    visible: janela.pagina === "windows"
+                    titulo: "1. Trazer os seus arquivos"
+                    Linha {
+                        titulo: "Do disco do Windows ou de um disco externo com a cópia"
+                        sub: "Copia a Área de Trabalho, Documentos, Imagens, Músicas, Vídeos e Downloads para as pastas daqui. O Windows só é lido: nada lá é apagado, e o que já existe aqui fica como está."
+                        icone: "drive-harddisk"
+                        Botao { visible: !((central.windows || {}).contas || []).length; principal: true
+                                texto: (central.windows || {}).procurado ? "Procurar de novo" : "Procurar"
+                                onCarregado: if (!central.ocupado) central.procurarWindows() }
+                    }
+                    Repeater {
+                        model: janela.pagina === "windows" ? ((central.windows || {}).contas || []) : []
+                        delegate: Linha {
+                            id: cw
+                            required property var modelData
+                            titulo: modelData.nome; sub: modelData.disco; icone: "user-identity"
+                            Botao { texto: "Trazer para aqui"; principal: true; onCarregado: if (!central.ocupado) central.trazerWindows(cw.modelData.caminho) }
+                        }
+                    }
+                }
+                Grupo {
+                    visible: janela.pagina === "windows"
+                    titulo: "2. Os programas que usava"
+                    Repeater {
+                        model: janela.pagina === "windows" ? ((central.windows || {}).programas || []) : []
+                        delegate: Linha {
+                            id: pw
+                            required property var modelData
+                            titulo: modelData.windows + "  →  " + modelData.nome
+                            sub: modelData.desc
+                            Text { visible: pw.modelData.instalado; text: "Instalado ✓"; color: janela.realce; font.pixelSize: 13 }
+                            Botao { visible: !pw.modelData.instalado && pw.modelData.flatpak !== ""; texto: "Instalar"
+                                    onCarregado: if (!central.ocupado) central.instalarPrograma(pw.modelData.flatpak) }
+                        }
+                    }
+                    Linha { titulo: "Outros programas"; sub: "Procure na Órbita. Um .exe sem versão para Linux: dois cliques nele e o CarinaeOS oferece o Bottles."
+                            icone: "carinaeos-orbita"; clicavel: true; onCarregado: central.abrir("carinaeos-orbita"); Seta {} }
+                }
+                Grupo {
+                    visible: janela.pagina === "windows"
+                    titulo: "3. Os atalhos que mudam"
+                    Repeater {
+                        model: central.wayland ? [
+                            ["Tecla Windows", "Abre o lançador de aplicativos (como o menu Iniciar)"],
+                            ["Ctrl + Espaço", "Comando: aplicativos, arquivos, contas e configurações"],
+                            ["Alt + Tab", "Trocar de janela, como no Windows"],
+                            ["Windows + ← / →", "Encostar a janela na metade da tela (como o Snap)"],
+                            ["Shift + arrastar", "Encaixar a janela numa zona"],
+                            ["Windows + D", "Mostrar a área de trabalho"],
+                            ["Windows + E", "Abrir os Documentos"],
+                            ["Print", "Captura de uma parte da tela (Shift + Print: a tela toda)"],
+                            ["Windows + L", "Bloquear a tela"]
+                        ] : [
+                            ["Tecla Windows", "Abre o lançador de aplicativos (como o menu Iniciar)"],
+                            ["Ctrl + Espaço", "Comando: aplicativos, arquivos, contas e configurações"],
+                            ["Alt + Tab", "Trocar de janela, como no Windows"],
+                            ["Windows + ← / →", "Encostar a janela na metade da tela (como o Snap)"],
+                            ["Windows + Alt + 1/2/3", "Zonas 25% · 50% · 25%"],
+                            ["Windows + D", "Mostrar a área de trabalho"],
+                            ["Windows + E", "Abrir os Documentos"],
+                            ["Print", "Captura de uma parte da tela (Shift + Print: a tela toda)"],
+                            ["Windows + V", "Histórico do Ctrl+C"],
+                            ["Windows + L", "Bloquear a tela"]
+                        ]
+                        delegate: Linha { required property var modelData; titulo: modelData[0]; sub: modelData[1]; icone: "input-keyboard" }
+                    }
                 }
 
                 // ===== Teclado =====
@@ -1459,7 +1932,7 @@ ApplicationWindow {
                         TextField {
                             id: procuraTec
                             width: 240; color: janela.texto; placeholderText: "Procurar (ex.: Brasil, Inglês)…"
-                            background: Rectangle { radius: 8; color: Qt.rgba(1, 1, 1, 0.07); border.color: janela.linha }
+                            background: Rectangle { radius: 8; color: Tema.rgba(1, 1, 1, 0.07); border.color: janela.linha }
                         }
                     }
                     Repeater {
@@ -1507,7 +1980,7 @@ ApplicationWindow {
                     Item {
                         width: parent.width; height: 60
                         TextField { x: 16; y: 12; width: parent.width - 32; placeholderText: "Experimente aqui o teclado…"; color: janela.texto
-                                    background: Rectangle { radius: 8; color: Qt.rgba(1, 1, 1, 0.07); border.color: janela.linha } }
+                                    background: Rectangle { radius: 8; color: Tema.rgba(1, 1, 1, 0.07); border.color: janela.linha } }
                     }
                 }
                 Grupo {
@@ -1515,6 +1988,31 @@ ApplicationWindow {
                     Linha { titulo: "Atalhos de teclado"; sub: "~/.config/carinaeos/atalhos.conf (Super = Lançador, Ctrl+Espaço = Comando, Print = Captura…)"
                             icone: "preferences-desktop-keyboard-shortcuts"; clicavel: true
                             onCarregado: ajustes.abrir("xdg-open \"$HOME/.config/carinaeos/atalhos.conf\""); Seta {} }
+                }
+
+                Grupo {
+                    visible: janela.pagina === "clipboard"
+                    titulo: "Histórico do Ctrl+C"
+                    Linha {
+                        titulo: "Os últimos textos que copiou"
+                        sub: central.wayland ? "Clique num para o copiar de novo e cole com Ctrl+V. Também os encontra no Comando (Ctrl+Espaço)."
+                                             : "Clique num para o copiar de novo e cole com Ctrl+V. Meta+V abre-os em qualquer lado."
+                        icone: "edit-paste"
+                        Botao { texto: "Atualizar"; onCarregado: central.lerHistorico() }
+                        Botao { visible: central.historicoClip.length > 0; texto: "Apagar"; onCarregado: central.limparHistorico() }
+                        Botao { visible: !central.atalhoHistorico; texto: "Ligar Meta+V"; principal: true; onCarregado: central.ativarAtalhoHistorico() }
+                    }
+                    Repeater {
+                        model: janela.pagina === "clipboard" ? central.historicoClip.slice(0, 40) : []
+                        delegate: Linha {
+                            required property var modelData
+                            required property int index
+                            titulo: String(modelData).replace(/\s+/g, " ").trim()
+                            clicavel: !central.ocupado
+                            onCarregado: central.copiarHistorico(index)
+                            Text { text: "Copiar"; color: janela.realce; font.pixelSize: 13 }
+                        }
+                    }
                 }
 
                 // ===== Rato e touchpad =====
@@ -1549,6 +2047,9 @@ ApplicationWindow {
                                delegate: Linha { required property var modelData; titulo: modelData.nome; sub: modelData.touchpad ? "Touchpad" : "Rato"
                                                  icone: modelData.touchpad ? "input-touchpad" : "input-mouse" } }
                 }
+
+                Mod { ident: "cursor"; pag: "rato" }
+                Mod { ident: "achar"; pag: "rato" }
 
                 // ===== Impressoras =====
                 Grupo {
@@ -1625,8 +2126,8 @@ ApplicationWindow {
         anchors.centerIn: parent
         modal: true; width: 460; padding: 24
         onOpened: apagarDados.ligado = false
-        Overlay.modal: Rectangle { color: Qt.rgba(0, 0, 0, 0.5) }
-        background: Rectangle { radius: 16; color: "#2d2b35"; border.color: janela.linha }
+        Overlay.modal: Rectangle { color: Tema.rgba(0, 0, 0, 0.5) }
+        background: Rectangle { radius: 16; color: Tema.c("#2d2b35"); border.color: janela.linha }
         contentItem: ColumnLayout {
             spacing: 14
             RowLayout {
@@ -1634,7 +2135,7 @@ ApplicationWindow {
                 Image { source: "image://icone/" + (dlgDesinstalar.app.icone || "application-x-executable"); Layout.preferredWidth: 48; Layout.preferredHeight: 48; sourceSize: Qt.size(96, 96) }
                 Text { Layout.fillWidth: true; text: "Desinstalar " + (dlgDesinstalar.app.nome || "") + "?"; color: janela.texto; font.pixelSize: 18; font.weight: Font.DemiBold; wrapMode: Text.WordWrap }
             }
-            Text { Layout.fillWidth: true; wrapMode: Text.WordWrap; color: dlgDesinstalar.pv.aCarregar || dlgDesinstalar.pode ? janela.texto : "#ff9db0"; font.pixelSize: 13
+            Text { Layout.fillWidth: true; wrapMode: Text.WordWrap; color: dlgDesinstalar.pv.aCarregar || dlgDesinstalar.pode ? janela.texto : Tema.c("#ff9db0"); font.pixelSize: 13
                    text: dlgDesinstalar.pv.aCarregar ? "Verificando…" : dlgDesinstalar.pode ? "Este aplicativo e suas informações serão desinstalados." : (dlgDesinstalar.pv.mensagem || "") }
             Text { visible: dlgDesinstalar.pode && (dlgDesinstalar.pv.mensagem || "") !== ""; Layout.fillWidth: true; wrapMode: Text.WordWrap
                    text: dlgDesinstalar.pv.mensagem || ""; color: janela.suave; font.pixelSize: 12 }
@@ -1667,7 +2168,7 @@ ApplicationWindow {
             Text { text: "Os outros computadores pedem o seu usuário (" + (janela.e.usuario || "") + ") e esta senha.\nPode ser diferente da senha com que entra no CarinaeOS."; color: janela.suave }
             TextField { id: sr1; echoMode: TextInput.Password; placeholderText: "Senha"; Layout.preferredWidth: 300 }
             TextField { id: sr2; echoMode: TextInput.Password; placeholderText: "Repita a senha"; Layout.preferredWidth: 300; onAccepted: senhaRede.accept() }
-            Text { visible: sr2.text.length > 0 && sr1.text !== sr2.text; text: "As senhas não são iguais."; color: "#ff7a9a" }
+            Text { visible: sr2.text.length > 0 && sr1.text !== sr2.text; text: "As senhas não são iguais."; color: Tema.c("#ff7a9a") }
         }
     }
 
@@ -1797,8 +2298,8 @@ ApplicationWindow {
         ColumnLayout {
             TextField { id: s1; echoMode: TextInput.Password; placeholderText: "Nova senha"; Layout.preferredWidth: 300 }
             TextField { id: s2; echoMode: TextInput.Password; placeholderText: "Repita a nova senha"; Layout.preferredWidth: 300; onAccepted: dlgSenhaConta.accept() }
-            Text { visible: s2.text.length > 0 && s1.text !== s2.text; text: "As senhas não são iguais."; color: "#ff7a9a" }
-            Text { visible: s1.text.length > 0 && s1.text.length < 8; text: "A senha precisa de ter pelo menos 8 caracteres."; color: "#ff7a9a" }
+            Text { visible: s2.text.length > 0 && s1.text !== s2.text; text: "As senhas não são iguais."; color: Tema.c("#ff7a9a") }
+            Text { visible: s1.text.length > 0 && s1.text.length < 8; text: "A senha precisa de ter pelo menos 8 caracteres."; color: Tema.c("#ff7a9a") }
             Text { text: "Vai ser pedida a senha de administrador."; color: janela.suave; font.pixelSize: 12 }
         }
     }
@@ -1829,7 +2330,7 @@ ApplicationWindow {
         onAccepted: ajustes.apagarConta(conta.utilizador, apagarFich.checked)
         ColumnLayout {
             CheckBox { id: apagarFich; text: "Apagar também os ficheiros dela (Documentos, Imagens…)" }
-            Text { text: "Não dá para desfazer."; color: "#ff7a9a" }
+            Text { text: "Não dá para desfazer."; color: Tema.c("#ff7a9a") }
         }
     }
 }

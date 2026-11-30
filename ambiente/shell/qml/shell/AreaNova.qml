@@ -8,6 +8,7 @@ import QtQuick
 import QtQuick.Window
 import CarinaeOS.Base
 import "areas.js" as Areas
+import "file:///usr/local/share/carinaeos/comum/tema"
 
 Window {
     id: janela
@@ -19,9 +20,9 @@ Window {
     property var cfg: ({})
     readonly property bool podeApagar: Sistema.numAreas > 1
     property bool confirmar: false      // o primeiro clique em "Apagar" pede confirmação
-    readonly property color ambar: "#ffb46e"
-    readonly property color texto: "#f6f2ff"
-    readonly property color suave: "#b9b0cc"
+    readonly property color ambar: Tema.c("#ffb46e")
+    readonly property color texto: Tema.c("#f6f2ff")
+    readonly property color suave: Tema.c("#b9b0cc")
 
     readonly property var ecra: Qt.application.screens[Sistema.indicePrincipal]
     width: 620
@@ -83,8 +84,8 @@ Window {
     Rectangle {
         anchors.fill: parent
         radius: 18
-        color: Qt.rgba(0.10, 0.09, 0.14, 0.98)
-        border.color: Qt.rgba(1, 1, 1, 0.12)
+        color: Tema.rgba(0.10, 0.09, 0.14, 0.98)
+        border.color: Tema.rgba(1, 1, 1, 0.12)
 
         // arrastar a janela pelo fundo
         MouseArea {
@@ -117,7 +118,7 @@ Window {
                             delegate: Rectangle {
                                 required property int index
                                 width: index === janela.area ? 24 : 8; height: 8; radius: 4
-                                color: index === janela.area ? janela.ambar : Qt.rgba(1, 1, 1, 0.3)
+                                color: index === janela.area ? janela.ambar : Tema.rgba(1, 1, 1, 0.3)
                             }
                         }
                     }
@@ -140,7 +141,7 @@ Window {
                 // os atalhos
                 Rectangle {
                     width: parent.width; height: atalhos.implicitHeight + 20; radius: 10
-                    color: Qt.rgba(1, 0.71, 0.43, 0.08); border.color: Qt.rgba(1, 0.71, 0.43, 0.25)
+                    color: Tema.rgba(1, 0.71, 0.43, 0.08); border.color: Tema.rgba(1, 0.71, 0.43, 0.25)
                     Column {
                         id: atalhos
                         x: 14; y: 10; width: parent.width - 28; spacing: 4
@@ -156,14 +157,14 @@ Window {
                     Text { text: "Nome"; color: janela.suave; font.pixelSize: 12 }
                     Rectangle {
                         width: parent.width; height: 38; radius: 9
-                        color: Qt.rgba(1, 1, 1, 0.06)
-                        border.color: nomeCampo.activeFocus ? janela.ambar : Qt.rgba(1, 1, 1, 0.12)
+                        color: Tema.rgba(1, 1, 1, 0.06)
+                        border.color: nomeCampo.activeFocus ? janela.ambar : Tema.rgba(1, 1, 1, 0.12)
                         TextInput {
                             id: nomeCampo
                             anchors.fill: parent; anchors.leftMargin: 12; anchors.rightMargin: 12
                             verticalAlignment: TextInput.AlignVCenter
                             color: janela.texto; font.pixelSize: 14
-                            selectionColor: Qt.rgba(1, 0.71, 0.43, 0.4)
+                            selectionColor: Tema.rgba(1, 0.71, 0.43, 0.4)
                             maximumLength: 40
                             onAccepted: janela.guardarNome()
                             onEditingFinished: janela.guardarNome()
@@ -172,7 +173,7 @@ Window {
                             visible: nomeCampo.text === "" && !nomeCampo.activeFocus
                             anchors.verticalCenter: parent.verticalCenter; x: 12
                             text: "Área " + (janela.area + 1) + "  (por exemplo: Escritório, Estudos, Jogos)"
-                            color: Qt.rgba(1, 1, 1, 0.35); font.pixelSize: 14
+                            color: Tema.rgba(1, 1, 1, 0.35); font.pixelSize: 14
                         }
                     }
                 }
@@ -190,9 +191,9 @@ Window {
                                 required property var modelData
                                 readonly property bool escolhida: janela.cfg.papel === modelData
                                 width: 112; height: 63; radius: 8; clip: true
-                                color: "#000"
+                                color: Tema.c("#000")
                                 border.width: escolhida ? 2 : 1
-                                border.color: escolhida ? janela.ambar : Qt.rgba(1, 1, 1, 0.15)
+                                border.color: escolhida ? janela.ambar : Tema.rgba(1, 1, 1, 0.15)
                                 Image {
                                     anchors.fill: parent; anchors.margins: parent.border.width
                                     source: "file://" + modelData
@@ -293,7 +294,7 @@ Window {
                         width: parent.width - 200 - 110
                         wrapMode: Text.WordWrap
                         text: "As janelas abertas nesta área passam para a " + (janela.area > 0 ? "anterior" : "seguinte") + "; nada é fechado."
-                        color: "#ffb3b3"; font.pixelSize: 11
+                        color: Tema.c("#ffb3b3"); font.pixelSize: 11
                     }
                     Botao {
                         anchors.right: parent.right
@@ -312,9 +313,9 @@ Window {
         property bool escolhida: false
         signal escolher()
         width: rotulo.implicitWidth + 26; height: 34; radius: 17
-        color: escolhida ? Qt.rgba(1, 0.71, 0.43, 0.16) : Qt.rgba(1, 1, 1, ratoOp.containsMouse ? 0.10 : 0.05)
+        color: escolhida ? Tema.rgba(1, 0.71, 0.43, 0.16) : Tema.rgba(1, 1, 1, ratoOp.containsMouse ? 0.10 : 0.05)
         border.width: 1
-        border.color: escolhida ? janela.ambar : Qt.rgba(1, 1, 1, 0.12)
+        border.color: escolhida ? janela.ambar : Tema.rgba(1, 1, 1, 0.12)
         Text { id: rotulo; anchors.centerIn: parent; text: op.texto; color: op.escolhida ? janela.ambar : janela.texto; font.pixelSize: 13 }
         MouseArea { id: ratoOp; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { console.log("AreaNova: clique em", op.texto); op.escolher(); } }
     }
@@ -325,10 +326,10 @@ Window {
         property bool perigo: false
         signal escolher()
         width: rb.implicitWidth + 36; height: 38; radius: 10
-        color: principal ? (ratoBt.containsMouse ? "#ffc58e" : janela.ambar)
-                         : perigo ? Qt.rgba(1, 0.35, 0.35, ratoBt.containsMouse ? 0.25 : 0.14)
-                                  : Qt.rgba(1, 1, 1, ratoBt.containsMouse ? 0.12 : 0.07)
-        Text { id: rb; anchors.centerIn: parent; text: bt.texto; color: bt.principal ? "#1a1424" : bt.perigo ? "#ffb3b3" : janela.texto
+        color: principal ? (ratoBt.containsMouse ? Tema.c("#ffc58e") : janela.ambar)
+                         : perigo ? Tema.rgba(1, 0.35, 0.35, ratoBt.containsMouse ? 0.25 : 0.14)
+                                  : Tema.rgba(1, 1, 1, ratoBt.containsMouse ? 0.12 : 0.07)
+        Text { id: rb; anchors.centerIn: parent; text: bt.texto; color: bt.principal ? Tema.c("#1a1424") : bt.perigo ? Tema.c("#ffb3b3") : janela.texto
                font.pixelSize: 14; font.weight: Font.DemiBold }
         MouseArea { id: ratoBt; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { console.log("AreaNova: clique em", bt.texto); bt.escolher(); } }
     }

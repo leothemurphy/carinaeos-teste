@@ -22,6 +22,7 @@ import CarinaeOS.Base as Base
 import CarinaeOS.Compat as Kicker
 import CarinaeOS.Compat as P5Support
 import QtCore
+import "file:///usr/local/share/carinaeos/comum/tema"
 
 Kicker.DashboardWindow {
     id: lp
@@ -30,25 +31,57 @@ Kicker.DashboardWindow {
 
     backgroundColor: "transparent"
     // o teclado vai para onde se está a escrever: o formulário aberto, ou a pesquisa
-    keyEventProxy: formSenha.visible ? (confSenha.activeFocus ? confSenha : campoSenha)
+    keyEventProxy: lp.modoFaixa && !formSenha.visible && !formCartao.visible ? faixa.alvoTeclado : formSenha.visible ? (confSenha.activeFocus ? confSenha : campoSenha)
         : formCartao.visible ? nomeCartao
         : formDeck.visible ? (cmdDeck.activeFocus ? cmdDeck : nomeDeck)
         : formSite.visible ? (urlSite.activeFocus ? urlSite : nomeSite)
         : busca
 
     // ---- cores ----------------------------------------------------------------
-    readonly property color texto: "#f6f2ff"
-    readonly property color suave: Qt.rgba(0.93, 0.9, 1, 0.62)
-    readonly property color realce1: "#5b7cff"
-    readonly property color realce2: "#a35bff"
+    readonly property color texto: Tema.c("#f6f2ff")
+    readonly property color suave: Tema.rgba(0.93, 0.9, 1, 0.62)
+    readonly property color realce1: Tema.c("#5b7cff")
+    readonly property color realce2: Tema.c("#a35bff")
     readonly property var paleta: [
-        ["#8a4dff", "#d06bff"], ["#2d6bff", "#4fc3ff"], ["#0f9d8a", "#3ee0b0"], ["#ff7a3d", "#ffc04d"],
-        ["#ff4f8b", "#ff9bb8"], ["#4b3bd6", "#8a6bff"], ["#2fae55", "#9be06a"], ["#e5484d", "#ff8a65"],
-        ["#0891b2", "#67e8f9"], ["#b45309", "#fbbf24"],
-        ["#1e293b", "#64748b"], ["#7c2d12", "#ea580c"], ["#be185d", "#f472b6"], ["#065f46", "#34d399"],
-        ["#1e3a8a", "#60a5fa"], ["#581c87", "#c084fc"], ["#a16207", "#fde047"], ["#0f766e", "#5eead4"],
-        ["#9f1239", "#fb7185"], ["#3f3f46", "#d4d4d8"], ["#4d7c0f", "#bef264"], ["#c2410c", "#fdba74"]
+        [Tema.c("#8a4dff"), Tema.c("#d06bff")], [Tema.c("#2d6bff"), Tema.c("#4fc3ff")], [Tema.c("#0f9d8a"), Tema.c("#3ee0b0")], [Tema.c("#ff7a3d"), Tema.c("#ffc04d")],
+        [Tema.c("#ff4f8b"), Tema.c("#ff9bb8")], [Tema.c("#4b3bd6"), Tema.c("#8a6bff")], [Tema.c("#2fae55"), Tema.c("#9be06a")], [Tema.c("#e5484d"), Tema.c("#ff8a65")],
+        [Tema.c("#0891b2"), Tema.c("#67e8f9")], [Tema.c("#b45309"), Tema.c("#fbbf24")],
+        [Tema.c("#1e293b"), Tema.c("#64748b")], [Tema.c("#7c2d12"), Tema.c("#ea580c")], [Tema.c("#be185d"), Tema.c("#f472b6")], [Tema.c("#065f46"), Tema.c("#34d399")],
+        [Tema.c("#1e3a8a"), Tema.c("#60a5fa")], [Tema.c("#581c87"), Tema.c("#c084fc")], [Tema.c("#a16207"), Tema.c("#fde047")], [Tema.c("#0f766e"), Tema.c("#5eead4")],
+        [Tema.c("#9f1239"), Tema.c("#fb7185")], [Tema.c("#3f3f46"), Tema.c("#d4d4d8")], [Tema.c("#4d7c0f"), Tema.c("#bef264")], [Tema.c("#c2410c"), Tema.c("#fdba74")]
     ]
+
+    // ---- a faixa à direita (por omissão) ou o Launchpad de ecrã inteiro ------------------
+    // escolhe-se em Configurações › Dock (~/.config/carinaeos/lancador.json: {"estilo": "faixa"|"ecra"})
+    property bool modoFaixa: true
+    function lerEstilo(): void {
+        let j = {};
+        try { j = JSON.parse(Base.Sistema.lerTexto(Base.Sistema.casa + "/.config/carinaeos/lancador.json") || "{}") || {}; } catch (e) { j = {}; }
+        lp.modoFaixa = j.estilo !== "ecra";
+        lp.ajustarForms();
+    }
+    // a faixa usa o mesmo menu do botão direito do Launchpad
+    function menuNaFaixa(app: var): void {
+        if (!app) return;
+        lp.selecionado = app;
+        menuApp.app = app;
+        menuApp.popup();
+    }
+    // e os mesmos formulários (senha dos aplicativos, novo ambiente): na faixa sobem para cima dela
+    property Item paiSenha: null
+    property Item paiCartao: null
+    function ajustarForms(): void {
+        if (!lp.paiSenha || !lp.paiCartao) return;
+        formSenha.parent = lp.modoFaixa ? palco : lp.paiSenha;
+        formCartao.parent = lp.modoFaixa ? palco : lp.paiCartao;
+        formSenha.z = lp.modoFaixa ? 210 : 60;
+        formCartao.z = lp.modoFaixa ? 205 : 50;
+    }
+    function pedirNovos(): void {
+        lp.lerNovos.connectSource("find /usr/share/applications /usr/local/share/applications \"$HOME/.local/share/applications\" "
+            + "/var/lib/flatpak/exports/share/applications \"$HOME/.local/share/flatpak/exports/share/applications\" "
+            + "-name '*.desktop' -mtime -30 -newer /usr/lib/carinaeos/.base -printf '%T@ %f\\n' 2>/dev/null | sort -rn | cut -d' ' -f2 | head -24 #" + Date.now());
+    }
 
     // ---- estado -----------------------------------------------------------------
     property var itens: []            // todos: [{ nome, icone, linha, id, chave, desc, acoes, cat }]
@@ -117,7 +150,7 @@ Kicker.DashboardWindow {
             let ca = porOrig["CarinaeOS"];
             if (!ca) {
                 ca = { orig: "CarinaeOS", nome: nomes["CarinaeOS"] || "CarinaeOS", icone: "carinaeos-estrela",
-                       cor: cor("CarinaeOS", ["#7b5cff", "#ff8a65"]), propria: false, carinae: true, apps: [] };
+                       cor: cor("CarinaeOS", [Tema.c("#7b5cff"), Tema.c("#ff8a65")]), propria: false, carinae: true, apps: [] };
                 lista.unshift(ca);
                 porOrig["CarinaeOS"] = ca;
             }
@@ -132,7 +165,7 @@ Kicker.DashboardWindow {
         for (const c of lista) c.imagem = imagens[c.orig] || "";
         const r = lista.filter(c => c.propria || c.carinae || c.apps.length > 0);
         if (listaSoltos.length > 0)
-            r.unshift({ orig: "__novos", nome: "Novos aplicativos", icone: "document-new", cor: ["#ffb74d", "#ff7043"],
+            r.unshift({ orig: "__novos", nome: "Novos aplicativos", icone: "document-new", cor: [Tema.c("#ffb74d"), Tema.c("#ff7043")],
                         propria: false, soltos: true, apps: listaSoltos, imagem: "" });
         const ord = cfg.ordem || [];
         r.forEach((c, i) => { c.fixo = fx.indexOf(c.orig) !== -1; c.ordem = i; });
@@ -160,7 +193,7 @@ Kicker.DashboardWindow {
 
     function alfa(c: var, a: real): color {
         const k = Qt.darker(c, 1.0);
-        return Qt.rgba(k.r, k.g, k.b, a);
+        return Tema.rgba(k.r, k.g, k.b, a);
     }
     function semAcentos(t: string): string {
         return (t || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
@@ -357,6 +390,7 @@ Kicker.DashboardWindow {
     }
 
     onKeyEscapePressed: {
+        if (lp.modoFaixa && !formSenha.visible && !formCartao.visible) { faixa.esc(); return; }
         if (busca.text !== "") busca.text = "";
         else if (formDeck.visible) formDeck.visible = false;
         else if (formSite.visible) formSite.visible = false;
@@ -405,7 +439,7 @@ Kicker.DashboardWindow {
 
     // ---- cor do Launchpad: "" = vidro sobre o papel de parede; ou uma cor lisa, sem transparência
     // (guardada em ~/.config/carinaeos/launchpad.ini)
-    readonly property var coresLp: [
+    readonly property var coresLp: [   // tema:fixo — as cores guardadas ficam as originais; Tema.c() aplica-se ao mostrar
         ["", "Vidro"], ["#3b1537", "Ameixa"], ["#24262c", "Grafite"], ["#121215", "Preto"],
         ["#172338", "Azul-noite"], ["#2a1f4d", "Violeta"], ["#15302a", "Verde-floresta"],
         ["#3a1420", "Vinho"], ["#2e221b", "Café"], ["#1d3440", "Petróleo"]
@@ -414,7 +448,7 @@ Kicker.DashboardWindow {
         location: String(StandardPaths.writableLocation(StandardPaths.ConfigLocation)) + "/carinaeos/launchpad.ini"
         property string cor: ""
     }
-    readonly property string corLp: prefs.cor
+    readonly property string corLp: prefs.cor !== "" ? Tema.c(prefs.cor) : ""
 
     // ---- fundo: o papel de parede atual --------------------------------------------
     property string fundoAtual: ""
@@ -929,6 +963,7 @@ Kicker.DashboardWindow {
 
     onVisibleChanged: {
         if (!visible) liberados = [];
+        if (visible) lp.lerEstilo();
         if (visible) {
             if (!lp.jaAbriu) {
                 lp.jaAbriu = true;
@@ -956,6 +991,10 @@ Kicker.DashboardWindow {
             busca.forceActiveFocus();
             entrada.restart();
             juntarUsados.restart();
+            if (lp.modoFaixa) {
+                if (lp.jaAbriu) lp.pedirNovos();
+                faixa.abrir();
+            }
         } else {
             selecionado = null;
         }
@@ -964,6 +1003,34 @@ Kicker.DashboardWindow {
     mainItem: Item {
         id: palco
         anchors.fill: parent
+
+        // a faixa à direita, ou (Configurações › Dock) o Launchpad de ecrã inteiro, que fica todo dentro de "classico"
+        Item { id: classico; anchors.fill: parent; visible: !lp.modoFaixa }
+        Faixa { id: faixa; anchors.fill: parent; lp: lp; visible: lp.modoFaixa; z: 100 }
+        Rectangle {   // por trás dos formulários, na faixa
+            id: veuForms
+            anchors.fill: parent
+            z: 200
+            visible: lp.modoFaixa && (formSenha.visible || formCartao.visible)
+            color: Qt.rgba(0, 0, 0, 0.28)   // tema:fixo
+            MouseArea {
+                anchors.fill: parent
+                onClicked: (ev) => {
+                    const f = formSenha.visible ? formSenha : formCartao;
+                    const p = mapToItem(f, ev.x, ev.y);
+                    if (p.x >= 0 && p.y >= 0 && p.x <= f.width && p.y <= f.height) return;
+                    if (formSenha.visible) formSenha.fechar(); else formCartao.visible = false;
+                }
+            }
+        }
+        Component.onCompleted: {
+            const filhos = [];
+            for (let i = 0; i < palco.children.length; ++i) filhos.push(palco.children[i]);
+            for (const c of filhos) if (c !== classico && c !== faixa && c !== veuForms) c.parent = classico;
+            lp.paiSenha = formSenha.parent;
+            lp.paiCartao = formCartao.parent;
+            lp.lerEstilo();
+        }
 
         readonly property real u: Math.max(0.8, Math.min(1.35, height / 900))   // escala
         readonly property int m: Math.round(26 * u)
@@ -1126,8 +1193,8 @@ Kicker.DashboardWindow {
             visible: lp.corLp === ""
             opacity: conteudo.opacity
             gradient: Gradient {
-                GradientStop { position: 0; color: Qt.rgba(0.04, 0.02, 0.1, 0.18) }
-                GradientStop { position: 1; color: Qt.rgba(0.04, 0.02, 0.1, 0.42) }
+                GradientStop { position: 0; color: Tema.rgba(0.04, 0.02, 0.1, 0.18) }
+                GradientStop { position: 1; color: Tema.rgba(0.04, 0.02, 0.1, 0.42) }
             }
         }
 
@@ -1135,7 +1202,7 @@ Kicker.DashboardWindow {
         Rectangle {
             anchors.fill: parent
             visible: lp.corLp !== ""
-            color: lp.corLp !== "" ? lp.corLp : "black"
+            color: lp.corLp !== "" ? lp.corLp : Tema.c("#000000")
             opacity: conteudo.opacity
         }
 
@@ -1151,8 +1218,35 @@ Kicker.DashboardWindow {
             property var app: null
             property var amb: []
             property var areasDock: []
-            onAboutToShow: { amb = lp.ambientesPara(app); areasDock = lp.areasParaDock(app); }
+            onAboutToShow: {
+                amb = lp.ambientesPara(app); areasDock = lp.areasParaDock(app);
+                // na faixa: "Pôr na pasta ›" (no Launchpad de ecrã inteiro não existe)
+                if (lp.modoFaixa && !comPastas) { menuApp.insertMenu(2, subPastas); comPastas = true; }
+                else if (!lp.modoFaixa && comPastas) { menuApp.removeMenu(subPastas); comPastas = false; }
+            }
+            property bool comPastas: false
             QQC2.MenuItem { text: "Abrir"; onTriggered: lp.abrir(menuApp.app) }
+            QQC2.MenuItem {      // na faixa, um aplicativo que está numa pasta: volta a ficar solto
+                visible: lp.modoFaixa && !!menuApp.app && !!faixa.emGrupo[menuApp.app.chave]
+                height: visible ? implicitHeight : 0
+                text: "Tirar da pasta"
+                icon.name: "folder-open"
+                onTriggered: { const k = menuApp.app.chave; Qt.callLater(() => faixa.tirarDaPasta(k)); }
+            }
+            QQC2.MenuItem {
+                visible: lp.modoFaixa
+                height: visible ? implicitHeight : 0
+                text: "Tirar da faixa"
+                icon.name: "list-remove"
+                enabled: menuApp.app !== null && menuApp.app.chave !== ""
+                onTriggered: { const a = menuApp.app; Qt.callLater(() => faixa.ocultar(a.chave)); }
+            }
+            QQC2.MenuItem {
+                visible: lp.modoFaixa
+                height: visible ? implicitHeight : 0
+                text: "Organizar a faixa"
+                onTriggered: faixa.organizar = true
+            }
             QQC2.MenuItem {
                 text: lp.naDock(menuApp.app) ? "Remover da Dock" : "Adicionar à Dock"
                 enabled: menuApp.app !== null && menuApp.app.chave !== ""
@@ -1216,6 +1310,24 @@ Kicker.DashboardWindow {
                 onTriggered: { const a = menuApp.app; lp.correr("carinaeos-configuracoes aplicativos " + lp.aspas(a.nome)); lp.toggle(); }
             }
         }
+        // "Pôr na pasta ›" (só na faixa: entra no menu do botão direito ao abrir, ver menuApp.onAboutToShow)
+        QQC2.Menu {
+            id: subPastas
+            title: "Pôr na pasta"
+            Instantiator {
+                model: lp.modoFaixa ? faixa.listaGrupos : []
+                delegate: QQC2.MenuItem {
+                    required property var modelData
+                    text: modelData.nome
+                    icon.name: "folder"
+                    checkable: true
+                    checked: !!menuApp.app && faixa.emGrupo[menuApp.app.chave] === modelData.gid
+                    onTriggered: { const k = menuApp.app.chave, g = modelData.gid; Qt.callLater(() => faixa.moverParaPasta(k, g)); }
+                }
+                onObjectAdded: (i, o) => subPastas.insertItem(i, o)
+                onObjectRemoved: (i, o) => subPastas.removeItem(o)
+            }
+        }
         // "Mover para ›" no painel do detalhe
         QQC2.Menu {
             id: menuMover
@@ -1259,13 +1371,13 @@ Kicker.DashboardWindow {
             onClosed: parent = palco
             background: Rectangle {
                 radius: Math.round(18 * palco.u)
-                color: Qt.rgba(0.08, 0.08, 0.12, 0.96)
+                color: Tema.rgba(0.08, 0.08, 0.12, 0.96)
                 border.width: 1
-                border.color: Qt.rgba(1, 1, 1, 0.18)
+                border.color: Tema.rgba(1, 1, 1, 0.18)
             }
             contentItem: Column {
                 spacing: Math.round(10 * palco.u)
-                Text { text: "Cor do ambiente"; color: "white"; font.pixelSize: Math.round(14 * palco.u); font.weight: Font.DemiBold }
+                Text { text: "Cor do ambiente"; color: Tema.c("#ffffff"); font.pixelSize: Math.round(14 * palco.u); font.weight: Font.DemiBold }
                 Grid {
                     columns: 6
                     spacing: Math.round(8 * palco.u)
@@ -1283,9 +1395,9 @@ Kicker.DashboardWindow {
                                 GradientStop { position: 1; color: lp.paleta[amostra.index][1] }
                             }
                             border.width: tabelaCores.atual === index ? 3 : (mAm.containsMouse ? 2 : 0)
-                            border.color: "white"
+                            border.color: Tema.c("#ffffff")
                             scale: mAm.containsMouse ? 1.1 : 1
-                            Kirigami.Icon { visible: tabelaCores.atual === amostra.index; anchors.centerIn: parent; source: "checkmark"; width: parent.width * 0.5; height: width; color: "white"; isMask: true }
+                            Kirigami.Icon { visible: tabelaCores.atual === amostra.index; anchors.centerIn: parent; source: "checkmark"; width: parent.width * 0.5; height: width; color: Tema.c("#ffffff"); isMask: true }
                             MouseArea {
                                 id: mAm
                                 anchors.fill: parent
@@ -1384,7 +1496,7 @@ Kicker.DashboardWindow {
                 radius: v.raio
                 color: v.cor !== "" ? Qt.lighter(v.cor, 1.35) : "transparent"
                 border.width: 1
-                border.color: Qt.rgba(1, 1, 1, 0.10)
+                border.color: Tema.rgba(1, 1, 1, 0.10)
             }
             ShaderEffectSource {
                 id: pedaco
@@ -1413,12 +1525,12 @@ Kicker.DashboardWindow {
                 anchors.fill: parent
                 radius: v.raio
                 gradient: Gradient {
-                    GradientStop { position: 0; color: Qt.rgba(1, 1, 1, 0.10) }
-                    GradientStop { position: 0.35; color: Qt.rgba(0.10, 0.08, 0.22, v.tinta) }
-                    GradientStop { position: 1; color: Qt.rgba(0.06, 0.04, 0.16, v.tinta + 0.08) }
+                    GradientStop { position: 0; color: Tema.rgba(1, 1, 1, 0.10) }
+                    GradientStop { position: 0.35; color: Tema.rgba(0.10, 0.08, 0.22, v.tinta) }
+                    GradientStop { position: 1; color: Tema.rgba(0.06, 0.04, 0.16, v.tinta + 0.08) }
                 }
                 border.width: 1
-                border.color: Qt.rgba(1, 1, 1, 0.16)
+                border.color: Tema.rgba(1, 1, 1, 0.16)
             }
             MouseArea { anchors.fill: parent }   // cliques no vidro não fecham
         }
@@ -1435,16 +1547,16 @@ Kicker.DashboardWindow {
             width: parent ? parent.width : 0
             height: Math.round(38 * il.u)
             radius: height * 0.32
-            color: ativo ? "transparent" : (ma.containsMouse ? Qt.rgba(1, 1, 1, 0.07) : "transparent")
+            color: ativo ? "transparent" : (ma.containsMouse ? Tema.rgba(1, 1, 1, 0.07) : "transparent")
             gradient: ativo ? grad : null
             Gradient {
                 id: grad
                 orientation: Gradient.Horizontal
-                GradientStop { position: 0; color: Qt.rgba(0.36, 0.49, 1, 0.55) }
-                GradientStop { position: 1; color: Qt.rgba(0.64, 0.36, 1, 0.40) }
+                GradientStop { position: 0; color: Tema.rgba(0.36, 0.49, 1, 0.55) }
+                GradientStop { position: 1; color: Tema.rgba(0.64, 0.36, 1, 0.40) }
             }
             border.width: ativo ? 1 : 0
-            border.color: Qt.rgba(1, 1, 1, 0.22)
+            border.color: Tema.rgba(1, 1, 1, 0.22)
             Kirigami.Icon {
                 id: ic
                 source: il.icone
@@ -1460,7 +1572,7 @@ Kicker.DashboardWindow {
                 anchors.rightMargin: 6
                 anchors.verticalCenter: parent.verticalCenter
                 text: il.texto
-                color: "#f6f2ff"
+                color: Tema.c("#f6f2ff")
                 elide: Text.ElideRight
                 font.pixelSize: Math.round(14 * il.u)
                 font.weight: il.ativo ? Font.DemiBold : Font.Normal
@@ -1471,7 +1583,7 @@ Kicker.DashboardWindow {
                 anchors.rightMargin: Math.round(12 * il.u)
                 anchors.verticalCenter: parent.verticalCenter
                 text: il.numero
-                color: Qt.rgba(0.93, 0.9, 1, 0.62)
+                color: Tema.rgba(0.93, 0.9, 1, 0.62)
                 font.pixelSize: Math.round(12 * il.u)
             }
             MouseArea {
@@ -1493,10 +1605,10 @@ Kicker.DashboardWindow {
             width: Math.round(36 * br.u)
             height: width
             radius: width / 2
-            color: mb.containsMouse ? Qt.rgba(1, 1, 1, 0.18) : Qt.rgba(1, 1, 1, 0.07)
+            color: mb.containsMouse ? Tema.rgba(1, 1, 1, 0.18) : Tema.rgba(1, 1, 1, 0.07)
             border.width: 1
-            border.color: Qt.rgba(1, 1, 1, 0.12)
-            Kirigami.Icon { anchors.centerIn: parent; source: br.icone; width: parent.width * 0.5; height: width; color: "white"; isMask: true }
+            border.color: Tema.rgba(1, 1, 1, 0.12)
+            Kirigami.Icon { anchors.centerIn: parent; source: br.icone; width: parent.width * 0.5; height: width; color: Tema.c("#ffffff"); isMask: true }
             MouseArea { id: mb; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: br.carregado() }
             QQC2.ToolTip.visible: mb.containsMouse && dica !== ""
             QQC2.ToolTip.text: dica
@@ -1632,8 +1744,8 @@ Kicker.DashboardWindow {
                 padding: Math.round(14 * palco.u)
                 background: Rectangle {
                     radius: Math.round(16 * palco.u)
-                    color: "#1b1922"
-                    border.color: Qt.rgba(1, 1, 1, 0.14)
+                    color: Tema.c("#1b1922")
+                    border.color: Tema.rgba(1, 1, 1, 0.14)
                 }
                 contentItem: Column {
                     spacing: Math.round(10 * palco.u)
@@ -1646,15 +1758,15 @@ Kicker.DashboardWindow {
                             delegate: Column {
                                 id: amostra
                                 required property var modelData
-                                readonly property bool escolhida: lp.corLp === modelData[0]
+                                readonly property bool escolhida: lp.prefs.cor === modelData[0]
                                 spacing: Math.round(4 * palco.u)
                                 width: Math.round(64 * palco.u)
                                 Rectangle {
                                     anchors.horizontalCenter: parent.horizontalCenter
                                     width: Math.round(38 * palco.u); height: width; radius: width / 2
-                                    color: amostra.modelData[0] !== "" ? amostra.modelData[0] : Qt.rgba(1, 1, 1, 0.12)
+                                    color: amostra.modelData[0] !== "" ? Tema.c(amostra.modelData[0]) : Tema.rgba(1, 1, 1, 0.12)
                                     border.width: amostra.escolhida ? 3 : 1
-                                    border.color: amostra.escolhida ? "#ffb46e" : Qt.rgba(1, 1, 1, maCor.containsMouse ? 0.6 : 0.2)
+                                    border.color: amostra.escolhida ? Tema.c("#ffb46e") : Tema.rgba(1, 1, 1, maCor.containsMouse ? 0.6 : 0.2)
                                     Kirigami.Icon {
                                         visible: amostra.modelData[0] === ""
                                         anchors.centerIn: parent
@@ -1707,15 +1819,15 @@ Kicker.DashboardWindow {
                     width: rotVoltar.implicitWidth + Math.round(34 * palco.u)
                     height: Math.round(40 * palco.u)
                     radius: height / 2
-                    color: mVoltar.containsMouse ? Qt.rgba(1, 1, 1, 0.24) : Qt.rgba(1, 1, 1, 0.13)
+                    color: mVoltar.containsMouse ? Tema.rgba(1, 1, 1, 0.24) : Tema.rgba(1, 1, 1, 0.13)
                     border.width: 1
-                    border.color: Qt.rgba(1, 1, 1, 0.22)
+                    border.color: Tema.rgba(1, 1, 1, 0.22)
                     Row {
                         anchors.centerIn: parent
                         spacing: Math.round(8 * palco.u)
-                        Kirigami.Icon { source: "go-previous"; color: "white"; isMask: true
+                        Kirigami.Icon { source: "go-previous"; color: Tema.c("#ffffff"); isMask: true
                                         width: Math.round(16 * palco.u); height: width; anchors.verticalCenter: parent.verticalCenter }
-                        Text { id: rotVoltar; text: "Voltar"; color: "white"
+                        Text { id: rotVoltar; text: "Voltar"; color: Tema.c("#ffffff")
                                font.pixelSize: Math.round(15 * palco.u); anchors.verticalCenter: parent.verticalCenter }
                     }
                     MouseArea { id: mVoltar; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
@@ -1728,13 +1840,13 @@ Kicker.DashboardWindow {
                     width: parent.width
                     height: Math.round(48 * palco.u)
                     radius: height * 0.32
-                    color: Qt.rgba(1, 1, 1, busca.activeFocus ? 0.13 : 0.09)
+                    color: Tema.rgba(1, 1, 1, busca.activeFocus ? 0.13 : 0.09)
                     border.width: 1
-                    border.color: busca.activeFocus ? Qt.rgba(0.5, 0.6, 1, 0.65) : Qt.rgba(1, 1, 1, 0.18)
+                    border.color: busca.activeFocus ? Tema.rgba(0.5, 0.6, 1, 0.65) : Tema.rgba(1, 1, 1, 0.18)
                     Kirigami.Icon {
                         id: lupa
                         source: "search"
-                        color: "white"
+                        color: Tema.c("#ffffff")
                         isMask: true
                         width: Math.round(20 * palco.u)
                         height: width
@@ -1749,8 +1861,8 @@ Kicker.DashboardWindow {
                         anchors.right: dicaTecla.left
                         anchors.verticalCenter: parent.verticalCenter
                         placeholderText: "Pesquisar aplicativos…"
-                        placeholderTextColor: Qt.rgba(1, 1, 1, 0.55)
-                        color: "white"
+                        placeholderTextColor: Tema.rgba(1, 1, 1, 0.55)
+                        color: Tema.c("#ffffff")
                         font.pixelSize: Math.round(17 * palco.u)
                         background: Item {}
                         focus: true
@@ -1789,9 +1901,9 @@ Kicker.DashboardWindow {
                     width: linhaFundo.implicitWidth + Math.round(30 * palco.u)
                     height: Math.round(34 * palco.u)
                     radius: height / 2
-                    color: mFundo.containsMouse ? Qt.rgba(1, 1, 1, 0.18) : Qt.rgba(1, 1, 1, 0.09)
+                    color: mFundo.containsMouse ? Tema.rgba(1, 1, 1, 0.18) : Tema.rgba(1, 1, 1, 0.09)
                     border.width: 1
-                    border.color: Qt.rgba(1, 1, 1, 0.2)
+                    border.color: Tema.rgba(1, 1, 1, 0.2)
                     Row {
                         id: linhaFundo
                         anchors.centerIn: parent
@@ -1799,10 +1911,10 @@ Kicker.DashboardWindow {
                         Rectangle {
                             width: Math.round(16 * palco.u); height: width; radius: width / 2
                             anchors.verticalCenter: parent.verticalCenter
-                            color: lp.corLp !== "" ? lp.corLp : Qt.rgba(1, 1, 1, 0.25)
-                            border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.5)
+                            color: lp.corLp !== "" ? lp.corLp : Tema.rgba(1, 1, 1, 0.25)
+                            border.width: 1; border.color: Tema.rgba(1, 1, 1, 0.5)
                         }
-                        Text { text: "Cor do fundo"; color: "white"; font.pixelSize: Math.round(13 * palco.u); font.weight: Font.DemiBold
+                        Text { text: "Cor do fundo"; color: Tema.c("#ffffff"); font.pixelSize: Math.round(13 * palco.u); font.weight: Font.DemiBold
                                anchors.verticalCenter: parent.verticalCenter }
                     }
                     MouseArea { id: mFundo; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
@@ -1816,15 +1928,15 @@ Kicker.DashboardWindow {
                     width: rotEditar.implicitWidth + Math.round(34 * palco.u)
                     height: Math.round(34 * palco.u)
                     radius: height / 2
-                    color: lp.editando ? "#ffb46e" : (mEd.containsMouse ? Qt.rgba(1, 1, 1, 0.18) : Qt.rgba(1, 1, 1, 0.09))
+                    color: lp.editando ? Tema.c("#ffb46e") : (mEd.containsMouse ? Tema.rgba(1, 1, 1, 0.18) : Tema.rgba(1, 1, 1, 0.09))
                     border.width: 1
-                    border.color: Qt.rgba(1, 1, 1, 0.2)
+                    border.color: Tema.rgba(1, 1, 1, 0.2)
                     Row {
                         anchors.centerIn: parent
                         spacing: Math.round(6 * palco.u)
                         Kirigami.Icon { source: lp.editando ? "dialog-ok-apply" : "document-edit"; width: Math.round(16 * palco.u); height: width
-                                        isMask: true; color: lp.editando ? "#1a1208" : "white"; anchors.verticalCenter: parent.verticalCenter }
-                        Text { id: rotEditar; text: lp.editando ? "Concluído" : "Editar"; color: lp.editando ? "#1a1208" : "white"
+                                        isMask: true; color: lp.editando ? Tema.c("#1a1208") : Tema.c("#ffffff"); anchors.verticalCenter: parent.verticalCenter }
+                        Text { id: rotEditar; text: lp.editando ? "Concluído" : "Editar"; color: lp.editando ? Tema.c("#1a1208") : Tema.c("#ffffff")
                                font.pixelSize: Math.round(13 * palco.u); font.weight: Font.DemiBold; anchors.verticalCenter: parent.verticalCenter }
                     }
                     MouseArea { id: mEd; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: lp.editando = !lp.editando }
@@ -1838,15 +1950,15 @@ Kicker.DashboardWindow {
                     width: rotNovoAmb.implicitWidth + Math.round(34 * palco.u)
                     height: Math.round(34 * palco.u)
                     radius: height / 2
-                    color: mNovoAmb.containsMouse ? Qt.rgba(1, 1, 1, 0.18) : Qt.rgba(1, 1, 1, 0.09)
+                    color: mNovoAmb.containsMouse ? Tema.rgba(1, 1, 1, 0.18) : Tema.rgba(1, 1, 1, 0.09)
                     border.width: 1
-                    border.color: Qt.rgba(1, 1, 1, 0.2)
+                    border.color: Tema.rgba(1, 1, 1, 0.2)
                     Row {
                         anchors.centerIn: parent
                         spacing: Math.round(6 * palco.u)
                         Kirigami.Icon { source: "list-add"; width: Math.round(16 * palco.u); height: width
-                                        isMask: true; color: "white"; anchors.verticalCenter: parent.verticalCenter }
-                        Text { id: rotNovoAmb; text: "Adicionar ambiente"; color: "white"
+                                        isMask: true; color: Tema.c("#ffffff"); anchors.verticalCenter: parent.verticalCenter }
+                        Text { id: rotNovoAmb; text: "Adicionar ambiente"; color: Tema.c("#ffffff")
                                font.pixelSize: Math.round(13 * palco.u); font.weight: Font.DemiBold; anchors.verticalCenter: parent.verticalCenter }
                     }
                     MouseArea { id: mNovoAmb; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
@@ -1910,7 +2022,7 @@ Kicker.DashboardWindow {
                                 required property int index
                                 width: Math.round(9 * palco.u); height: width; radius: width / 2
                                 color: Math.round(inicio.contentX / Math.max(1, inicio.width)) === index
-                                       ? "#f6f2ff" : Qt.rgba(1, 1, 1, 0.3)
+                                       ? Tema.c("#f6f2ff") : Tema.rgba(1, 1, 1, 0.3)
                                 MouseArea {
                                     anchors.fill: parent
                                     anchors.margins: -6
@@ -1946,9 +2058,9 @@ Kicker.DashboardWindow {
                                 anchors.fill: parent
                                 anchors.margins: Math.round(5 * palco.u)
                                 radius: Math.round(18 * palco.u)
-                                color: celula.escolhida ? Qt.rgba(1, 1, 1, 0.13) : (rato.containsMouse ? Qt.rgba(1, 1, 1, 0.07) : "transparent")
+                                color: celula.escolhida ? Tema.rgba(1, 1, 1, 0.13) : (rato.containsMouse ? Tema.rgba(1, 1, 1, 0.07) : "transparent")
                                 border.width: celula.escolhida ? 1 : 0
-                                border.color: Qt.rgba(0.6, 0.65, 1, 0.5)
+                                border.color: Tema.rgba(0.6, 0.65, 1, 0.5)
                             }
                             Kirigami.Icon {
                                 id: icone
@@ -1971,7 +2083,7 @@ Kicker.DashboardWindow {
                                 color: lp.texto
                                 font.pixelSize: Math.round(13 * palco.u)
                                 style: Text.Raised
-                                styleColor: Qt.rgba(0, 0, 0, 0.35)
+                                styleColor: Tema.rgba(0, 0, 0, 0.35)
                             }
                             Timer {
                                 id: pairar
@@ -2069,9 +2181,9 @@ Kicker.DashboardWindow {
                                         width: Math.round(88 * palco.u)
                                         height: Math.round(92 * palco.u)
                                         radius: Math.round(16 * palco.u)
-                                        color: mr.containsMouse ? Qt.rgba(1, 1, 1, 0.12) : Qt.rgba(1, 1, 1, 0.05)
+                                        color: mr.containsMouse ? Tema.rgba(1, 1, 1, 0.12) : Tema.rgba(1, 1, 1, 0.05)
                                         border.width: 1
-                                        border.color: Qt.rgba(1, 1, 1, 0.10)
+                                        border.color: Tema.rgba(1, 1, 1, 0.10)
                                         Kirigami.Icon {
                                             source: rec.modelData.icone
                                             width: Math.round(46 * palco.u); height: width
@@ -2145,11 +2257,11 @@ Kicker.DashboardWindow {
                                             clip: true
                                             gradient: Gradient {
                                                 orientation: Gradient.Horizontal
-                                                GradientStop { position: 0; color: lp.alfa((cartao.modelData.cor && cartao.modelData.cor[0]) ? cartao.modelData.cor[0] : "#3a3a42", 0.62) }
-                                                GradientStop { position: 1; color: lp.alfa((cartao.modelData.cor && cartao.modelData.cor[1]) ? cartao.modelData.cor[1] : "#2a2a30", 0.30) }
+                                                GradientStop { position: 0; color: lp.alfa((cartao.modelData.cor && cartao.modelData.cor[0]) ? cartao.modelData.cor[0] : Tema.c("#3a3a42"), 0.62) }
+                                                GradientStop { position: 1; color: lp.alfa((cartao.modelData.cor && cartao.modelData.cor[1]) ? cartao.modelData.cor[1] : Tema.c("#2a2a30"), 0.30) }
                                             }
                                             border.width: lp.editando ? 2 : 1
-                                            border.color: lp.editando ? Qt.rgba(1, 0.75, 0.45, 0.85) : Qt.rgba(1, 1, 1, mc.containsMouse ? 0.38 : 0.20)
+                                            border.color: lp.editando ? Tema.rgba(1, 0.75, 0.45, 0.85) : Tema.rgba(1, 1, 1, mc.containsMouse ? 0.38 : 0.20)
                                             // a imagem do ambiente, como marca de água
                                             Image {
                                                 visible: cartao.modelData.imagem !== ""
@@ -2239,10 +2351,10 @@ Kicker.DashboardWindow {
                                                     width: Math.round(34 * palco.u)
                                                     height: width
                                                     radius: width / 2
-                                                    color: mB.containsMouse ? Qt.rgba(0, 0, 0, 0.55) : Qt.rgba(0, 0, 0, 0.35)
+                                                    color: mB.containsMouse ? Tema.rgba(0, 0, 0, 0.55) : Tema.rgba(0, 0, 0, 0.35)
                                                     border.width: 1
-                                                    border.color: Qt.rgba(1, 1, 1, 0.3)
-                                                    Kirigami.Icon { anchors.centerIn: parent; source: bEd.modelData.ic; width: parent.width * 0.55; height: width; color: "white"; isMask: true }
+                                                    border.color: Tema.rgba(1, 1, 1, 0.3)
+                                                    Kirigami.Icon { anchors.centerIn: parent; source: bEd.modelData.ic; width: parent.width * 0.55; height: width; color: Tema.c("#ffffff"); isMask: true }
                                                     QQC2.ToolTip.visible: mB.containsMouse
                                                     QQC2.ToolTip.text: bEd.modelData.dica
                                                     MouseArea {
@@ -2266,7 +2378,7 @@ Kicker.DashboardWindow {
                                             z: 6
                                             visible: lp.editando
                                             source: "transform-move"
-                                            color: "white"
+                                            color: Tema.c("#ffffff")
                                             isMask: true
                                             opacity: 0.8
                                             width: Math.round(18 * palco.u); height: width
@@ -2279,15 +2391,15 @@ Kicker.DashboardWindow {
                                             anchors.centerIn: parent
                                             anchors.verticalCenterOffset: Math.round(28 * palco.u)
                                             width: Math.round(52 * palco.u); height: width; radius: width / 2
-                                            color: Qt.rgba(0, 0, 0, 0.30)
+                                            color: Tema.rgba(0, 0, 0, 0.30)
                                             border.width: 1
-                                            border.color: Qt.rgba(1, 1, 1, 0.25)
-                                            Kirigami.Icon { anchors.centerIn: parent; source: "object-locked"; width: parent.width * 0.5; height: width; color: "white"; isMask: true }
+                                            border.color: Tema.rgba(1, 1, 1, 0.25)
+                                            Kirigami.Icon { anchors.centerIn: parent; source: "object-locked"; width: parent.width * 0.5; height: width; color: Tema.c("#ffffff"); isMask: true }
                                         }
                                         Kirigami.Icon {     // fixado em primeiro
                                             visible: cartao.modelData.fixo === true
                                             source: "starred-symbolic"
-                                            color: "#ffd479"
+                                            color: Tema.c("#ffd479")
                                             isMask: true
                                             width: Math.round(16 * palco.u); height: width
                                             x: Math.round(48 * palco.u); y: Math.round(10 * palco.u)
@@ -2300,15 +2412,15 @@ Kicker.DashboardWindow {
                                             height: width
                                             radius: width * 0.3
                                             gradient: Gradient {
-                                                GradientStop { position: 0; color: (cartao.modelData.cor && cartao.modelData.cor[1]) ? cartao.modelData.cor[1] : "#2a2a30" }
-                                                GradientStop { position: 1; color: (cartao.modelData.cor && cartao.modelData.cor[0]) ? cartao.modelData.cor[0] : "#3a3a42" }
+                                                GradientStop { position: 0; color: (cartao.modelData.cor && cartao.modelData.cor[1]) ? cartao.modelData.cor[1] : Tema.c("#2a2a30") }
+                                                GradientStop { position: 1; color: (cartao.modelData.cor && cartao.modelData.cor[0]) ? cartao.modelData.cor[0] : Tema.c("#3a3a42") }
                                             }
                                             Kirigami.Icon {
                                                 anchors.centerIn: parent
                                                 source: cartao.modelData.icone
                                                 width: parent.width * 0.58
                                                 height: width
-                                                color: "white"
+                                                color: Tema.c("#ffffff")
                                                 isMask: true
                                             }
                                         }
@@ -2321,7 +2433,7 @@ Kicker.DashboardWindow {
                                                 width: parent.width
                                                 elide: Text.ElideRight
                                                 text: cartao.modelData.nome
-                                                color: "white"
+                                                color: Tema.c("#ffffff")
                                                 font.pixelSize: Math.round(18 * palco.u)
                                                 font.weight: Font.DemiBold
                                             }
@@ -2329,7 +2441,7 @@ Kicker.DashboardWindow {
                                                 width: parent.width
                                                 elide: Text.ElideRight
                                                 text: lp.ambFechado(cartao.modelData.orig) ? "Trancado com senha" : lp.lema(cartao.modelData.nome, cartao.modelData.apps.length)
-                                                color: Qt.rgba(1, 1, 1, 0.75)
+                                                color: Tema.rgba(1, 1, 1, 0.75)
                                                 font.pixelSize: Math.round(12 * palco.u)
                                             }
                                         }
@@ -2342,8 +2454,8 @@ Kicker.DashboardWindow {
                                             height: width
                                             radius: width / 2
                                             visible: !lp.editando
-                                            color: Qt.rgba(1, 1, 1, mc.containsMouse ? 0.28 : 0.14)
-                                            Kirigami.Icon { anchors.centerIn: parent; source: "go-next"; width: parent.width * 0.55; height: width; color: "white"; isMask: true }
+                                            color: Tema.rgba(1, 1, 1, mc.containsMouse ? 0.28 : 0.14)
+                                            Kirigami.Icon { anchors.centerIn: parent; source: "go-next"; width: parent.width * 0.55; height: width; color: Tema.c("#ffffff"); isMask: true }
                                         }
                                         // até 4 aplicativos da categoria
                                         Row {
@@ -2363,7 +2475,7 @@ Kicker.DashboardWindow {
                                                     Rectangle {
                                                         anchors.fill: parent
                                                         radius: Math.round(14 * palco.u)
-                                                        color: Qt.rgba(1, 1, 1, mm.containsMouse ? 0.20 : 0)
+                                                        color: Tema.rgba(1, 1, 1, mm.containsMouse ? 0.20 : 0)
                                                     }
                                                     Kirigami.Icon {
                                                         source: mini.modelData.icone
@@ -2380,7 +2492,7 @@ Kicker.DashboardWindow {
                                                         horizontalAlignment: Text.AlignHCenter
                                                         elide: Text.ElideRight
                                                         text: mini.modelData.nome
-                                                        color: "white"
+                                                        color: Tema.c("#ffffff")
                                                         font.pixelSize: Math.round(11 * palco.u)
                                                     }
                                                     MouseArea {
@@ -2461,8 +2573,8 @@ Kicker.DashboardWindow {
                                         radius: Math.round(18 * palco.u)
                                         scale: mf.pressed ? 0.95 : (mf.containsMouse ? 1.04 : 1)
                                         Behavior on scale { NumberAnimation { duration: 140; easing.type: Easing.OutBack } }
-                                        color: mf.containsMouse ? Qt.rgba(1, 1, 1, 0.16) : Qt.rgba(1, 1, 1, 0.08)
-                                        border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.14)
+                                        color: mf.containsMouse ? Tema.rgba(1, 1, 1, 0.16) : Tema.rgba(1, 1, 1, 0.08)
+                                        border.width: 1; border.color: Tema.rgba(1, 1, 1, 0.14)
                                         // o ícone do site (do cache do navegador), uma pasta, ou a inicial numa bolinha
                                         Item {
                                             id: icFav
@@ -2485,7 +2597,7 @@ Kicker.DashboardWindow {
                                                     GradientStop { position: 0; color: fav.cor[1] }
                                                     GradientStop { position: 1; color: fav.cor[0] }
                                                 }
-                                                Text { anchors.centerIn: parent; color: "white"; font.pixelSize: Math.round(18 * palco.u); font.weight: Font.Bold
+                                                Text { anchors.centerIn: parent; color: Tema.c("#ffffff"); font.pixelSize: Math.round(18 * palco.u); font.weight: Font.Bold
                                                        text: (fav.modelData.nome || "?").replace(/^[^A-Za-z0-9À-ÿ]+/, "").charAt(0).toUpperCase() }
                                             }
                                         }
@@ -2518,8 +2630,8 @@ Kicker.DashboardWindow {
                                 Rectangle {
                                     anchors.fill: parent; anchors.margins: Math.round(6 * palco.u)
                                     radius: Math.round(18 * palco.u)
-                                    color: mAd.containsMouse ? Qt.rgba(1, 1, 1, 0.10) : "transparent"
-                                    border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.25)
+                                    color: mAd.containsMouse ? Tema.rgba(1, 1, 1, 0.10) : "transparent"
+                                    border.width: 1; border.color: Tema.rgba(1, 1, 1, 0.25)
                                     Kirigami.Icon { anchors.horizontalCenter: parent.horizontalCenter; y: Math.round(18 * palco.u)
                                                     width: Math.round(30 * palco.u); height: width; source: "list-add"; isMask: true; color: lp.texto }
                                     Text { anchors.bottom: parent.bottom; anchors.bottomMargin: Math.round(16 * palco.u); width: parent.width
@@ -2565,11 +2677,11 @@ Kicker.DashboardWindow {
                                 scale: mt.pressed ? 0.94 : (mt.containsMouse ? 1.04 : 1)
                                 Behavior on scale { NumberAnimation { duration: 150; easing.type: Easing.OutBack } }
                                 gradient: Gradient {
-                                    GradientStop { position: 0; color: tecla.mais ? Qt.rgba(1, 1, 1, 0.06) : lp.alfa(tecla.cor[1], tecla.apagada ? 0.22 : 0.85) }
-                                    GradientStop { position: 1; color: tecla.mais ? Qt.rgba(1, 1, 1, 0.03) : lp.alfa(tecla.cor[0], tecla.apagada ? 0.18 : 0.85) }
+                                    GradientStop { position: 0; color: tecla.mais ? Tema.rgba(1, 1, 1, 0.06) : lp.alfa(tecla.cor[1], tecla.apagada ? 0.22 : 0.85) }
+                                    GradientStop { position: 1; color: tecla.mais ? Tema.rgba(1, 1, 1, 0.03) : lp.alfa(tecla.cor[0], tecla.apagada ? 0.18 : 0.85) }
                                 }
                                 border.width: 1
-                                border.color: tecla.mais ? Qt.rgba(1, 1, 1, 0.25) : Qt.rgba(1, 1, 1, 0.30)
+                                border.color: tecla.mais ? Tema.rgba(1, 1, 1, 0.25) : Tema.rgba(1, 1, 1, 0.30)
                                 // brilho de vidro na metade de cima
                                 Rectangle {
                                     visible: !tecla.mais
@@ -2580,8 +2692,8 @@ Kicker.DashboardWindow {
                                     height: parent.height * 0.48
                                     radius: parent.radius
                                     gradient: Gradient {
-                                        GradientStop { position: 0; color: Qt.rgba(1, 1, 1, 0.22) }
-                                        GradientStop { position: 1; color: Qt.rgba(1, 1, 1, 0) }
+                                        GradientStop { position: 0; color: Tema.rgba(1, 1, 1, 0.22) }
+                                        GradientStop { position: 1; color: Tema.rgba(1, 1, 1, 0) }
                                     }
                                 }
                                 Kirigami.Icon {
@@ -2590,7 +2702,7 @@ Kicker.DashboardWindow {
                                     width: Math.round(52 * palco.u)
                                     height: width
                                     source: tecla.mais ? "list-add" : (tecla.app ? tecla.app.icone : (tecla.dado ? tecla.dado.icone : ""))
-                                    color: "white"
+                                    color: Tema.c("#ffffff")
                                     isMask: tecla.mais
                                     opacity: tecla.apagada ? 0.55 : 1
                                 }
@@ -2600,9 +2712,9 @@ Kicker.DashboardWindow {
                                     anchors.top: parent.top
                                     anchors.margins: Math.round(14 * palco.u)
                                     width: Math.round(10 * palco.u); height: width; radius: width / 2
-                                    color: "#7dffb0"
+                                    color: Tema.c("#7dffb0")
                                     border.width: 2
-                                    border.color: Qt.rgba(1, 1, 1, 0.6)
+                                    border.color: Tema.rgba(1, 1, 1, 0.6)
                                 }
                                 Text {
                                     anchors.bottom: parent.bottom
@@ -2612,12 +2724,12 @@ Kicker.DashboardWindow {
                                     horizontalAlignment: Text.AlignHCenter
                                     elide: Text.ElideRight
                                     text: tecla.mais ? "Adicionar" : (tecla.app ? tecla.app.nome : (tecla.dado ? tecla.dado.nome : ""))
-                                    color: "white"
+                                    color: Tema.c("#ffffff")
                                     opacity: tecla.apagada ? 0.75 : 1
                                     font.pixelSize: Math.round(14 * palco.u)
                                     font.weight: Font.DemiBold
                                     style: Text.Raised
-                                    styleColor: Qt.rgba(0, 0, 0, 0.25)
+                                    styleColor: Tema.rgba(0, 0, 0, 0.25)
                                 }
                                 Text {      // estado (Ligada · 80%, A tocar, …)
                                     visible: text !== ""
@@ -2628,7 +2740,7 @@ Kicker.DashboardWindow {
                                     horizontalAlignment: Text.AlignHCenter
                                     elide: Text.ElideRight
                                     text: tecla.est && tecla.est.texto ? tecla.est.texto : ""
-                                    color: Qt.rgba(1, 1, 1, 0.7)
+                                    color: Tema.rgba(1, 1, 1, 0.7)
                                     font.pixelSize: Math.round(11 * palco.u)
                                 }
                             }
@@ -2664,9 +2776,9 @@ Kicker.DashboardWindow {
                         width: Math.min(parent.width - 40, Math.round(760 * palco.u))
                         height: Math.min(parent.height - 40, Math.round(640 * palco.u))
                         radius: Math.round(24 * palco.u)
-                        color: Qt.rgba(0.09, 0.07, 0.2, 0.97)
+                        color: Tema.rgba(0.09, 0.07, 0.2, 0.97)
                         border.width: 1
-                        border.color: Qt.rgba(1, 1, 1, 0.2)
+                        border.color: Tema.rgba(1, 1, 1, 0.2)
                         property var grupos: []
                         property bool aCarregar: false
                         function abrir(): void {
@@ -2735,9 +2847,9 @@ Kicker.DashboardWindow {
                                                     width: linhaA.implicitWidth + Math.round(26 * palco.u)
                                                     height: Math.round(38 * palco.u)
                                                     radius: height / 2
-                                                    color: ja ? Qt.rgba(1, 0.71, 0.43, 0.25) : (mA.containsMouse ? Qt.rgba(1, 1, 1, 0.16) : Qt.rgba(1, 1, 1, 0.08))
+                                                    color: ja ? Tema.rgba(1, 0.71, 0.43, 0.25) : (mA.containsMouse ? Tema.rgba(1, 1, 1, 0.16) : Tema.rgba(1, 1, 1, 0.08))
                                                     border.width: 1
-                                                    border.color: ja ? "#ffb46e" : Qt.rgba(1, 1, 1, 0.16)
+                                                    border.color: ja ? Tema.c("#ffb46e") : Tema.rgba(1, 1, 1, 0.16)
                                                     Row {
                                                         id: linhaA
                                                         anchors.centerIn: parent
@@ -2778,9 +2890,9 @@ Kicker.DashboardWindow {
                         width: Math.min(parent.width - 40, Math.round(440 * palco.u))
                         height: colSenha.height + Math.round(44 * palco.u)
                         radius: Math.round(24 * palco.u)
-                        color: Qt.rgba(0.09, 0.07, 0.2, 0.97)
+                        color: Tema.rgba(0.09, 0.07, 0.2, 0.97)
                         border.width: 1
-                        border.color: Qt.rgba(1, 1, 1, 0.2)
+                        border.color: Tema.rgba(1, 1, 1, 0.2)
                         property string titulo: ""
                         property string mensagem: ""
                         property bool nova: false
@@ -2826,10 +2938,10 @@ Kicker.DashboardWindow {
                                 Rectangle {
                                     width: Math.round(42 * palco.u); height: width; radius: width * 0.3
                                     gradient: Gradient {
-                                        GradientStop { position: 0; color: "#ff8a65" }
-                                        GradientStop { position: 1; color: "#7b5cff" }
+                                        GradientStop { position: 0; color: Tema.c("#ff8a65") }
+                                        GradientStop { position: 1; color: Tema.c("#7b5cff") }
                                     }
-                                    Kirigami.Icon { anchors.centerIn: parent; source: "object-locked"; width: parent.width * 0.55; height: width; color: "white"; isMask: true }
+                                    Kirigami.Icon { anchors.centerIn: parent; source: "object-locked"; width: parent.width * 0.55; height: width; color: Tema.c("#ffffff"); isMask: true }
                                 }
                                 Column {
                                     anchors.verticalCenter: parent.verticalCenter
@@ -2859,7 +2971,7 @@ Kicker.DashboardWindow {
                             Text {
                                 visible: formSenha.erro !== "" || formSenha.aVerificar
                                 text: formSenha.aVerificar ? "Verificando…" : formSenha.erro
-                                color: formSenha.aVerificar ? lp.suave : "#ff8a8a"
+                                color: formSenha.aVerificar ? lp.suave : Tema.c("#ff8a8a")
                                 font.pixelSize: Math.round(12 * palco.u)
                             }
                             Row {
@@ -2883,9 +2995,9 @@ Kicker.DashboardWindow {
                         width: Math.min(parent.width - 40, Math.round(420 * palco.u))
                         height: colCartao.height + Math.round(40 * palco.u)
                         radius: Math.round(22 * palco.u)
-                        color: Qt.rgba(0.09, 0.07, 0.2, 0.96)
+                        color: Tema.rgba(0.09, 0.07, 0.2, 0.96)
                         border.width: 1
-                        border.color: Qt.rgba(1, 1, 1, 0.2)
+                        border.color: Tema.rgba(1, 1, 1, 0.2)
                         property string modo: "novo"
                         property string orig: ""
                         property bool propria: false
@@ -2942,9 +3054,9 @@ Kicker.DashboardWindow {
                         width: Math.min(parent.width - 40, Math.round(460 * palco.u))
                         height: colSite.height + Math.round(40 * palco.u)
                         radius: Math.round(22 * palco.u)
-                        color: Qt.rgba(0.09, 0.07, 0.2, 0.96)
+                        color: Tema.rgba(0.09, 0.07, 0.2, 0.96)
                         border.width: 1
-                        border.color: Qt.rgba(1, 1, 1, 0.2)
+                        border.color: Tema.rgba(1, 1, 1, 0.2)
                         property var f: null
                         function abrir(fav: var): void {
                             f = fav;
@@ -2991,9 +3103,9 @@ Kicker.DashboardWindow {
                         width: Math.min(parent.width - 40, Math.round(460 * palco.u))
                         height: colForm.height + Math.round(40 * palco.u)
                         radius: Math.round(22 * palco.u)
-                        color: Qt.rgba(0.09, 0.07, 0.2, 0.96)
+                        color: Tema.rgba(0.09, 0.07, 0.2, 0.96)
                         border.width: 1
-                        border.color: Qt.rgba(1, 1, 1, 0.2)
+                        border.color: Tema.rgba(1, 1, 1, 0.2)
                         function abrir(): void {
                             nomeDeck.text = "";
                             cmdDeck.text = "";
@@ -3077,7 +3189,7 @@ Kicker.DashboardWindow {
                             anchors.fill: iconeGrande
                             source: iconeGrande
                             shadowEnabled: true
-                            shadowColor: Qt.rgba(0, 0, 0, 0.55)
+                            shadowColor: Tema.rgba(0, 0, 0, 0.55)
                             shadowBlur: 0.8
                             shadowVerticalOffset: 6
                         }
@@ -3108,7 +3220,7 @@ Kicker.DashboardWindow {
                         width: chip.implicitWidth + Math.round(20 * palco.u)
                         height: Math.round(24 * palco.u)
                         radius: height / 2
-                        color: Qt.rgba(1, 1, 1, 0.10)
+                        color: Tema.rgba(1, 1, 1, 0.10)
                         Text { id: chip; anchors.centerIn: parent; text: lp.selecionado ? (lp.ambienteDe(lp.selecionado) || "Sem ambiente") : ""; color: lp.suave; font.pixelSize: Math.round(11 * palco.u) }
                     }
                     Item { width: 1; height: Math.round(4 * palco.u) }
@@ -3125,12 +3237,12 @@ Kicker.DashboardWindow {
                         }
                         opacity: ma2.pressed ? 0.8 : 1
                         border.width: 1
-                        border.color: Qt.rgba(1, 1, 1, 0.25)
+                        border.color: Tema.rgba(1, 1, 1, 0.25)
                         Row {
                             anchors.centerIn: parent
                             spacing: Math.round(8 * palco.u)
-                            Kirigami.Icon { source: "media-playback-start"; width: Math.round(18 * palco.u); height: width; color: "white"; isMask: true; anchors.verticalCenter: parent.verticalCenter }
-                            Text { text: "Abrir"; color: "white"; font.pixelSize: Math.round(16 * palco.u); font.weight: Font.DemiBold }
+                            Kirigami.Icon { source: "media-playback-start"; width: Math.round(18 * palco.u); height: width; color: Tema.c("#ffffff"); isMask: true; anchors.verticalCenter: parent.verticalCenter }
+                            Text { text: "Abrir"; color: Tema.c("#ffffff"); font.pixelSize: Math.round(16 * palco.u); font.weight: Font.DemiBold }
                         }
                         MouseArea { id: ma2; anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: lp.abrir(lp.selecionado) }
                     }
@@ -3154,7 +3266,7 @@ Kicker.DashboardWindow {
                         }
                     }
 
-                    Rectangle { width: parent.width; height: 1; color: Qt.rgba(1, 1, 1, 0.10) }
+                    Rectangle { width: parent.width; height: 1; color: Tema.rgba(1, 1, 1, 0.10) }
 
                     ItemLado {
 

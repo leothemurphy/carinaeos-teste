@@ -26,6 +26,11 @@ install -d $I/usr/src
 rm -rf $I/usr/src/carinaeos-ambiente
 cp -a ../ambiente $I/usr/src/carinaeos-ambiente
 rm -rf $I/usr/src/carinaeos-ambiente/construcao
+# a sessão Wayland (hook 8100): o código dela e, ao lado, o ambiente (usa o mesmo QML e as mesmas apps)
+rm -rf $I/usr/src/carinaeos-wl
+install -d $I/usr/src/carinaeos-wl
+cp -a ../wayland $I/usr/src/carinaeos-wl/wayland
+ln -s ../carinaeos-ambiente $I/usr/src/carinaeos-wl/ambiente
 # marca CarinaeOS em PNG, para substituir os logotipos do Debian (desktop-base, emblemas)
 M=$U/carinaeos/marca
 install -d $M

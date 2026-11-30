@@ -2,7 +2,7 @@
 Type=Application
 Name=Carinae Energia
 Comment=Desligar o ecrã, suspender e o botão de ligar
-Icon=preferences-system-power
+Icon=carinaeos-energia
 Exec=carinae-energia-ajustes
 Terminal=false
 StartupWMClass=carinae-energia-ajustes

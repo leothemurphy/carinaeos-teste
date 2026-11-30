@@ -4,6 +4,7 @@ import QtQuick
 import QtQuick.Layouts
 import CarinaeOS.Base
 import CarinaeOS.Compat as C
+import "file:///usr/local/share/carinaeos/comum/tema"
 
 Item {
     id: relogio
@@ -23,9 +24,9 @@ Item {
         if (a) return "🔔 " + a[1];
         return "🔔 " + (m % 1440 === 0 ? (m / 1440) + " dia(s) antes" : m % 60 === 0 ? (m / 60) + " h antes" : m + " min antes");
     }
-    readonly property color ambar: "#ffb46e"
-    readonly property color claro: "#f6f2ff"
-    readonly property color suave: "#b9b0cc"
+    readonly property color ambar: Tema.c("#ffb46e")
+    readonly property color claro: Tema.c("#f6f2ff")
+    readonly property color suave: Tema.c("#b9b0cc")
 
     Timer {
         interval: 1000
@@ -38,7 +39,7 @@ Item {
         anchors.topMargin: 3
         anchors.bottomMargin: 3
         radius: 6
-        color: Qt.rgba(1, 1, 1, rato.containsMouse || cal.visible ? 0.14 : 0)
+        color: Tema.rgba(1, 1, 1, rato.containsMouse || cal.visible ? 0.14 : 0)
     }
     Text {
         id: texto
@@ -107,24 +108,24 @@ Item {
             width: 340
             height: coluna.implicitHeight + 32
             radius: 20
-            color: Qt.rgba(0.09, 0.08, 0.13, 0.98)
-            border.color: Qt.rgba(1, 1, 1, 0.12)
+            color: Tema.rgba(0.09, 0.08, 0.13, 0.98)
+            border.color: Tema.rgba(1, 1, 1, 0.12)
             clip: true
             // um brilho de nebulosa atrás das horas
             Rectangle {
                 width: parent.width; height: 120; radius: 20
                 gradient: Gradient {
                     orientation: Gradient.Horizontal
-                    GradientStop { position: 0; color: Qt.rgba(1, 0.71, 0.43, 0.22) }
-                    GradientStop { position: 0.55; color: Qt.rgba(1, 0.44, 0.57, 0.16) }
-                    GradientStop { position: 1; color: Qt.rgba(0.48, 0.36, 1, 0.20) }
+                    GradientStop { position: 0; color: Tema.rgba(1, 0.71, 0.43, 0.22) }
+                    GradientStop { position: 0.55; color: Tema.rgba(1, 0.44, 0.57, 0.16) }
+                    GradientStop { position: 1; color: Tema.rgba(0.48, 0.36, 1, 0.20) }
                 }
                 Rectangle {
                     anchors.fill: parent
                     radius: 20
                     gradient: Gradient {
                         GradientStop { position: 0; color: "transparent" }
-                        GradientStop { position: 1; color: Qt.rgba(0.09, 0.08, 0.13, 1) }
+                        GradientStop { position: 1; color: Tema.rgba(0.09, 0.08, 0.13, 1) }
                     }
                 }
             }
@@ -146,7 +147,7 @@ Item {
                         color: relogio.suave; font.pixelSize: 13
                     }
                 }
-                Rectangle { Layout.fillWidth: true; height: 1; color: Qt.rgba(1, 1, 1, 0.08) }
+                Rectangle { Layout.fillWidth: true; height: 1; color: Tema.rgba(1, 1, 1, 0.08) }
 
                 // mês e setas
                 RowLayout {
@@ -159,7 +160,7 @@ Item {
                     Seta { texto: "‹"; onClicado: folha.andar(-1) }
                     Rectangle {
                         width: hojeT.implicitWidth + 18; height: 26; radius: 13
-                        color: Qt.rgba(1, 1, 1, hojeRato.containsMouse ? 0.14 : 0.07)
+                        color: Tema.rgba(1, 1, 1, hojeRato.containsMouse ? 0.14 : 0.07)
                         Text { id: hojeT; anchors.centerIn: parent; text: "Hoje"; color: relogio.claro; font.pixelSize: 12 }
                         MouseArea { id: hojeRato; anchors.fill: parent; hoverEnabled: true
                                     onClicked: { folha.ano = relogio.agora.getFullYear(); folha.mes = relogio.agora.getMonth(); } }
@@ -178,7 +179,7 @@ Item {
                             Layout.fillWidth: true
                             horizontalAlignment: Text.AlignHCenter
                             text: Qt.locale().dayName(index, Locale.ShortFormat).charAt(0).toUpperCase()
-                            color: index === 0 ? "#ff9ab2" : relogio.suave; font.pixelSize: 11; font.weight: Font.DemiBold
+                            color: index === 0 ? Tema.c("#ff9ab2") : relogio.suave; font.pixelSize: 11; font.weight: Font.DemiBold
                         }
                     }
                     Repeater {
@@ -197,7 +198,7 @@ Item {
                             Rectangle {
                                 anchors.centerIn: parent
                                 width: 34; height: 34; radius: 17
-                                color: diaRato.containsMouse && !celula.hoje ? Qt.rgba(1, 1, 1, 0.10) : "transparent"
+                                color: diaRato.containsMouse && !celula.hoje ? Tema.rgba(1, 1, 1, 0.10) : "transparent"
                                 border.width: celula.escolhido && !celula.hoje ? 1.5 : 0
                                 border.color: relogio.ambar
                             }
@@ -207,8 +208,8 @@ Item {
                                 width: 34; height: 34; radius: 17
                                 gradient: Gradient {
                                     orientation: Gradient.Horizontal
-                                    GradientStop { position: 0; color: "#ffb46e" }
-                                    GradientStop { position: 1; color: "#ff6f91" }
+                                    GradientStop { position: 0; color: Tema.c("#ffb46e") }
+                                    GradientStop { position: 1; color: Tema.c("#ff6f91") }
                                 }
                             }
                             Rectangle {      // tem eventos
@@ -221,8 +222,8 @@ Item {
                             Text {
                                 anchors.centerIn: parent
                                 text: celula.d.getDate()
-                                color: celula.hoje ? "#1b1030" : !celula.doMes ? Qt.rgba(1, 1, 1, 0.25)
-                                     : celula.domingo ? "#ff9ab2" : relogio.claro
+                                color: celula.hoje ? Tema.c("#1b1030") : !celula.doMes ? Tema.rgba(1, 1, 1, 0.25)
+                                     : celula.domingo ? Tema.c("#ff9ab2") : relogio.claro
                                 font.pixelSize: 13
                                 font.weight: celula.hoje ? Font.Bold : Font.Normal
                             }
@@ -232,7 +233,7 @@ Item {
                     }
                 }
 
-                Rectangle { Layout.fillWidth: true; height: 1; color: Qt.rgba(1, 1, 1, 0.08) }
+                Rectangle { Layout.fillWidth: true; height: 1; color: Tema.rgba(1, 1, 1, 0.08) }
 
                 // ---- eventos do dia escolhido -------------------------------------------------
                 RowLayout {
@@ -246,8 +247,8 @@ Item {
                     }
                     Rectangle {
                         width: novoT.implicitWidth + 22; height: 28; radius: 14
-                        color: novoRato.containsMouse ? "#ffc58c" : relogio.ambar
-                        Text { id: novoT; anchors.centerIn: parent; text: "+ Novo evento"; color: "#1b1030"; font.pixelSize: 12; font.weight: Font.DemiBold }
+                        color: novoRato.containsMouse ? Tema.c("#ffc58c") : relogio.ambar
+                        Text { id: novoT; anchors.centerIn: parent; text: "+ Novo evento"; color: Tema.c("#1b1030"); font.pixelSize: 12; font.weight: Font.DemiBold }
                         MouseArea { id: novoRato; anchors.fill: parent; hoverEnabled: true; onClicked: relogio.novoEvento() }
                     }
                 }
@@ -266,7 +267,7 @@ Item {
                             id: linhaEv
                             required property var modelData
                             width: parent.width; height: 46; radius: 10
-                            color: Qt.rgba(1, 1, 1, evRato.containsMouse ? 0.09 : 0.05)
+                            color: Tema.rgba(1, 1, 1, evRato.containsMouse ? 0.09 : 0.05)
                             Rectangle { x: 0; width: 4; height: parent.height; radius: 2; color: linhaEv.modelData.cor || relogio.ambar }
                             Column {
                                 x: 14; anchors.verticalCenter: parent.verticalCenter
@@ -286,7 +287,7 @@ Item {
                             Rectangle {      // apagar
                                 anchors.right: parent.right; anchors.rightMargin: 8; anchors.verticalCenter: parent.verticalCenter
                                 width: 26; height: 26; radius: 13
-                                color: Qt.rgba(1, 0.43, 0.57, apagarRato.containsMouse ? 0.35 : 0)
+                                color: Tema.rgba(1, 0.43, 0.57, apagarRato.containsMouse ? 0.35 : 0)
                                 Text { anchors.centerIn: parent; text: "🗑"; font.pixelSize: 12; color: relogio.claro }
                                 MouseArea { id: apagarRato; anchors.fill: parent; hoverEnabled: true; onClicked: Agenda.apagarEvento(linhaEv.modelData.id) }
                             }
@@ -386,8 +387,8 @@ Item {
         signal editado(string t)
         function focar() { entrada.forceActiveFocus() }
         height: 34; radius: 10
-        color: Qt.rgba(1, 1, 1, 0.07)
-        border.color: entrada.activeFocus ? relogio.ambar : Qt.rgba(1, 1, 1, 0.12)
+        color: Tema.rgba(1, 1, 1, 0.07)
+        border.color: entrada.activeFocus ? relogio.ambar : Tema.rgba(1, 1, 1, 0.12)
         opacity: enabled ? 1 : 0.4
         TextInput {
             id: entrada
@@ -402,7 +403,7 @@ Item {
             Text {
                 anchors.verticalCenter: parent.verticalCenter
                 visible: entrada.text === "" || (c.mascara !== "" && entrada.text === ":")
-                text: c.dica; color: Qt.rgba(1, 1, 1, 0.4); font.pixelSize: 13
+                text: c.dica; color: Tema.rgba(1, 1, 1, 0.4); font.pixelSize: 13
             }
         }
     }
@@ -413,8 +414,8 @@ Item {
         property bool ligado: false
         signal clicado()
         width: et.implicitWidth + 20; height: 28; radius: 14
-        color: ligado ? relogio.ambar : Qt.rgba(1, 1, 1, eRato.containsMouse ? 0.14 : 0.07)
-        Text { id: et; anchors.centerIn: parent; text: e.texto; color: e.ligado ? "#1b1030" : relogio.claro; font.pixelSize: 12; font.weight: e.ligado ? Font.DemiBold : Font.Normal }
+        color: ligado ? relogio.ambar : Tema.rgba(1, 1, 1, eRato.containsMouse ? 0.14 : 0.07)
+        Text { id: et; anchors.centerIn: parent; text: e.texto; color: e.ligado ? Tema.c("#1b1030") : relogio.claro; font.pixelSize: 12; font.weight: e.ligado ? Font.DemiBold : Font.Normal }
         MouseArea { id: eRato; anchors.fill: parent; hoverEnabled: true; onClicked: e.clicado() }
     }
 
@@ -423,7 +424,7 @@ Item {
         property string texto
         signal clicado()
         width: 26; height: 26; radius: 13
-        color: Qt.rgba(1, 1, 1, setaRato.containsMouse ? 0.14 : 0.07)
+        color: Tema.rgba(1, 1, 1, setaRato.containsMouse ? 0.14 : 0.07)
         Text { anchors.centerIn: parent; anchors.verticalCenterOffset: -1; text: s.texto; color: relogio.claro; font.pixelSize: 18 }
         MouseArea { id: setaRato; anchors.fill: parent; hoverEnabled: true; onClicked: s.clicado() }
     }
